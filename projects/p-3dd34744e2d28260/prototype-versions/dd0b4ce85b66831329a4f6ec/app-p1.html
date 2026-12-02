@@ -1,12 +1,91 @@
-<!doctype html>
-<html lang="zh-CN" data-proto-page="home" data-proto-state="default" data-proto-role="launcher">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>学案客观题支持需讲解</title>
-<link rel="stylesheet" href="assets/prototype-navigation/project-navigation.css">
+<!DOCTYPE html>
+<html lang="zh-CN" data-proto-page="app-p1" data-proto-state="default" data-proto-preview="mobile">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学案详情 - 学生App</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Geist,Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif}body{display:flex;background:#fafafa;color:#171717}.launcher-sidebar{width:256px;flex:none;background:white;display:flex;flex-direction:column;border-right:1px solid #d3d3d3}.launcher-header{height:58px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #ebebeb;font-size:14px;font-weight:600}.launcher-header span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.launcher-header button,.launcher-tools button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;border-radius:5px;padding:7px}.launcher-header button:focus-visible,.launcher-tools button:focus-visible{outline:2px solid #0070f3}#navList{flex:1;overflow:auto}.launcher-main{flex:1;min-width:0;display:flex;flex-direction:column}.launcher-tools{height:42px;background:white;border-bottom:1px solid #ebebeb;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:12px}#scope{flex:1}#pageFrame{border:0;width:100%;flex:1;min-height:0}.launcher-sidebar.closed{width:48px}.launcher-sidebar.closed #navList,.launcher-sidebar.closed .launcher-header span{display:none}#previewCanvas{flex:1;min-height:0;display:flex;flex-direction:column}
-@media(prefers-color-scheme:dark){body{background:#0a0a0a;color:#ededed}.launcher-sidebar,.launcher-tools{background:#111;border-color:#2e2e2e}.launcher-header{border-color:#2e2e2e}}
-@media(max-width:700px){.launcher-sidebar{width:200px}}
-</style><script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#2f7de1;--red:#ff4d4f;--yellow:#f5a623;--ink:#262626;--ink2:#595959;--muted:#8c8c8c;--line:#ededed}
+html,body{min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:#e9ebee;display:flex;justify-content:center;padding:24px 0;color:var(--ink);-webkit-font-smoothing:antialiased}
+.phone{width:390px;height:844px;background:#fff;border-radius:38px;box-shadow:0 10px 40px rgba(0,0,0,.22),0 0 0 9px #14161a;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.screen{flex:1;overflow-y:auto;background:#fff}
+.screen::-webkit-scrollbar{width:0}
+
+/* 状态栏 */
+.statusbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 30px;font-size:14px;font-weight:600;flex-shrink:0;background:#fff}
+.sb-icons{display:flex;align-items:center;gap:5px}
+
+/* 导航栏 */
+.navbar{height:48px;display:flex;align-items:center;padding:0 14px;background:#fff;flex-shrink:0}
+.nav-back{width:32px;height:32px;border-radius:50%;background:#f2f3f5;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--ink);cursor:pointer;flex-shrink:0}
+.nav-title{flex:1;text-align:center;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+
+/* 成绩行 */
+.score-line{display:flex;align-items:center;padding:12px 16px;font-size:13px;color:var(--ink)}
+.score-line .sl-yj{margin-left:auto;color:var(--blue);cursor:pointer;font-size:13px}
+
+/* 区块 */
+.sec{padding:6px 0 4px;border-top:8px solid #f6f7f9}
+.sec:first-child{border-top:0}
+.sec-head{display:flex;align-items:center;padding:10px 16px 6px;font-size:14.5px;font-weight:600}
+.sec-head::before{content:'';width:3.5px;height:15px;background:var(--blue);border-radius:2px;margin-right:7px}
+.sec-head .sh-right{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.sh-right .yl{width:11px;height:11px;background:var(--yellow);border-radius:2px;display:inline-block}
+.sec-sub{padding:0 16px 2px;font-size:11px;color:var(--muted)}
+.chart{padding:4px 8px 0}
+
+/* 答题情况 */
+.aq-head{display:flex;align-items:center;padding:10px 16px 8px;font-size:14.5px;font-weight:600}
+.aq-head::before{content:'';width:3.5px;height:15px;background:var(--blue);border-radius:2px;margin-right:7px}
+.aq-right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;font-weight:400}
+.aq-right .chkbox{display:flex;align-items:center;gap:5px;color:var(--ink);cursor:pointer;user-select:none}
+.aq-right .chkbox i{width:14px;height:14px;border:1.5px solid #c7ccd4;border-radius:2px;display:inline-block}
+.aq-right .bycol{color:var(--blue);cursor:pointer}
+
+/* 题目行 */
+.q-row{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.q-row.col{flex-direction:column;align-items:stretch;gap:8px;padding:12px 16px 10px}
+.q-line1{display:flex;align-items:center;gap:8px}
+.q-line1 .q-name{color:var(--ink);white-space:nowrap}
+.q-line1 .q-ans{color:var(--ink);white-space:nowrap}
+.q-line1 .q-mine{margin-left:auto;color:var(--ink);white-space:nowrap;font-size:13px}
+.q-line1 .q-mine.wrong b{color:var(--red)}
+.q-line1 .q-mine b{font-weight:600}
+.q-line2{display:flex;justify-content:flex-end}
+.q-row .q-name{color:var(--ink);white-space:nowrap}
+.q-row .q-ans{color:var(--ink);white-space:nowrap}
+.q-row .q-mine{margin-left:auto;color:var(--ink);white-space:nowrap;font-size:13px}
+.q-row .q-mine.wrong b{color:var(--red)}
+.q-row .q-mine b{font-weight:600}
+
+/* 讲解开关 */
+.sw{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.sw-txt{font-size:11.5px;color:#9aa0a6}
+.sw-txt.on{color:var(--blue)}
+.sw-tg{width:30px;height:17px;border-radius:9px;background:#c7ccd4;position:relative;cursor:pointer;transition:background .15s;flex-shrink:0}
+.sw-tg.on{background:var(--blue)}
+.sw-tg::after{content:'';position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw-tg.on::after{left:15px}
+
+/* 手写作答纸 */
+.paper{margin:2px 16px 14px;background:#fff;border:1px solid #e5e6eb;border-radius:4px;padding:10px 12px;position:relative;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 23px,#eef0f4 23px,#eef0f4 24px)}
+.paper .pp{font-size:12px;color:#3a3f47;line-height:24px}
+.paper .pp .hand{font-family:'Kaiti SC','STKaiti','楷体',cursive;color:#31488f;font-size:13.5px}
+.paper .pp .hand-circle{font-family:'Kaiti SC','STKaiti','楷体',cursive;color:#31488f;font-size:13.5px;border:1.4px solid #31488f;border-radius:50%;padding:0 3px}
+.paper .pp .ind{color:#9aa0a6;font-size:11px}
+.paper .red-check{position:absolute;top:6px;right:10px;width:34px;height:34px}
+
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.78);color:#fff;font-size:12.5px;padding:8px 16px;border-radius:6px;opacity:0;transition:all .25s;pointer-events:none;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* proto-host-device */
+html[data-proto-host],html[data-proto-host] body{height:100%;min-height:0}
+html[data-proto-host] body{padding:0;background:#fff;display:block}
+html[data-proto-host] .phone{width:100%;height:100dvh;max-width:none;border-radius:0;box-shadow:none}
+html[data-proto-host] .statusbar{display:none}
+</style>
+<script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
     'use strict';
@@ -315,40 +394,206 @@
 </script>
 </head>
 <body>
-<aside class="launcher-sidebar ppn-nav-panel" data-proto-id="side-nav"><header class="launcher-header"><span title="学案客观题支持需讲解">学案客观题支持需讲解</span><button id="toggleNav" aria-label="收起页面导航" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16M13 9h4M13 13h4"></path></svg></button></header><div id="navList" data-proto-id="nav-list"></div></aside>
-<main class="launcher-main"><header class="launcher-tools"><span id="scope">学案客观题支持需讲解</span><button id="shellToggle" hidden aria-pressed="true">真机外壳</button></header><div id="previewCanvas"><iframe id="pageFrame" title="交互原型" data-proto-id="page-frame"></iframe></div></main>
-<script type="application/json" id="navigationData">{"name": "学案客观题支持需讲解", "clients": [{"id": "client-11a336c9-dc1d-4fde-bf23-ed1dcfa5cd2a", "title": "中台", "previewType": "web"}, {"id": "teacher-web", "title": "教师 Web", "previewType": "web"}, {"id": "student-web", "title": "学生 Web", "previewType": "web"}, {"id": "student-app", "title": "学生 App", "previewType": "mobile"}, {"id": "client-674e6776-d8eb-4893-b8ab-7fca31619fcb", "title": "学生pad", "previewType": "pad"}], "defaultPage": "student", "pages": [{"id": "home", "title": "项目演示入口", "file": "index.html", "role": "launcher", "clientId": "", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "answer-card", "title": "答题卡模板制作（老题卡）", "file": "answer-card.html", "role": "page", "clientId": "client-11a336c9-dc1d-4fde-bf23-ed1dcfa5cd2a", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "app-p1", "title": "学案详情", "file": "app-p1.html", "role": "page", "clientId": "student-app", "previewType": "mobile", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "app-p2", "title": "扫码作答结果-app", "file": "app-p2.html", "role": "page", "clientId": "student-app", "previewType": "mobile", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "review", "title": "讲评课件", "file": "review.html", "role": "page", "clientId": "teacher-web", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "student", "title": "我的答题情况", "file": "student.html", "role": "page", "clientId": "student-web", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "pad-p1", "title": "作业详情 - 学生平板", "file": "pad-p1.html", "role": "page", "clientId": "client-674e6776-d8eb-4893-b8ab-7fca31619fcb", "previewType": "pad", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "pad-p2", "title": "扫码作答结果 - 学生平板", "file": "pad-p2.html", "role": "page", "clientId": "client-674e6776-d8eb-4893-b8ab-7fca31619fcb", "previewType": "pad", "states": [{"id": "default", "title": "默认页面"}]}]}</script>
-<script src="assets/prototype-navigation/project-navigation.js"></script>
+
+<div class="phone">
+  <!-- 状态栏 -->
+  <div class="statusbar">
+    <span>17:05</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11" fill="#262626"><rect x="0" y="7" width="3" height="4" rx="0.6"/><rect x="4.5" y="5" width="3" height="6" rx="0.6"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="11" rx="0.6"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="#262626"><path d="M7.5 8.6a1.6 1.6 0 100 2.4 1.6 1.6 0 000-2.4zM4.4 6.5l1.3 1.3a2.6 2.6 0 013.6 0l1.3-1.3a4.4 4.4 0 00-6.2 0zM1.4 3.5l1.3 1.3a6.8 6.8 0 019.6 0l1.3-1.3a8.6 8.6 0 00-12.2 0z"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="#262626" opacity=".4"/><rect x="2" y="2" width="15" height="8" rx="1.6" fill="#262626"/><path d="M23 4v4c1-.3 1.6-1 1.6-2S24 4.3 23 4z" fill="#262626" opacity=".4"/></svg>
+      <span style="font-size:12px;font-weight:600">76</span>
+    </span>
+  </div>
+
+  <!-- 导航栏 -->
+  <div class="navbar">
+    <span class="nav-back" onclick="toast('返回')">‹</span>
+    <span class="nav-title" data-proto-id="nav-title">第五章&nbsp;&nbsp;笔记1&nbsp;&nbsp;第一节&nbsp;&nbsp;课时1&nbsp;&nbsp;硫和二氧化硫</span>
+    <span style="width:32px;flex-shrink:0"></span>
+  </div>
+
+  <div class="screen">
+    <!-- 成绩行 -->
+    <div class="score-line" data-proto-id="score-line">
+      满分10,得分率90%,班级正确率84.8%
+      <span class="sl-yj" onclick="toast('查看原卷')">原卷</span>
+    </div>
+
+    <!-- 客观题成绩分布 -->
+    <div class="sec">
+      <div class="sec-head" data-proto-id="chart-dist">客观题成绩分布<span class="sh-right">本人所在区域 <i class="yl"></i></span></div>
+      <div class="chart">
+        <svg viewBox="0 0 340 178" width="100%">
+          <g font-size="9" fill="#9aa0a6" text-anchor="end">
+            <text x="26" y="154">0</text><text x="26" y="122">10</text><text x="26" y="90">20</text><text x="26" y="58">30</text><text x="26" y="26">40</text>
+          </g>
+          <g stroke="#f0f1f4" stroke-width="1">
+            <line x1="30" y1="150" x2="336" y2="150"/><line x1="30" y1="118" x2="336" y2="118"/><line x1="30" y1="86" x2="336" y2="86"/><line x1="30" y1="54" x2="336" y2="54"/><line x1="30" y1="22" x2="336" y2="22"/>
+          </g>
+          <g>
+            <rect x="44" y="31.6" width="24" height="118.4" rx="1.5" fill="#f5a623"/>
+            <rect x="104" y="63.6" width="24" height="86.4" rx="1.5" fill="#2f7de1"/>
+            <rect x="164" y="146.8" width="24" height="3.2" rx="1.5" fill="#2f7de1"/>
+            <rect x="224" y="146.8" width="24" height="3.2" rx="1.5" fill="#2f7de1"/>
+          </g>
+          <g font-size="8.5" fill="#8c8c8c" text-anchor="middle">
+            <text x="56" y="166">(80%-100%]</text>
+            <text x="116" y="166">(60%-80%]</text>
+            <text x="176" y="166">(40%-60%]</text>
+            <text x="236" y="166">(20%-40%]</text>
+            <text x="296" y="166">[0%-20%]</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 客观题正确率差对比 -->
+    <div class="sec">
+      <div class="sec-head" data-proto-id="chart-diff">客观题正确率差对比</div>
+      <div class="sec-sub">（提示：正确率差 = 本人正确率 - 班级正确率）</div>
+      <div class="chart">
+        <svg viewBox="0 0 340 210" width="100%">
+          <g font-size="8.5" fill="#9aa0a6" text-anchor="end">
+            <text x="30" y="41">40%</text><text x="30" y="66">20%</text><text x="30" y="91">0%</text><text x="30" y="116">-20%</text><text x="30" y="141">-40%</text><text x="30" y="166">-60%</text><text x="30" y="191">-80%</text>
+          </g>
+          <g stroke="#f0f1f4" stroke-width="1">
+            <line x1="34" y1="38" x2="336" y2="38"/><line x1="34" y1="63" x2="336" y2="63"/><line x1="34" y1="113" x2="336" y2="113"/><line x1="34" y1="138" x2="336" y2="138"/><line x1="34" y1="163" x2="336" y2="163"/><line x1="34" y1="188" x2="336" y2="188"/>
+          </g>
+          <line x1="34" y1="88" x2="336" y2="88" stroke="#c9ced6" stroke-width="1"/>
+          <g id="bars2"></g>
+          <g id="xlbl2" font-size="7.5" fill="#8c8c8c"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 答题情况 -->
+    <div class="sec">
+      <div class="aq-head" data-proto-id="answer-head">答题情况
+        <span class="aq-right">
+          <span class="chkbox" onclick="toast('切换显示栏目')"><i></i>显示栏目</span>
+          <span class="bycol" onclick="toast('按栏目顺序排序')">按栏目顺序</span>
+        </span>
+      </div>
+      <div id="qList" data-proto-id="question-list"><div class="q-row col"><div class="q-line1"><span class="q-name">目标一应用体验1(1)</span><span class="q-ans">正确答案：F</span><span class="q-mine">我的答案：<b>F</b></span></div><div class="line2 q-line2"><span class="sw"><span class="sw-txt" id="swt-o0">不需讲解</span><span class="sw-tg" id="swg-o0" data-proto-id="need-toggle" onclick="toggleNeed('o0')"></span></span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastEl"></div>
+
 <script>
-const project = JSON.parse(document.getElementById('navigationData').textContent);
-project.pages = project.pages.filter(p=>p.role!=='launcher');
-const frame = document.getElementById('pageFrame');
-let current, stateId='default', shell=true, nav;
-function enterState(){try{if(typeof frame.contentWindow.PrototypeBridge?.enter==='function'){frame.contentWindow.PrototypeBridge.enter(stateId);return;}}catch(_){}frame.contentWindow.postMessage({__protoProject:1,type:'enterState',stateId},'*');}
-function previewType(){return current?.states?.find(s=>s.id===stateId)?.previewType || current?.previewType || project.clients?.find(c=>c.id===current?.clientId)?.previewType || 'web';}
-function syncSelection(){
- document.getElementById('scope').textContent=current.title;
- document.getElementById('shellToggle').hidden=!['mobile','pad'].includes(previewType());
- ProtoProjectNavigation.applyPreview(frame,previewType(),shell);
- nav?.update({project,currentPage:current.id,currentState:stateId,onSelect:choose});
- history.replaceState(null,'','#'+new URLSearchParams({p:current.id,s:stateId}));
+/* ═══════ 数据 ═══════ */
+const OBJ = [
+  { name: '目标一应用体验1(1)', ans: 'F', my: 'F', need: false },
+  { name: '目标一应用体验1(2)', ans: 'T', my: 'T', need: false },
+  { name: '目标一应用体验1(3)', ans: 'T', my: 'T', need: false },
+  { name: '目标一应用体验1(4)', ans: 'F', my: 'F', need: false },
+  { name: '目标一应用体验1(5)', ans: 'T', my: 'T', need: false },
+  { name: '目标一应用体验1(6)', ans: 'T', my: 'T', need: false },
+  { name: '目标二应用体验1(1)', ans: 'T', my: 'T', need: false },
+  { name: '目标二应用体验1(2)', ans: 'F', my: 'F', need: false },
+  { name: '目标二应用体验1(3)', ans: 'F', my: 'F', need: false },
+  { name: '目标二应用体验1(4)', ans: 'F', my: 'T', need: false }
+];
+const SUBJ = [
+  { name: '目标一应用体验2', need: true, paper: 1 },
+  { name: '目标二应用体验2', need: true, paper: 2 }
+];
+/* 正确率差 = 本人正确率(对100/错0) - 班级正确率 */
+const DIFFS = [27.7, 40, 7.7, 0, 15.4, 3.1, 1.6, 14.1, 1.6, -64.1];
+
+/* ═══════ 正确率差柱状图 ═══════ */
+(function drawDiff() {
+  const y0 = 88, k = 1.25;
+  let bars = '', lbls = '';
+  OBJ.forEach((q, i) => {
+    const v = DIFFS[i];
+    const x = 38 + i * 30;
+    if (v >= 0) {
+      bars += '<rect x="' + x + '" y="' + (y0 - v * k) + '" width="15" height="' + Math.max(v * k, 1) + '" rx="1" fill="#2f7de1"/>';
+    } else {
+      bars += '<rect x="' + x + '" y="' + y0 + '" width="15" height="' + (-v * k) + '" rx="1" fill="#ff4d4f"/>';
+    }
+    lbls += '<text x="' + (x + 7) + '" y="102" transform="rotate(-38 ' + (x + 7) + ' 102)" text-anchor="end">' + q.name + '</text>';
+  });
+  document.getElementById('bars2').innerHTML = bars;
+  document.getElementById('xlbl2').innerHTML = lbls;
+})();
+
+/* ═══════ 答题情况列表 ═══════ */
+function swHtml(id, on) {
+  return '<span class="sw"><span class="sw-txt' + (on ? ' on' : '') + '" id="swt-' + id + '">' + (on ? '需要讲解' : '不需讲解') + '</span>'
+       + '<span class="sw-tg' + (on ? ' on' : '') + '" id="swg-' + id + '" onclick="toggleNeed(\'' + id + '\')"></span></span>';
 }
-function choose(id,state='default'){
- const page=project.pages.find(p=>p.id===id);if(!page)return;
- const changed=current?.file!==page.file;current=page;stateId=page.states?.some(s=>s.id===state)?state:page.states?.[0]?.id || 'default';
- syncSelection();
- if(changed)frame.src=page.file.split('/').map(encodeURIComponent).join('/');else enterState();
+const NEED = {};
+function renderList() {
+  let html = '';
+  /* 前 6 道客观题（目标一）；首行 o0 为静态锚（开关带 need-toggle） */
+  OBJ.slice(1, 6).forEach((q, i) => { html += objRow(q, 'o' + (i + 1)); });
+  /* 主观题 1 + 手写纸 */
+  html += subjRow(SUBJ[0], 's0');
+  html += paper1();
+  /* 后 4 道客观题（目标二） */
+  OBJ.slice(6).forEach((q, i) => { html += objRow(q, 'o' + (i + 6)); });
+  /* 主观题 2 + 手写纸 */
+  html += subjRow(SUBJ[1], 's1');
+  html += paper2();
+  NEED['o0'] = false;
+  document.getElementById('qList').insertAdjacentHTML('beforeend', html);
 }
-frame.onload=()=>{try{frame.contentDocument.documentElement.dataset.protoHost='launcher';}catch(_){}frame.contentWindow.postMessage({__protoProject:1,type:'host',host:'launcher'},'*');enterState();};
-window.addEventListener('message',e=>{if(e.source!==frame.contentWindow || !e.data?.__protoProject || e.data.type!=='state' || !current?.states?.some(s=>s.id===e.data.stateId))return;stateId=e.data.stateId;syncSelection();});
-nav=ProtoProjectNavigation.mount(document.getElementById('navList'),{project,onSelect:choose});
-const hash=new URLSearchParams(location.hash.slice(1));const legacy=project.pages.find(p=>p.id===location.hash.slice(1));
-choose(project.pages.find(p=>p.id===hash.get('p'))?.id || legacy?.id || ProtoProjectNavigation.defaultPage(project)?.id,hash.get('s') || 'default');
-if(!project.pages.length){document.getElementById('scope').textContent='暂无可预览页面';frame.hidden=true;}
-window.addEventListener('hashchange',()=>{const h=new URLSearchParams(location.hash.slice(1));const p=project.pages.find(p=>p.id===(h.get('p') || location.hash.slice(1)));if(p)choose(p.id,h.get('s') || 'default');});
-document.getElementById('toggleNav').onclick=e=>{const closed=document.querySelector('.launcher-sidebar').classList.toggle('closed');e.currentTarget.setAttribute('aria-expanded',String(!closed));e.currentTarget.setAttribute('aria-label',closed?'展开页面导航':'收起页面导航');};
-document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.setAttribute('aria-pressed',String(shell));ProtoProjectNavigation.applyPreview(frame,previewType(),shell);};
-</script><!-- proto-review-bundle -->
+function objRow(q, id) {
+  NEED[id] = q.need;
+  const wrong = q.my !== q.ans;
+  return '<div class="q-row col"><div class="q-line1"><span class="q-name">' + q.name + '</span>'
+       + '<span class="q-ans">正确答案：' + q.ans + '</span>'
+       + '<span class="q-mine' + (wrong ? ' wrong' : '') + '">我的答案：<b>' + q.my + '</b></span></div>'
+       + '<div class="line2 q-line2">' + swHtml(id, q.need) + '</div></div>';
+}
+function subjRow(q, id) {
+  NEED[id] = q.need;
+  return '<div class="q-row"><span class="q-name">' + q.name + '</span>'
+       + '<span style="margin-left:auto"></span>' + swHtml(id, q.need) + '</div>';
+}
+function paper1() {
+  return '<div class="paper"><div class="pp">'
+    + '2. 下列化合物能用相应的单质直接化合制得的是 <span class="hand-circle">②</span> <span class="hand-circle">④</span>（填序号）。<br>'
+    + '<span class="ind">① CuS&emsp;② FeS&emsp;③ HCl&emsp;④ SO₂&emsp;⑤ SO₃&emsp;⑥ FeCl₂&emsp;⑦ CuCl₂&emsp;⑧ H₂S</span>'
+    + '</div><svg class="red-check" viewBox="0 0 34 34"><path d="M8 18l7 7L27 9" stroke="#ff4d4f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+}
+function paper2() {
+  return '<div class="paper"><div class="pp">'
+    + '2. 我们已经学习了许多具有漂白性的物质。<br>'
+    + '(1) 请列举你知道的常见的漂白剂：<span class="hand">NaClO、HClO、Ca(ClO)₂</span><br>'
+    + '(2) 氯水和二氧化硫的水溶液都有漂白性，若将二者混合，漂白性会增强吗？<span class="hand">不会</span>（填“会”或“不会”），并说明原因：<span class="hand">氯气具有强氧化性，二氧化硫具有还原性，二者混合发生反应，漂白性消失</span>'
+    + '</div><svg class="red-check" viewBox="0 0 34 34"><path d="M8 18l7 7L27 9" stroke="#ff4d4f" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+}
+
+/* ═══════ 开关交互 ═══════ */
+function toggleNeed(id) {
+  NEED[id] = !NEED[id];
+  document.getElementById('swg-' + id).classList.toggle('on', NEED[id]);
+  const t = document.getElementById('swt-' + id);
+  t.textContent = NEED[id] ? '需要讲解' : '不需讲解';
+  t.classList.toggle('on', NEED[id]);
+  toast(NEED[id] ? '已标记为需要讲解，老师将重点讲解本题' : '已取消讲解标记');
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+renderList();
+</script>
+
+<script data-proto-page-helper data-prototype-owned src="assets/prototype-navigation/project-page.js"></script>
+<!-- proto-review-bundle -->
 <script data-proto-review="appearance">
 /* PRD 内容色板与序号外观；编辑、导出和发布共用。 */
 (() => {
@@ -368,20 +613,37 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         const color = String(note?.color || '').toLowerCase();
         return PIN_COLORS.some(([hex]) => hex === color) || LEGACY_PIN_COLORS.includes(color) ? color : DEFAULT_PIN;
     }
-    function applyPin(element, note) {
-        const color = pinColor(note), custom = color !== DEFAULT_PIN;
-        element.style.setProperty('--pin-fill', color);
-        element.style.setProperty('--pin-ink', custom ? INK : ON_BLUE);
-        element.style.setProperty('--pin-stroke', custom ? STROKE : ON_BLUE);
+    function pinStyle(value) {
+        const style = value && typeof value === 'object' ? value : {};
+        return { size: Number.isInteger(style.size) && style.size >= 24 && style.size <= 56 ? style.size : 36,
+            ...(/^#[0-9a-f]{6}$/i.test(style.color || '') ? { color: style.color.toLowerCase() } : {}) };
     }
-    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, applyPin };
+    function applyPin(element, note, value) {
+        const global = pinStyle(value), color = global.color || pinColor(note), custom = color !== DEFAULT_PIN;
+        let ink = custom ? INK : ON_BLUE, stroke = custom ? STROKE : ON_BLUE;
+        if (global.color) {
+            const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+            const lum = rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+            ink = lum > .179 ? '#000000' : '#ffffff'; stroke = ink;
+        }
+        element.style.setProperty('--pin-fill', color);
+        element.style.setProperty('--pin-ink', ink);
+        element.style.setProperty('--pin-stroke', stroke);
+    }
+    function applyPinSize(element, value) {
+        const {size} = pinStyle(value);
+        element.style.setProperty('--pin-size', size + 'px');
+        element.style.setProperty('--pin-font', Math.round(size*13/36) + 'px');
+        element.style.setProperty('--pin-padding', Math.round(size*8/36) + 'px');
+    }
+    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, pinStyle, applyPin, applyPinSize };
 })();
 
 </script>
 <script data-proto-review="anchors">
 /* 稳定锚点与可见元素选择；不向业务 DOM 注入高亮 class。
    基线复用自「原型生成全流程」extension/content/anchors.js；标注工作台增补折叠引导、条件显现路径与响应式落点。
-   全流程已于 2026-09-26 归档至 独立项目\_归档\原型生成全流程\。 */
+   全流程已于 2026-09-26 归档至 Projects/Work/Prototypes/_归档/原型生成全流程/。 */
 (() => {
     'use strict';
     if (globalThis.ProtoAnchors) return;
@@ -773,12 +1035,14 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return fallback;
     }
-    function manualCondition(anchor, attempted = new Set()) {
+    function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
+        const target = allowConcealed ? resolveHidden(anchor) : null;
+        const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
             let matches = [];
             try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
@@ -792,7 +1056,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 return false;
             })) continue;
             if (condition.kind !== 'click' && conditionValue(element, condition) === condition.value) continue;
-            return { element, condition, label: condition.label || conditionGuideLabel(condition) };
+            return { element, condition, label: condition.label || conditionGuideLabel(condition), indirect: i < steps.length - 1 };
         }
         return null;
     }
@@ -855,25 +1119,45 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return null;
     }
-    function declaredCondition(el) {
-        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+    function ancestors(el) {
         const chain = [];
         for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
-        for (const node of chain) {
+        return chain;
+    }
+    function declaredCondition(el, allowConcealed = false, visited = new Set()) {
+        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+        if (visited.has(el)) return null;
+        visited.add(el);
+        for (const node of ancestors(el)) {
             const by = node.getAttribute?.('data-proto-reveal-by');
             if (!by || !hidden(node)) continue;
             let controls = [];
             try { controls = [...document.querySelectorAll(by)]; } catch (_) { continue; }
             if (controls.length !== 1) continue;
             const control = controls[0];
-            if (owned(control) || !visible(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
+            if (owned(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
             const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
             const kind = control.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control.type) ? control.type : 'click';
-            const condition = { selector: by, kind, value: kind === 'select' ? raw : kind === 'click' ? raw : raw === 'true', explicit: true,
-                label: node.getAttribute('data-proto-reveal-label') || controlLabel(control), option: raw };
-            return { element: control, condition, label: node.getAttribute('data-proto-reveal-label') || conditionGuideLabel(condition) };
+            if (!visible(control)) {
+                if (!(allowConcealed && kind === 'click' && isTransparentControl(control))) {
+                    // 浮层可能挂在 body 下。沿隐藏入口自身的声明查找外层路径，与浮层原来的 DOM 位置无关。
+                    const upstream = declaredCondition(control, allowConcealed, visited);
+                    if (upstream && !revealFailed(el, upstream.element)) return { ...upstream, indirect: true };
+                    continue;
+                }
+            }
+            const label = node.getAttribute('data-proto-reveal-label');
+            const condition = { selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true', explicit: true,
+                label: label || controlLabel(control), option: raw };
+            const clickLabel = control.getAttribute('aria-label') || text(control) || condition.label || '展开';
+            return { element: control, condition, label: label || (kind === 'click' ? clickLabel : conditionGuideLabel(condition)) };
         }
         return null;
+    }
+    function isTransparentControl(control) {
+        if (control.hidden || control.inert || control.getAttribute('aria-hidden')?.toLowerCase() === 'true' || !control.getClientRects().length) return false;
+        const style = getComputedStyle(control);
+        return style.opacity === '0' && style.visibility === 'visible' && style.contentVisibility !== 'hidden' && !hiddenRoot(control.parentElement);
     }
     let revealNotes = [];
     function setRevealNotes(notes) { revealNotes = Array.isArray(notes) ? notes : []; }
@@ -921,29 +1205,34 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
             return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
-        const chain = [];
-        for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
+        const chain = ancestors(el), visited = new Set();
         const steps = [], seen = new Set(); let problem = '';
         const add = step => { const key = JSON.stringify([step.selector, step.kind, step.value]); if (!seen.has(key)) { seen.add(key); steps.push(inspectStep(step)); } };
         const ariaControls = [...document.querySelectorAll('[aria-controls]')].filter(c => !owned(c));
-        for (const node of chain) {
-            const by = node.getAttribute('data-proto-reveal-by');
-            if (by) {
-                const matches = find(by), control = matches.length === 1 ? matches[0] : null;
-                const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
-                const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
-                add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
-                    label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
-            } else if (node.tagName === 'DETAILS') {
-                const summary = node.querySelector('summary');
-                if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
-                else problem = '折叠区缺少展开入口，请手动补充';
-            } else if (node.id) {
-                const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
-                if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
-                else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+        function collect(nodes) {
+            for (const node of nodes) {
+                if (visited.has(node)) continue;
+                visited.add(node);
+                const by = node.getAttribute('data-proto-reveal-by');
+                if (by) {
+                    const matches = find(by), control = matches.length === 1 ? matches[0] : null;
+                    if (control) collect(ancestors(control));
+                    const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
+                    const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
+                    add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
+                        label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
+                } else if (node.tagName === 'DETAILS') {
+                    const summary = node.querySelector('summary');
+                    if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
+                    else problem = '折叠区缺少展开入口，请手动补充';
+                } else if (node.id) {
+                    const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
+                    if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
+                    else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+                }
             }
         }
+        collect(chain);
         const report = (rows, reason, extra = {}) => {
             const broken = rows.find(s => ['missing', 'duplicate', 'disabled'].includes(s.status));
             const message = broken ? `入口“${broken.label}”${{ missing: '未找到', duplicate: '定位不唯一', disabled: '当前禁用' }[broken.status]}，请检查或手动调整` : problem || (!shown && rows.every(s => s.status === 'hidden') ? '所有入口当前均隐藏，请先展开其所在区域或补充上层入口' : '');
@@ -979,34 +1268,32 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return shown && !semantic ? result('visible', '目标当前直接可见，无需添加展开入口') : result('needed', shown ? '目标位于可收起区域，尚未识别打开入口' : '目标已隐藏，尚未识别展开入口');
     }
-    function revealHint(anchor, el = resolveHidden(anchor)) {
+    function revealHint(anchor, el = resolveHidden(anchor), allowConcealed = false) {
         if (el && !hidden(el)) return null; // 目标已显现；若落点异常应走失锚/响应式回退，不能继续显示条件引导
-        if (anchor?.revealSteps?.length) {
-            const manual = manualCondition(anchor);
-            return manual ? { trigger: manual.element, target: anchor, label: manual.label, kind: 'condition' } : null;
-        }
-        const declared = el ? declaredCondition(el) : null;
-        if (declared) return { trigger: declared.element, target: anchor || el, label: declared.label, kind: 'condition' };
+        const conditionHint = (hit, target) => hit && { trigger: hit.element, target, label: hit.label, kind: 'condition', action: hit.condition.kind, indirect: hit.indirect };
+        if (anchor?.revealSteps?.length) return conditionHint(manualCondition(anchor, new Set(), allowConcealed), anchor);
+        const declared = el ? declaredCondition(el, allowConcealed) : null;
+        if (declared) return conditionHint(declared, anchor || el);
         // 优先语义明确的 details / aria-controls；其次用创建标注时记录的、当前值确实不同的状态条件；
         // 再用邻近按钮弱推断；条件值已满足却仍隐藏的同值重放排最后（否则弹层折叠时会误显「选择 智能体」）。
         const direct = el ? revealTrigger(el, true) : null;
         if (direct) return { trigger: direct, target: el, label: '展开', kind: 'disclosure' };
         const condition = conditionTrigger(anchor);
-        const conditionHint = condition ? { trigger: condition.element, target: anchor, label: condition.label, kind: 'condition' } : null;
-        if (conditionHint && !condition.satisfied) return conditionHint;
+        const recorded = conditionHint(condition, anchor);
+        if (recorded && !condition.satisfied) return recorded;
         const fallback = el ? revealTrigger(el) : null;
         if (fallback) return { trigger: fallback, target: el, label: '展开', kind: 'disclosure' };
-        if (conditionHint) return conditionHint;
+        if (recorded) return recorded;
         const shared = sharedReveal(anchor, el), manual = shared && manualCondition({ revealSteps: shared.steps });
-        return manual ? { trigger: manual.element, target: { ...anchor, revealSteps: shared.steps }, label: manual.label, kind: 'condition', sourceNoteIds: shared.sourceNoteIds } : null;
+        return manual ? { ...conditionHint(manual, { ...anchor, revealSteps: shared.steps }), sourceNoteIds: shared.sourceNoteIds } : null;
     }
     function reveal(target, attempted = new Set(), notify = true) {
         const anchor = target && target.nodeType === 1 ? null : target;
         let el = target && target.nodeType === 1 ? target : resolveHidden(target);
+        if (el && !hidden(el)) return el;
         if (anchor?.revealSteps?.length) {
-            if (el && !hidden(el)) return el;
             for (let i = 0; i < anchor.revealSteps.length; i++) {
-                const hit = manualCondition(anchor, attempted);
+                const hit = manualCondition(anchor, attempted, true);
                 if (!hit) break;
                 attempted.add(hit.element);
                 applyCondition(hit);
@@ -1018,7 +1305,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         const shared = anchor && sharedReveal(anchor, el);
         if (shared && !revealTrigger(el)) return reveal({ ...anchor, revealSteps: shared.steps }, attempted, notify);
         // 条件控件先恢复到创建标注时的值；change/click 处理器可同步显现，也可由 MutationObserver 在异步渲染后接力。
-        const condition = (el ? declaredCondition(el) : null) || (anchor ? conditionTrigger(anchor) : null);
+        const condition = (el ? declaredCondition(el, true) : null) || (anchor ? conditionTrigger(anchor) : null);
         if (condition && !condition.satisfied && !attempted.has(condition.element)) {
             attempted.add(condition.element);
             if (applyCondition(condition)) el = resolveHidden(anchor) || el;
@@ -1028,7 +1315,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         const clicked = attempted;
         let lastAttempt = null;
         for (let g = 0; el && g < 10 && hidden(el); g++) {
-            const declared = declaredCondition(el);
+            const declared = declaredCondition(el, true);
             const trig = declared?.element || revealTrigger(el);
             if (!trig || clicked.has(trig)) break;
             clicked.add(trig);
@@ -1126,7 +1413,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 /* 展示编号投影：不改元数据 number，所有定位与编辑始终使用稳定 id。
    排序键是页面逻辑坐标（视口坐标加回各级滚动偏移），从上到下、从左到右。
    目标当前不可见、但能在主页面流里靠「展开 / 选中 / 点击」显现的标注（折叠区、条件行、页签），
-   用它的显现触发器位置代位参与主序，编号在展开前后保持一致，而不是被甩到末尾；
+   用直接显现入口的位置参与排序。跨视图路径的前置入口只用于定位，不作为目标的坐标；
    落在弹窗 / 抽屉 / 提示等分支容器里的目标整体排在主页序号之后再自然排序；彻底失锚的排最后。 */
 (() => {
     'use strict';
@@ -1165,11 +1452,10 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         if (el && el.getClientRects().length) return logicalPoint({ element: el, point: el.getBoundingClientRect(), legacy: true }, win);
         let hint = null;
         try {
-            hint = PA.revealHint?.(note.anchor, el) ||
-                (el && PA.revealTrigger?.(el) ? { trigger: PA.revealTrigger(el) } : null);
+            hint = PA.revealHint?.(note.anchor, el, true);
         } catch (_) { /* 条件选择器失效等同无触发器 */ }
         const trigger = hint?.trigger;
-        if (!trigger || !trigger.getClientRects?.().length) return null;
+        if (hint?.indirect || !trigger || !trigger.getClientRects?.().length) return null;
         const p = logicalPoint({ element: trigger, point: {}, legacy: true }, win);
         return p && { x: p.x, y: p.y + trigger.getBoundingClientRect().height };
     }
@@ -1184,13 +1470,19 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return result;
     }
-    /* records: { note, point, group }。group 0 = 主页面流，1 = 分支容器；同组内按行序，组间主页面流在前；无 point 的失锚置底。 */
+    /* 同组先按位置排序，仍存在但没有可用坐标的隐藏目标沿用存储顺序。失锚置底。 */
     function arrange(records) {
-        const placed = records.filter(r => r.point);
+        const group = (branch) => {
+            const items = records.filter(r => !!r.group === branch);
+            return [
+                ...rows(items.filter(r => r.point)),
+                ...items.filter(r => r.deferred).sort((a, b) => (a.note.number ?? Infinity) - (b.note.number ?? Infinity) || stable(a.note, b.note)),
+            ];
+        };
         const result = [
-            ...rows(placed.filter(r => !r.group)),
-            ...rows(placed.filter(r => r.group)),
-            ...records.filter(r => !r.point).sort((a, b) => stable(a.note, b.note)),
+            ...group(false),
+            ...group(true),
+            ...records.filter(r => !r.point && !r.deferred).sort((a, b) => stable(a.note, b.note)),
         ];
         return result.map((r, i) => ({ ...r.note, displayNumber: i + 1 }));
     }
@@ -1202,7 +1494,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         if (!el && note.anchor) { try { el = PA.resolveHidden?.(note.anchor) || null; } catch (_) { /* 旧选择器失效 */ } }
         if (!point && note.anchor) { try { point = proxyPoint(note, el, win); } catch (_) { /* 代位失败按失锚处理 */ } }
         const group = el && inBranch(el, win) ? 1 : 0;
-        return { note, point, group };
+        return { note, point, group, deferred: !point && !!el && PA.hidden?.(el) };
     }
     function project(notes, win, pending = null) {
         const records = notes.map(note => classify(note, win));
@@ -1216,6 +1508,51 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         return project(notes, win, { point, group }).find(n => n.id === '~pending')?.displayNumber || notes.length + 1;
     }
     globalThis.ProtoOrder = { arrange, project, previewNumber, logicalPoint, inBranch };
+})();
+
+</script>
+<script data-proto-review="changes">
+/* 更新说明的位置定位；复用锚点与展开，不生成序号或改写 PRD。 */
+(() => {
+    'use strict';
+    let overlay=null, stop=null, generation=0;
+    async function locate(target, notes=[]) {
+        const token=++generation;
+        const A=window.ProtoAnchors;
+        if (!A || !target || target.deleted) return {ok:false,message:target?.deleted?'该内容已删除，请查看变更详情':'当前页面尚未准备好'};
+        try {
+            if (target.stateId) await A.enterState(target.stateId);
+            const note=target.noteId && notes.find(n=>n.id===target.noteId);
+            const anchor=note?.anchor || target.anchor;
+            if (!anchor) return {ok:true,level:'page',message:'已打开对应页面'};
+            let element;
+            if (anchor.textRule) {
+                const canonical=value=>JSON.stringify(value && typeof value==='object' ? Array.isArray(value)?value.map(v=>JSON.parse(canonical(v))):Object.fromEntries(Object.keys(value).sort().map(k=>[k,JSON.parse(canonical(value[k]))])):value);
+                const rules=JSON.parse(document.getElementById('proto-text-edits-data')?.textContent || '[]');
+                const rule=rules.find(r=>canonical(r.binding)===anchor.textRule);
+                if(rule)element=window.ProtoTextRuntime?.locate(document,rule.binding);
+            } else {
+                element=A.resolve(anchor)?.element;
+                if (!element || A.hidden(element)) element=await A.revealAndWait(anchor);
+            }
+            if(token!==generation)return {ok:false,cancelled:true};
+            if (!element || A.hidden(element)) return {ok:false,message:'目标暂时无法定位，已打开所属页面'};
+            element.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+            if (stop) stop();
+            overlay=document.createElement('div'); overlay.setAttribute('data-prototype-owned','');
+            Object.assign(overlay.style,{position:'fixed',pointerEvents:'none',zIndex:'2147483630',border:'3px solid #2563eb',
+                borderRadius:'5px',boxShadow:'0 0 0 4px #2563eb25',boxSizing:'border-box'});
+            document.documentElement.append(overlay);
+            const paint=()=>{const r=element.getBoundingClientRect(); Object.assign(overlay.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});};
+            paint(); window.addEventListener('scroll',paint,true); window.addEventListener('resize',paint);
+            const observer=new ResizeObserver(paint); observer.observe(element);
+            let timer;
+            stop=()=>{clearTimeout(timer); observer.disconnect();window.removeEventListener('scroll',paint,true);window.removeEventListener('resize',paint);overlay?.remove();overlay=null;stop=null;};
+            timer=setTimeout(stop,3000);
+            return {ok:true,level:'element',message:'已定位更新位置'};
+        } catch (_) { return {ok:false,message:'目标已变化，已打开所属页面'}; }
+    }
+    window.ProtoChangeLocator={locate};
 })();
 
 </script>
@@ -1282,6 +1619,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 window.ProtoHotspots?.hide();
                 document.documentElement.dataset.protoHost = 'review';
                 window.__REVIEW__.notes = Array.isArray(m.notes) ? m.notes : [];
+                window.__REVIEW__.pinStyle = m.pinStyle;
                 window.__REVIEW__.selectedNoteId = m.selectedNoteId || null;
                 window.__reviewSelectNote?.(window.__REVIEW__.selectedNoteId);
                 asideOpen = m.asideOpen !== false;
@@ -1297,6 +1635,11 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 break;
             case 'reveal':
                 if (m.note) { window.__REVIEW__.selectedNoteId = m.note.id; window.__reviewSelectNote?.(m.note.id); reveal(m.note); }
+                break;
+            case 'locateChange':
+                Promise.resolve(window.ProtoChangeLocator?.locate(m.target,window.__REVIEW__.notes)).then(result=>{
+                    post({type:'changeLocated',requestId:m.requestId,...(result || {ok:false,message:'定位功能暂不可用'})});
+                });
                 break;
             case 'select':
                 window.__REVIEW__.selectedNoteId = m.noteId || null;
@@ -1333,7 +1676,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
     const style = document.createElement('style');
     style.setAttribute('data-prototype-owned', '');
     style.textContent = `
-.__review_pin{position:absolute;display:grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 13px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
+.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,36px);height:var(--pin-size,36px);padding:0 var(--pin-padding,8px);border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,13px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
 .__review_pin:hover{background:#1d4ed8;}
 .__review_pin:not(.__stale){background:var(--pin-fill);color:var(--pin-ink);border-color:var(--pin-stroke);}
 .__review_pin:not(.__stale):hover{background:var(--pin-fill);filter:brightness(.96);}
@@ -1357,6 +1700,8 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 .__review_pop p{margin:0 0 10px;overflow-wrap:anywhere;}
 .__review_pop img{display:block;max-width:100%;height:auto;margin:8px 0;border-radius:6px;}
 .__review_pop h1{font-size:18px;}.__review_pop h2{font-size:16px;}.__review_pop h3,.__review_pop h4{font-size:14px;}
+.__review_pop ol{list-style-type:decimal;}.__review_pop ol ol{list-style-type:lower-alpha;}.__review_pop ol ol ol{list-style-type:lower-roman;}
+.__review_pop_title{display:block;font-weight:700;margin:0 0 8px;overflow-wrap:anywhere;}
 .__review_pop ul,.__review_pop ol{padding-left:20px;margin:6px 0 10px;}.__review_pop li.task{list-style:none;margin-left:-18px;}
 .__review_pop code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:rgba(127,127,127,.16);padding:1px 5px;border-radius:4px;}
 .__review_pop pre{background:rgba(127,127,127,.14);padding:10px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;}.__review_pop pre code{background:none;padding:0;}
@@ -1364,15 +1709,16 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
 /* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   框 = 透明可点区：虚线、静态不呼吸；悬停转实线 + 加深底色 + 外环。标签 = 与框左上角拼成一体的选区式标签，只有标签呼吸。
+   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
    偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
    固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);cursor:pointer;pointer-events:auto;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
 .__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide:active{background:rgba(251,191,36,.45);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
 .__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
 .__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
 .__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
@@ -1539,6 +1885,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         popNoteId = note.id;
         pin.setAttribute('aria-expanded', 'true');
         popBody.innerHTML = R.renderBody ? R.renderBody(note) : (note.body || '');
+        if (note.title) { const title = document.createElement('strong'); title.className = '__review_pop_title'; title.textContent = note.title; popBody.prepend(title); }
         popBody.scrollTop = 0;
         pop.style.display = 'block';
         pop.style.visibility = 'hidden';
@@ -1569,28 +1916,34 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
     window.addEventListener('scroll', e => {
         if (pop && pop.style.display === 'block' && pop.contains(e.target)) return;
         hidePop();
-        scheduleLayout();
+        scheduleLayout(true);
     }, { passive: true, capture: true });
     window.addEventListener('resize', () => { hidePop(); scheduleLayout(); }, { passive: true });
 
-    let layoutFrame = 0;
-    function scheduleLayout() {
+    let layoutFrame = 0, orderDirty = false;
+    function scheduleLayout(geometryOnly = false) {
+        if (!geometryOnly) orderDirty = true;
         if (layoutFrame) return;
-        layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; layout(); });
+        layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = 0;
+            const refreshOrder = orderDirty;
+            orderDirty = false;
+            layout(!refreshOrder);
+        });
     }
 
     const stateOf = () => document.documentElement.dataset.protoState || 'default';
-    let lastState = '', lastX = -1, lastY = -1, lastW = 0, lastH = 0;
-    let lastOrder = '', lastStale = '';
+    let lastState = '', lastX = scrollX, lastY = scrollY, lastW = innerWidth, lastH = innerHeight;
+    let lastOrder = '', lastStale = '', arranged = [];
     const pinsById = new Map();
 
-    function layout() {
+    function layout(geometryOnly = false) {
         const state = stateOf();
         if (state !== lastState) hidePop(); // 只在原型状态切换时关气泡；纯几何重排不关（避免侧栏收起引发的 reflow 误关刚弹出的气泡）
         const notes = (R.notes || []).filter(n => n.stateId === state);
         window.ProtoAnchors.setRevealNotes?.(notes);
         if (selectedNoteId && !notes.some(n => n.id === selectedNoteId)) selectNote(null);
-        const arranged = window.ProtoOrder.project(notes, window);
+        if (geometryOnly !== true || state !== lastState) arranged = window.ProtoOrder.project(notes, window);
         const stale = [], noPoint = [];
         const visibleIds = new Set(), occupied = [];
         for (const n of arranged) {
@@ -1607,11 +1960,12 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 pinsById.set(n.id, pin);
                 layer.appendChild(pin);
             }
-            window.ProtoAppearance?.applyPin(pin, n);
+            window.ProtoAppearance?.applyPin(pin, n, R.pinStyle);
+            window.ProtoAppearance?.applyPinSize?.(pin, R.pinStyle);
             pin.classList.toggle('__review_selected', n.id === selectedNoteId);
             pin.setAttribute('aria-current', String(n.id === selectedNoteId));
             if (pin.textContent !== String(n.displayNumber)) pin.textContent = n.displayNumber;
-            pin.setAttribute('aria-label', `标注 ${n.displayNumber}`);
+            pin.setAttribute('aria-label', `标注 ${n.displayNumber}${n.title ? '：' + n.title : ''}`);
             pin.setAttribute('aria-haspopup', 'dialog');
             pin.setAttribute('aria-controls', '__review_popover');
             pin.setAttribute('aria-expanded', String(popNoteId === n.id && pop?.style.display === 'block'));
@@ -1650,8 +2004,8 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 continue;
             }
             let g = groups.get(hint.trigger);
-            const actionKey = `${hint.kind}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, actionKey, notes: [] }));
+            const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
         const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -1661,7 +2015,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         groups.forEach((g, trig) => {
             const r = trig.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) return;
-            // 描边框套在触发器外 4px，小图标至少 22px 保证可点；裁到视口内，完全出视口就不画（与 proto-annotate.js layoutGuides 同算法）
+            // 描边外扩 4px，小图标至少使用 22px 的提示框，并裁到视口内。
             const pad = 4, w = Math.max(r.width + pad * 2, 22), h = Math.max(r.height + pad * 2, 22);
             let left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2;
             const right = Math.min(innerWidth - 2, left + w), bottom = Math.min(innerHeight - 2, top + h);
@@ -1680,7 +2034,10 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
             const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
             const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            guide.title = '点击“' + g.label + '”以显示 ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            guide.toggleAttribute('data-action', actionable);
+            guide.toggleAttribute('inert', !actionable);
+            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
             guide.style.left = left + 'px'; guide.style.top = top + 'px';
             guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
@@ -1706,15 +2063,15 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
             .observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true,
                 attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-hidden', 'inert', 'data-proto-state'] });
     }
-    for (const event of ['transitionend', 'animationend', 'load'])
+    for (const event of ['transitionend', 'animationend', 'load', 'pointerover', 'pointerout'])
         document.addEventListener(event, e => { if (!owned(e.target)) scheduleLayout(); }, true);
     document.fonts?.ready.then(scheduleLayout);
 
     setInterval(() => {
-        if (stateOf() !== lastState || scrollX !== lastX || scrollY !== lastY ||
-            innerWidth !== lastW || innerHeight !== lastH) {
+        const refreshOrder = stateOf() !== lastState || innerWidth !== lastW || innerHeight !== lastH;
+        if (refreshOrder || scrollX !== lastX || scrollY !== lastY) {
             lastX = scrollX; lastY = scrollY; lastW = innerWidth; lastH = innerHeight;
-            layout();
+            layout(!refreshOrder);
         }
     }, 350);
 
@@ -1722,4 +2079,5 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 })();
 
 </script>
-</body></html>
+</body>
+</html>

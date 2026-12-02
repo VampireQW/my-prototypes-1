@@ -1,66 +1,97 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-proto-page="app-p2" data-proto-state="default" data-proto-preview="mobile">
+<html lang="zh-CN" data-proto-page="pad-p1" data-proto-state="default" data-proto-preview="pad">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>作业详情 - 学生App</title>
+<title>作业详情 - 学生平板</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--blue:#2f7de1;--green:#52c41a;--orange:#fa8c16;--red:#ff4d4f;--ink:#262626;--ink2:#595959;--muted:#9aa0a6;--line:#f0f0f0}
+:root{--blue:#2f7de1;--red:#ff4d4f;--green:#52c41a;--orange:#fa8c16;--yellow:#f5a623;--ink:#262626;--ink2:#595959;--muted:#8c8c8c;--line:#ededed}
 html,body{min-height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:#e9ebee;display:flex;justify-content:center;padding:24px 0;color:var(--ink);-webkit-font-smoothing:antialiased}
-.phone{width:390px;height:844px;background:#fff;border-radius:38px;box-shadow:0 10px 40px rgba(0,0,0,.22),0 0 0 9px #14161a;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
-.screen{flex:1;overflow-y:auto;background:#fff}
+.pad{width:1180px;height:820px;background:#f5f6f8;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.22),0 0 0 10px #14161a;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.screen{flex:1;overflow-y:auto;background:#f5f6f8;padding:0 28px 28px}
 .screen::-webkit-scrollbar{width:0}
 
-.statusbar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 30px;font-size:14px;font-weight:600;flex-shrink:0;background:#fff}
+/* 状态栏 */
+.statusbar{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13.5px;font-weight:600;flex-shrink:0;background:#fff}
 .sb-icons{display:flex;align-items:center;gap:5px}
-.navbar{height:48px;display:flex;align-items:center;padding:0 14px;background:#fff;flex-shrink:0}
-.nav-back{font-size:22px;color:var(--ink);cursor:pointer;padding:0 6px;line-height:1}
-.nav-title{flex:1;text-align:center;font-size:16px;font-weight:600;padding-right:20px}
 
-/* 答题情况头 */
-.aq-head{padding:14px 16px 10px;font-size:15.5px;font-weight:700}
-.legend{display:flex;align-items:center;gap:18px;padding:0 16px 12px;font-size:12.5px;color:var(--ink2)}
-.legend i{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
-.legend .lg-ok{background:var(--green)}
-.legend .lg-half{background:var(--orange)}
-.legend .lg-no{background:var(--red)}
+/* 导航栏 */
+.navbar{height:50px;display:flex;align-items:center;padding:0 16px;background:#fff;flex-shrink:0;border-bottom:1px solid var(--line)}
+.nav-back{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink);cursor:pointer;flex-shrink:0}
+.nav-title{flex:1;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
 
-/* 题目行 */
-.q-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);font-size:13px}
-.q-no{width:14px;color:var(--ink);font-size:13.5px;flex-shrink:0}
-.q-dot{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12.5px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.q-dot.r{background:var(--red)}
-.q-dot.g{background:var(--green)}
-.q-ans{color:var(--muted);font-size:12.5px;white-space:nowrap}
-.q-photo{width:64px;height:46px;border-radius:4px;border:1px solid #e6e8ec;background:#f7f8fa;padding:5px 6px;flex-shrink:0;cursor:pointer;overflow:hidden}
-.q-photo .pl{height:3px;border-radius:2px;background:#dfe2e8;margin-bottom:4px}
-.q-photo .pl.b{background:#c3ccdd}
-.q-photo .pw{font-family:'Kaiti SC','STKaiti','楷体',cursive;color:#31488f;font-size:6.5px;line-height:1.5;transform:rotate(-1deg)}
-.q-mytxt{color:var(--muted);font-size:12.5px;white-space:nowrap}
+/* 类型 Tab */
+.type-tabs{display:flex;justify-content:center;padding:14px 0 12px}
+.type-tabs .tt{width:96px;height:34px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink2);background:#fff;border:1px solid #e2e5ea;cursor:pointer;user-select:none}
+.type-tabs .tt:first-child{border-radius:17px 0 0 17px;border-right:0}
+.type-tabs .tt:last-child{border-radius:0 17px 17px 0}
+.type-tabs .tt.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+
+/* 正确率卡 */
+.rate-card{margin:2px auto 18px;width:560px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:18px 0;display:flex;align-items:baseline;justify-content:center;gap:34px;font-size:15px}
+.rate-card b{font-size:30px;font-weight:700;margin-left:4px}
+.rate-card .rc-my b{color:var(--ink)}
+.rate-card .rc-avg b{color:var(--ink)}
+
+/* 图表区 */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.chart-card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:14px 16px 8px}
+.cc-head{display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}
+.cc-head::before{content:'';width:3.5px;height:14px;background:var(--blue);border-radius:2px;margin-right:7px}
+.cc-head .cc-right{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.cc-right .yl{width:11px;height:11px;background:var(--yellow);border-radius:2px;display:inline-block}
+.cc-right .bl{width:11px;height:11px;background:var(--blue);border-radius:2px;display:inline-block}
+.cc-head .qmark{margin-left:4px;width:14px;height:14px;border:1.2px solid #b5bac2;border-radius:50%;color:#9aa0a6;font-size:10px;display:inline-flex;align-items:center;justify-content:center;cursor:default}
+
+/* 答题情况 */
+.aq-head{display:flex;align-items:center;font-size:14.5px;font-weight:600;margin:4px 0 10px}
+.aq-head::before{content:'';width:3.5px;height:14px;background:var(--blue);border-radius:2px;margin-right:7px}
+.aq-sort{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--blue);border:1px solid #cfd9ec;border-radius:15px;padding:5px 13px;cursor:pointer;user-select:none;background:#fff}
+
+/* 题卡 */
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.q-card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:16px 20px 14px;display:flex;flex-direction:column}
+.qc-top{display:flex;align-items:center;font-size:14.5px;font-weight:600}
+.qc-top .expand-link{font-size:12.5px;font-weight:400;color:var(--blue);margin-left:8px;cursor:pointer;user-select:none}
+.qc-top .result-ic{margin-left:auto;width:22px;height:22px}
+.qc-mid{flex:1;display:flex;align-items:center;justify-content:center;gap:44px;padding:16px 0;font-size:13.5px}
+.qc-mid .ans{color:var(--ink)}
+.qc-mid .mine{color:var(--ink)}
+.qc-mid .mine b{font-weight:600}
+.qc-mid .mine.wrong b{color:var(--red)}
+.qc-mid .mine.half b{color:var(--orange)}
+.qc-stem{display:none;margin:4px 0 6px;padding:12px 14px;background:#f8f9fb;border-radius:8px;font-size:13px;line-height:1.8;color:var(--ink)}
+.qc-stem.open{display:block}
+.qc-stem .opt{display:block}
+
+/* 手写作答照片 */
+.hand-photo{margin:8px auto 4px;width:88%;background:#fff;border:1px solid #e5e6eb;border-radius:4px;padding:26px 16px 10px;position:relative;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#e8ebf0 31px,#e8ebf0 32px)}
+.hand-photo .hw{font-family:'Segoe Script','Bradley Hand','Kaiti SC',cursive;font-size:21px;color:#2b2b2b;letter-spacing:1px;transform:rotate(-1.5deg);display:inline-block}
+
+.qc-foot{border-top:1px dashed #dfe3ea;padding-top:12px;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.btn-line{font-size:12.5px;color:var(--blue);border:1px solid #cfd9ec;border-radius:6px;padding:7px 14px;cursor:pointer;user-select:none;background:#fff}
+.btn-line:hover{background:#f4f8ff}
+.btn-solid{font-size:12.5px;color:#fff;background:var(--blue);border-radius:6px;padding:8px 15px;cursor:pointer;user-select:none}
+.btn-solid:hover{background:#2a6fd0}
 
 /* 讲解开关 */
-.sw{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0}
-.sw-txt{font-size:12px;color:var(--muted)}
+.sw{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.sw-txt{font-size:12px;color:#9aa0a6}
 .sw-txt.on{color:var(--blue)}
-.sw-tg{width:34px;height:19px;border-radius:10px;background:#c7ccd4;position:relative;cursor:pointer;transition:background .15s;flex-shrink:0}
+.sw-tg{width:32px;height:18px;border-radius:9px;background:#c7ccd4;position:relative;cursor:pointer;transition:background .15s;flex-shrink:0}
 .sw-tg.on{background:var(--blue)}
-.sw-tg::after{content:'';position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
-.sw-tg.on::after{left:17px}
-
-/* 底部按钮 */
-.footer{padding:12px 16px 20px;background:#fff;flex-shrink:0}
-.footer .fbtn{height:46px;border-radius:23px;background:var(--blue);color:#fff;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;box-shadow:0 4px 12px rgba(47,125,225,.35)}
-.footer .fbtn:active{opacity:.88}
+.sw-tg::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw-tg.on::after{left:16px}
 
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.78);color:#fff;font-size:12.5px;padding:8px 16px;border-radius:6px;opacity:0;transition:all .25s;pointer-events:none;z-index:200}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 /* proto-host-device */
 html[data-proto-host],html[data-proto-host] body{height:100%;min-height:0}
-html[data-proto-host] body{padding:0;background:#fff;display:block}
-html[data-proto-host] .phone{width:100%;height:100dvh;max-width:none;border-radius:0;box-shadow:none}
-html[data-proto-host] .statusbar{display:none}
+html[data-proto-host] body{padding:0;background:#f5f6f8;display:block}
+html[data-proto-host] .pad{width:100%;height:100dvh;max-width:none;border-radius:0;box-shadow:none}
+html[data-proto-host]:not([data-proto-preview="pad"]) .statusbar{display:none}
 </style>
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
@@ -372,102 +403,225 @@ html[data-proto-host] .statusbar{display:none}
 </head>
 <body>
 
-<div class="phone">
+<div class="pad">
   <!-- 状态栏 -->
   <div class="statusbar">
-    <span>11:58</span>
+    <span>12:00</span>
     <span class="sb-icons">
       <svg width="17" height="11" viewBox="0 0 17 11" fill="#262626"><rect x="0" y="7" width="3" height="4" rx="0.6"/><rect x="4.5" y="5" width="3" height="6" rx="0.6"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="11" rx="0.6"/></svg>
       <svg width="15" height="11" viewBox="0 0 15 11" fill="#262626"><path d="M7.5 8.6a1.6 1.6 0 100 2.4 1.6 1.6 0 000-2.4zM4.4 6.5l1.3 1.3a2.6 2.6 0 013.6 0l1.3-1.3a4.4 4.4 0 00-6.2 0zM1.4 3.5l1.3 1.3a6.8 6.8 0 019.6 0l1.3-1.3a8.6 8.6 0 00-12.2 0z"/></svg>
-      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="#262626" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="1.6" fill="#262626"/><path d="M23 4v4c1-.3 1.6-1 1.6-2S24 4.3 23 4z" fill="#262626" opacity=".4"/></svg>
-      <span style="font-size:12px;font-weight:600">84</span>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="#262626" opacity=".4"/><rect x="2" y="2" width="18" height="8" rx="1.6" fill="#262626"/><path d="M23 4v4c1-.3 1.6-1 1.6-2S24 4.3 23 4z" fill="#262626" opacity=".4"/></svg>
     </span>
   </div>
 
-  <!-- 导航栏（标题已由作业名改为「学案」） -->
+  <!-- 导航栏 -->
   <div class="navbar">
     <span class="nav-back" onclick="toast('返回')">‹</span>
-    <span class="nav-title" data-proto-id="nav-title">学案</span>
-    <span style="width:20px"></span>
+    <span class="nav-title" data-proto-id="nav-title">第七章&nbsp;&nbsp;作业1&nbsp;&nbsp;邮寄化合物中碳原子的成键特点、烷烃的结构</span>
+    <span style="width:32px;flex-shrink:0"></span>
   </div>
 
   <div class="screen">
-    <!-- 答题情况（错题本入口已移除） -->
-    <div class="aq-head" data-proto-id="answer-head">答题情况</div>
-    <div class="legend" data-proto-id="legend">
-      <span><i class="lg-ok"></i>正确</span>
-      <span><i class="lg-half"></i>半对</span>
-      <span><i class="lg-no"></i>错误</span>
+    <!-- 类型 Tab -->
+    <div class="type-tabs" data-proto-id="type-tabs">
+      <span class="tt on" id="tabXq" onclick="switchTab('xq')">学案</span>
+      <span class="tt" id="tabZy" onclick="switchTab('zy')">作业</span>
     </div>
 
-    <div id="qList" data-proto-id="question-list"><div class="q-row"><span class="q-no">1</span><span class="q-dot r">C</span><span class="q-ans">正确答案 A</span><span class="sw"><span class="sw-txt" id="swt-1">不需讲解</span><span class="sw-tg" id="swg-1" data-proto-id="need-toggle" onclick="toggleNeed(1)"></span></span></div></div>
-  </div>
+    <!-- 正确率卡 -->
+    <div class="rate-card" data-proto-id="rate-card">
+      <span class="rc-my">正确率：<b id="rateMy">86.4%</b></span>
+      <span class="rc-avg">班级平均：<b id="rateAvg">78.5%</b></span>
+    </div>
 
-  <!-- 底部按钮 -->
-  <div class="footer">
-    <div class="fbtn" onclick="toast('查看全部答案解析')" data-proto-id="btn-analysis">查看全部答案解析</div>
+    <!-- 图表区 -->
+    <div class="charts">
+      <div class="chart-card">
+        <div class="cc-head" data-proto-id="chart-dist">班级成绩分布<span class="cc-right"><i class="yl"></i>我所在区域</span></div>
+        <svg viewBox="0 0 460 205" width="100%">
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="end">
+            <text x="34" y="174">0</text><text x="34" y="136">35</text><text x="34" y="98">70</text><text x="34" y="60">105</text><text x="34" y="22">140</text>
+          </g>
+          <g stroke="#f0f1f4" stroke-width="1">
+            <line x1="38" y1="170" x2="452" y2="170"/><line x1="38" y1="132" x2="452" y2="132"/><line x1="38" y1="94" x2="452" y2="94"/><line x1="38" y1="56" x2="452" y2="56"/><line x1="38" y1="18" x2="452" y2="18"/>
+          </g>
+          <g id="distBars"></g>
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="middle" id="distLabels"></g>
+        </svg>
+      </div>
+      <div class="chart-card">
+        <div class="cc-head" data-proto-id="chart-diff">题目正确率差对比<span class="qmark">?</span><span class="cc-right"><i class="bl"></i>正确率差</span></div>
+        <svg viewBox="0 0 460 205" width="100%">
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="end">
+            <text x="34" y="24">10</text><text x="34" y="69">5</text><text x="34" y="114">0</text><text x="34" y="159">-5</text><text x="34" y="200">-10</text>
+          </g>
+          <g stroke="#f0f1f4" stroke-width="1">
+            <line x1="38" y1="20" x2="452" y2="20"/><line x1="38" y1="65" x2="452" y2="65"/><line x1="38" y1="155" x2="452" y2="155"/><line x1="38" y1="196" x2="452" y2="196"/>
+          </g>
+          <line x1="38" y1="110" x2="452" y2="110" stroke="#d5d9e0" stroke-width="1"/>
+          <g id="diffBars"></g>
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="middle" id="diffLabels"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 答题情况 -->
+    <div class="aq-head" data-proto-id="aq-head">答题情况
+      <span class="aq-sort" id="sortBtn" onclick="toggleSort()">按题号正序 ⇅</span>
+    </div>
+    <div class="card-grid" id="cardGrid" data-proto-id="card-grid"><div class="q-card" id="anchorCardXq1"><div class="qc-top">第1题<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#52c41a"/><path d="M6.5 11.5l3 3 6-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="qc-mid"><span class="ans">正确答案：A</span><span class="mine">我的答案：<b>A</b></span></div><div class="qc-foot"><span class="sw"><span class="sw-txt" id="swt-xq-q1">不需讲解</span><span class="sw-tg" id="swg-xq-q1" data-proto-id="need-toggle" onclick="toggleNeed('xq-q1')"></span></span><span class="btn-line" onclick="toast('学霸答卷（本期未实现）')">学霸答卷</span><span class="btn-line" onclick="toast('类题加练（本期未实现）')">类题加练</span></div></div></div>
   </div>
 </div>
 
-<div class="toast" id="toastEl"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-/* ═══════ 数据：3 客观（圆点=我的作答）+ 3 主观（照片作答） ═══════ */
-const ROWS = [
-  { no: 1, kind: 'obj', my: 'C', ans: 'A', right: false, need: false },
-  { no: 2, kind: 'obj', my: 'C', ans: 'A', right: false, need: true },
-  { no: 3, kind: 'obj', my: 'C', ans: 'C', right: true,  need: false },
-  { no: 4, kind: 'sub', need: true,  hand: 'NaClO、HClO、Ca(ClO)₂' },
-  { no: 5, kind: 'sub', need: false, hand: '不会，二者反应后漂白性消失' },
-  { no: 6, kind: 'sub', need: true,  hand: 'SO₂ + Cl₂ + 2H₂O = H₂SO₄ + 2HCl' }
+// ---------- 数据（拟真示例） ----------
+// 学案 Tab 题卡
+const XQ_CARDS = [
+  { no:1, type:'obj', result:'right', ans:'A',  my:'A', need:false, actions:['学霸答卷','类题加练'] },
+  { no:2, type:'obj', result:'half',  ans:'AC', my:'A', need:true,  actions:['类题强化练','查看微课','查看原卷'], solid:true },
+  { no:3, type:'subj', hand:'worthwhile', need:false, actions:['学霸答卷','类题加练'] },
+  { no:4, type:'subj', hand:'worthwhile', need:false, actions:['学霸答卷','类题加练'] }
 ];
+// 作业 Tab 题卡
+const ZY_CARDS = [
+  { no:1, type:'obj', result:'wrong', ans:'A',  my:'B', need:true,  expandable:true,  actions:['学霸答卷','类题加练'] },
+  { no:2, type:'obj', result:'right', ans:'AC', my:'AC', need:false, actions:['学霸答卷','类题加练'] }
+];
+const TAB_DATA = {
+  xq: { rate:['86.4%','78.5%'], cards:XQ_CARDS },
+  zy: { rate:['82.1%','76.9%'], cards:ZY_CARDS }
+};
+// 成绩分布：人数（本人 86.4% 落在 [80-90) 段 → 黄柱）
+const DIST = [ {seg:'[0-60)',n:18}, {seg:'[60-70)',n:42}, {seg:'[70-80)',n:96}, {seg:'[80-90)',n:140,me:true}, {seg:'[90-100)',n:88}, {seg:'[100]',n:64} ];
+// 正确率差 = 本人正确率 - 班级正确率
+const DIFF = [1, -3, 10, 5, -9, 10, 8.5, 7.5];
+
+const STEM = {
+  title:'下列关于烷烃分子中碳原子成键特点的叙述，错误的是（　　）',
+  opts:['A. 烷烃分子中每个碳原子都形成 4 个共价键','B. 烷烃分子中碳原子之间全部以单键相连','C. 烷烃分子的碳链呈直线形排列','D. 每个碳原子与其相连的 4 个原子构成四面体结构']
+};
+
+let curTab = 'xq';
+let asc = true;
 const NEED = {};
 
-function swHtml(no, on) {
-  return '<span class="sw"><span class="sw-txt' + (on ? ' on' : '') + '" id="swt-' + no + '">' + (on ? '需要讲解' : '不需讲解') + '</span>'
-       + '<span class="sw-tg' + (on ? ' on' : '') + '" id="swg-' + no + '" onclick="toggleNeed(' + no + ')"></span></span>';
+// ---------- 图表 ----------
+function drawDist() {
+  const bars = DIST.map((d, i) => {
+    const x = 48 + i * 68, h = d.n * (150 / 140), y = 170 - h;
+    return '<rect x="' + x + '" y="' + y + '" width="36" height="' + h + '" rx="1.5" fill="' + (d.me ? '#f5a623' : '#2f7de1') + '"/>';
+  }).join('');
+  const labels = DIST.map((d, i) => '<text x="' + (48 + i * 68 + 18) + '" y="186">' + d.seg + '</text>').join('');
+  document.getElementById('distBars').innerHTML = bars;
+  document.getElementById('distLabels').innerHTML = labels;
 }
-function photoHtml(r) {
-  return '<div class="q-photo" onclick="toast(\'查看第 ' + r.no + ' 题作答照片\')">'
-       + '<div class="pl" style="width:82%"></div><div class="pl b" style="width:64%"></div>'
-       + '<div class="pw">' + r.hand + '</div>'
-       + '<div class="pl" style="width:48%;margin-top:4px"></div></div>';
+function drawDiff() {
+  const y0 = 110, k = 9;
+  const bars = DIFF.map((v, i) => {
+    const x = 44 + i * 51, h = Math.abs(v) * k, y = v >= 0 ? y0 - h : y0;
+    return '<rect x="' + x + '" y="' + y + '" width="26" height="' + Math.max(h, 1) + '" rx="1.5" fill="' + (v >= 0 ? '#2f7de1' : '#ff4d4f') + '"/>';
+  }).join('');
+  const labels = DIFF.map((v, i) => '<text x="' + (44 + i * 51 + 13) + '" y="126">' + (i + 1) + '</text>').join('');
+  document.getElementById('diffBars').innerHTML = bars;
+  document.getElementById('diffLabels').innerHTML = labels;
 }
-function rowHtml(r) {
-  NEED[r.no] = r.need;
-  if (r.kind === 'obj') {
-    return '<div class="q-row"><span class="q-no">' + r.no + '</span>'
-         + '<span class="q-dot ' + (r.right ? 'g' : 'r') + '">' + r.my + '</span>'
-         + '<span class="q-ans">正确答案 ' + r.ans + '</span>'
-         + swHtml(r.no, r.need) + '</div>';
-  }
-  return '<div class="q-row"><span class="q-no">' + r.no + '</span>'
-       + '<span class="q-mytxt">我的作答</span>'
-       + photoHtml(r)
-       + swHtml(r.no, r.need) + '</div>';
-}
-NEED[1] = false; // 首行为静态锚（需讲解开关带 data-proto-id="need-toggle"）
-document.getElementById('qList').insertAdjacentHTML('beforeend', ROWS.slice(1).map(rowHtml).join(''));
 
-function toggleNeed(no) {
-  NEED[no] = !NEED[no];
-  document.getElementById('swg-' + no).classList.toggle('on', NEED[no]);
-  const t = document.getElementById('swt-' + no);
-  t.textContent = NEED[no] ? '需要讲解' : '不需讲解';
-  t.classList.toggle('on', NEED[no]);
-  toast(NEED[no] ? '已标记为需要讲解，老师将重点讲解本题' : '已取消讲解标记');
+// ---------- 结果图标 ----------
+function resultIc(r) {
+  if (r === 'right') return '<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#52c41a"/><path d="M6.5 11.5l3 3 6-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (r === 'half')  return '<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#fa8c16"/><path d="M6.5 10.5l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15.2" cy="14.6" r="1.3" fill="#fff"/></svg>';
+  return '<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#ff4d4f"/><path d="M7.5 7.5l7 7M14.5 7.5l-7 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+}
+
+// ---------- 开关 ----------
+function swHtml(id, on) {
+  return '<span class="sw"><span class="sw-txt' + (on ? ' on' : '') + '" id="swt-' + id + '">' + (on ? '需要讲解' : '不需讲解') + '</span>'
+       + '<span class="sw-tg' + (on ? ' on' : '') + '" id="swg-' + id + '" onclick="toggleNeed(\'' + id + '\')"></span></span>';
+}
+function toggleNeed(id) {
+  NEED[id] = !NEED[id];
+  const on = NEED[id];
+  document.getElementById('swt-' + id).textContent = on ? '需要讲解' : '不需讲解';
+  document.getElementById('swt-' + id).classList.toggle('on', on);
+  document.getElementById('swg-' + id).classList.toggle('on', on);
+  toast(on ? '已标记为需要讲解，老师将重点讲解本题' : '已取消讲解标记');
+}
+
+// ---------- 题卡渲染 ----------
+function cardHtml(q) {
+  const id = curTab + '-q' + q.no;
+  NEED[id] = q.need;
+  let mid = '';
+  if (q.type === 'obj') {
+    const mineCls = q.result === 'wrong' ? ' wrong' : (q.result === 'half' ? ' half' : '');
+    mid = '<div class="qc-mid"><span class="ans">正确答案：' + q.ans + '</span><span class="mine' + mineCls + '">我的答案：<b>' + q.my + '</b></span></div>';
+  } else {
+    mid = '<div class="qc-mid"><div class="hand-photo"><span class="hw">' + q.hand + '</span></div></div>';
+  }
+  const stem = q.expandable
+    ? '<div class="qc-stem" id="stem-' + id + '">' + STEM.title + '<span class="opt">' + STEM.opts.join('</span><span class="opt">') + '</span></div>'
+    : '';
+  const expand = q.expandable
+    ? '<span class="expand-link" id="exp-' + id + '" onclick="toggleStem(\'' + id + '\')">展开题目 ∨</span>'
+    : '';
+  const btnCls = q.solid ? 'btn-solid' : 'btn-line';
+  const actions = q.actions.map(a => '<span class="' + btnCls + '" onclick="toast(\'' + a + '（本期未实现）\')">' + a + '</span>').join('');
+  return '<div class="q-card">'
+       + '<div class="qc-top">第' + q.no + '题' + expand + resultIc(q.result || 'right') + '</div>'
+       + stem + mid
+       + '<div class="qc-foot">' + swHtml(id, q.need) + actions + '</div>'
+       + '</div>';
+}
+let anchorCardXq1 = null; // 静态首卡（xq-q1，开关带 need-toggle）节点缓存，切 Tab / 排序重渲后在学案正序下恢复
+function renderCards() {
+  const grid = document.getElementById('cardGrid');
+  if (!anchorCardXq1) anchorCardXq1 = document.getElementById('anchorCardXq1');
+  const cards = TAB_DATA[curTab].cards;
+  let list = asc ? cards : [...cards].reverse();
+  const keep = !!anchorCardXq1 && curTab === 'xq' && asc;
+  if (keep) list = list.filter(q => q.no !== 1);
+  grid.innerHTML = list.map(cardHtml).join('');
+  if (keep) grid.prepend(anchorCardXq1);
+}
+
+// ---------- 交互 ----------
+function switchTab(t) {
+  if (t === curTab) return;
+  curTab = t;
+  document.getElementById('tabXq').classList.toggle('on', t === 'xq');
+  document.getElementById('tabZy').classList.toggle('on', t === 'zy');
+  const r = TAB_DATA[t].rate;
+  document.getElementById('rateMy').textContent = r[0];
+  document.getElementById('rateAvg').textContent = r[1];
+  renderCards();
+}
+function toggleSort() {
+  asc = !asc;
+  document.getElementById('sortBtn').textContent = asc ? '按题号正序 ⇅' : '按题号倒序 ⇅';
+  renderCards();
+}
+function toggleStem(id) {
+  const el = document.getElementById('stem-' + id);
+  const open = el.classList.toggle('open');
+  document.getElementById('exp-' + id).textContent = open ? '收起题目 ∧' : '展开题目 ∨';
 }
 
 let toastTimer = null;
 function toast(msg) {
-  const el = document.getElementById('toastEl');
-  el.textContent = msg;
-  el.classList.add('show');
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
 }
-</script>
 
+drawDist();
+drawDiff();
+NEED['xq-q1'] = false;
+renderCards();
+</script>
 <script data-proto-page-helper data-prototype-owned src="assets/prototype-navigation/project-page.js"></script>
 <!-- proto-review-bundle -->
 <script data-proto-review="appearance">
@@ -489,20 +643,37 @@ function toast(msg) {
         const color = String(note?.color || '').toLowerCase();
         return PIN_COLORS.some(([hex]) => hex === color) || LEGACY_PIN_COLORS.includes(color) ? color : DEFAULT_PIN;
     }
-    function applyPin(element, note) {
-        const color = pinColor(note), custom = color !== DEFAULT_PIN;
-        element.style.setProperty('--pin-fill', color);
-        element.style.setProperty('--pin-ink', custom ? INK : ON_BLUE);
-        element.style.setProperty('--pin-stroke', custom ? STROKE : ON_BLUE);
+    function pinStyle(value) {
+        const style = value && typeof value === 'object' ? value : {};
+        return { size: Number.isInteger(style.size) && style.size >= 24 && style.size <= 56 ? style.size : 36,
+            ...(/^#[0-9a-f]{6}$/i.test(style.color || '') ? { color: style.color.toLowerCase() } : {}) };
     }
-    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, applyPin };
+    function applyPin(element, note, value) {
+        const global = pinStyle(value), color = global.color || pinColor(note), custom = color !== DEFAULT_PIN;
+        let ink = custom ? INK : ON_BLUE, stroke = custom ? STROKE : ON_BLUE;
+        if (global.color) {
+            const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+            const lum = rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+            ink = lum > .179 ? '#000000' : '#ffffff'; stroke = ink;
+        }
+        element.style.setProperty('--pin-fill', color);
+        element.style.setProperty('--pin-ink', ink);
+        element.style.setProperty('--pin-stroke', stroke);
+    }
+    function applyPinSize(element, value) {
+        const {size} = pinStyle(value);
+        element.style.setProperty('--pin-size', size + 'px');
+        element.style.setProperty('--pin-font', Math.round(size*13/36) + 'px');
+        element.style.setProperty('--pin-padding', Math.round(size*8/36) + 'px');
+    }
+    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, pinStyle, applyPin, applyPinSize };
 })();
 
 </script>
 <script data-proto-review="anchors">
 /* 稳定锚点与可见元素选择；不向业务 DOM 注入高亮 class。
    基线复用自「原型生成全流程」extension/content/anchors.js；标注工作台增补折叠引导、条件显现路径与响应式落点。
-   全流程已于 2026-09-26 归档至 独立项目\_归档\原型生成全流程\。 */
+   全流程已于 2026-09-26 归档至 Projects/Work/Prototypes/_归档/原型生成全流程/。 */
 (() => {
     'use strict';
     if (globalThis.ProtoAnchors) return;
@@ -894,12 +1065,14 @@ function toast(msg) {
         }
         return fallback;
     }
-    function manualCondition(anchor, attempted = new Set()) {
+    function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
+        const target = allowConcealed ? resolveHidden(anchor) : null;
+        const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
             let matches = [];
             try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
@@ -913,7 +1086,7 @@ function toast(msg) {
                 return false;
             })) continue;
             if (condition.kind !== 'click' && conditionValue(element, condition) === condition.value) continue;
-            return { element, condition, label: condition.label || conditionGuideLabel(condition) };
+            return { element, condition, label: condition.label || conditionGuideLabel(condition), indirect: i < steps.length - 1 };
         }
         return null;
     }
@@ -976,25 +1149,45 @@ function toast(msg) {
         }
         return null;
     }
-    function declaredCondition(el) {
-        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+    function ancestors(el) {
         const chain = [];
         for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
-        for (const node of chain) {
+        return chain;
+    }
+    function declaredCondition(el, allowConcealed = false, visited = new Set()) {
+        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+        if (visited.has(el)) return null;
+        visited.add(el);
+        for (const node of ancestors(el)) {
             const by = node.getAttribute?.('data-proto-reveal-by');
             if (!by || !hidden(node)) continue;
             let controls = [];
             try { controls = [...document.querySelectorAll(by)]; } catch (_) { continue; }
             if (controls.length !== 1) continue;
             const control = controls[0];
-            if (owned(control) || !visible(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
+            if (owned(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
             const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
             const kind = control.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control.type) ? control.type : 'click';
-            const condition = { selector: by, kind, value: kind === 'select' ? raw : kind === 'click' ? raw : raw === 'true', explicit: true,
-                label: node.getAttribute('data-proto-reveal-label') || controlLabel(control), option: raw };
-            return { element: control, condition, label: node.getAttribute('data-proto-reveal-label') || conditionGuideLabel(condition) };
+            if (!visible(control)) {
+                if (!(allowConcealed && kind === 'click' && isTransparentControl(control))) {
+                    // 浮层可能挂在 body 下。沿隐藏入口自身的声明查找外层路径，与浮层原来的 DOM 位置无关。
+                    const upstream = declaredCondition(control, allowConcealed, visited);
+                    if (upstream && !revealFailed(el, upstream.element)) return { ...upstream, indirect: true };
+                    continue;
+                }
+            }
+            const label = node.getAttribute('data-proto-reveal-label');
+            const condition = { selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true', explicit: true,
+                label: label || controlLabel(control), option: raw };
+            const clickLabel = control.getAttribute('aria-label') || text(control) || condition.label || '展开';
+            return { element: control, condition, label: label || (kind === 'click' ? clickLabel : conditionGuideLabel(condition)) };
         }
         return null;
+    }
+    function isTransparentControl(control) {
+        if (control.hidden || control.inert || control.getAttribute('aria-hidden')?.toLowerCase() === 'true' || !control.getClientRects().length) return false;
+        const style = getComputedStyle(control);
+        return style.opacity === '0' && style.visibility === 'visible' && style.contentVisibility !== 'hidden' && !hiddenRoot(control.parentElement);
     }
     let revealNotes = [];
     function setRevealNotes(notes) { revealNotes = Array.isArray(notes) ? notes : []; }
@@ -1042,29 +1235,34 @@ function toast(msg) {
             return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
-        const chain = [];
-        for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
+        const chain = ancestors(el), visited = new Set();
         const steps = [], seen = new Set(); let problem = '';
         const add = step => { const key = JSON.stringify([step.selector, step.kind, step.value]); if (!seen.has(key)) { seen.add(key); steps.push(inspectStep(step)); } };
         const ariaControls = [...document.querySelectorAll('[aria-controls]')].filter(c => !owned(c));
-        for (const node of chain) {
-            const by = node.getAttribute('data-proto-reveal-by');
-            if (by) {
-                const matches = find(by), control = matches.length === 1 ? matches[0] : null;
-                const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
-                const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
-                add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
-                    label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
-            } else if (node.tagName === 'DETAILS') {
-                const summary = node.querySelector('summary');
-                if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
-                else problem = '折叠区缺少展开入口，请手动补充';
-            } else if (node.id) {
-                const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
-                if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
-                else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+        function collect(nodes) {
+            for (const node of nodes) {
+                if (visited.has(node)) continue;
+                visited.add(node);
+                const by = node.getAttribute('data-proto-reveal-by');
+                if (by) {
+                    const matches = find(by), control = matches.length === 1 ? matches[0] : null;
+                    if (control) collect(ancestors(control));
+                    const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
+                    const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
+                    add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
+                        label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
+                } else if (node.tagName === 'DETAILS') {
+                    const summary = node.querySelector('summary');
+                    if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
+                    else problem = '折叠区缺少展开入口，请手动补充';
+                } else if (node.id) {
+                    const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
+                    if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
+                    else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+                }
             }
         }
+        collect(chain);
         const report = (rows, reason, extra = {}) => {
             const broken = rows.find(s => ['missing', 'duplicate', 'disabled'].includes(s.status));
             const message = broken ? `入口“${broken.label}”${{ missing: '未找到', duplicate: '定位不唯一', disabled: '当前禁用' }[broken.status]}，请检查或手动调整` : problem || (!shown && rows.every(s => s.status === 'hidden') ? '所有入口当前均隐藏，请先展开其所在区域或补充上层入口' : '');
@@ -1100,34 +1298,32 @@ function toast(msg) {
         }
         return shown && !semantic ? result('visible', '目标当前直接可见，无需添加展开入口') : result('needed', shown ? '目标位于可收起区域，尚未识别打开入口' : '目标已隐藏，尚未识别展开入口');
     }
-    function revealHint(anchor, el = resolveHidden(anchor)) {
+    function revealHint(anchor, el = resolveHidden(anchor), allowConcealed = false) {
         if (el && !hidden(el)) return null; // 目标已显现；若落点异常应走失锚/响应式回退，不能继续显示条件引导
-        if (anchor?.revealSteps?.length) {
-            const manual = manualCondition(anchor);
-            return manual ? { trigger: manual.element, target: anchor, label: manual.label, kind: 'condition' } : null;
-        }
-        const declared = el ? declaredCondition(el) : null;
-        if (declared) return { trigger: declared.element, target: anchor || el, label: declared.label, kind: 'condition' };
+        const conditionHint = (hit, target) => hit && { trigger: hit.element, target, label: hit.label, kind: 'condition', action: hit.condition.kind, indirect: hit.indirect };
+        if (anchor?.revealSteps?.length) return conditionHint(manualCondition(anchor, new Set(), allowConcealed), anchor);
+        const declared = el ? declaredCondition(el, allowConcealed) : null;
+        if (declared) return conditionHint(declared, anchor || el);
         // 优先语义明确的 details / aria-controls；其次用创建标注时记录的、当前值确实不同的状态条件；
         // 再用邻近按钮弱推断；条件值已满足却仍隐藏的同值重放排最后（否则弹层折叠时会误显「选择 智能体」）。
         const direct = el ? revealTrigger(el, true) : null;
         if (direct) return { trigger: direct, target: el, label: '展开', kind: 'disclosure' };
         const condition = conditionTrigger(anchor);
-        const conditionHint = condition ? { trigger: condition.element, target: anchor, label: condition.label, kind: 'condition' } : null;
-        if (conditionHint && !condition.satisfied) return conditionHint;
+        const recorded = conditionHint(condition, anchor);
+        if (recorded && !condition.satisfied) return recorded;
         const fallback = el ? revealTrigger(el) : null;
         if (fallback) return { trigger: fallback, target: el, label: '展开', kind: 'disclosure' };
-        if (conditionHint) return conditionHint;
+        if (recorded) return recorded;
         const shared = sharedReveal(anchor, el), manual = shared && manualCondition({ revealSteps: shared.steps });
-        return manual ? { trigger: manual.element, target: { ...anchor, revealSteps: shared.steps }, label: manual.label, kind: 'condition', sourceNoteIds: shared.sourceNoteIds } : null;
+        return manual ? { ...conditionHint(manual, { ...anchor, revealSteps: shared.steps }), sourceNoteIds: shared.sourceNoteIds } : null;
     }
     function reveal(target, attempted = new Set(), notify = true) {
         const anchor = target && target.nodeType === 1 ? null : target;
         let el = target && target.nodeType === 1 ? target : resolveHidden(target);
+        if (el && !hidden(el)) return el;
         if (anchor?.revealSteps?.length) {
-            if (el && !hidden(el)) return el;
             for (let i = 0; i < anchor.revealSteps.length; i++) {
-                const hit = manualCondition(anchor, attempted);
+                const hit = manualCondition(anchor, attempted, true);
                 if (!hit) break;
                 attempted.add(hit.element);
                 applyCondition(hit);
@@ -1139,7 +1335,7 @@ function toast(msg) {
         const shared = anchor && sharedReveal(anchor, el);
         if (shared && !revealTrigger(el)) return reveal({ ...anchor, revealSteps: shared.steps }, attempted, notify);
         // 条件控件先恢复到创建标注时的值；change/click 处理器可同步显现，也可由 MutationObserver 在异步渲染后接力。
-        const condition = (el ? declaredCondition(el) : null) || (anchor ? conditionTrigger(anchor) : null);
+        const condition = (el ? declaredCondition(el, true) : null) || (anchor ? conditionTrigger(anchor) : null);
         if (condition && !condition.satisfied && !attempted.has(condition.element)) {
             attempted.add(condition.element);
             if (applyCondition(condition)) el = resolveHidden(anchor) || el;
@@ -1149,7 +1345,7 @@ function toast(msg) {
         const clicked = attempted;
         let lastAttempt = null;
         for (let g = 0; el && g < 10 && hidden(el); g++) {
-            const declared = declaredCondition(el);
+            const declared = declaredCondition(el, true);
             const trig = declared?.element || revealTrigger(el);
             if (!trig || clicked.has(trig)) break;
             clicked.add(trig);
@@ -1247,7 +1443,7 @@ function toast(msg) {
 /* 展示编号投影：不改元数据 number，所有定位与编辑始终使用稳定 id。
    排序键是页面逻辑坐标（视口坐标加回各级滚动偏移），从上到下、从左到右。
    目标当前不可见、但能在主页面流里靠「展开 / 选中 / 点击」显现的标注（折叠区、条件行、页签），
-   用它的显现触发器位置代位参与主序，编号在展开前后保持一致，而不是被甩到末尾；
+   用直接显现入口的位置参与排序。跨视图路径的前置入口只用于定位，不作为目标的坐标；
    落在弹窗 / 抽屉 / 提示等分支容器里的目标整体排在主页序号之后再自然排序；彻底失锚的排最后。 */
 (() => {
     'use strict';
@@ -1286,11 +1482,10 @@ function toast(msg) {
         if (el && el.getClientRects().length) return logicalPoint({ element: el, point: el.getBoundingClientRect(), legacy: true }, win);
         let hint = null;
         try {
-            hint = PA.revealHint?.(note.anchor, el) ||
-                (el && PA.revealTrigger?.(el) ? { trigger: PA.revealTrigger(el) } : null);
+            hint = PA.revealHint?.(note.anchor, el, true);
         } catch (_) { /* 条件选择器失效等同无触发器 */ }
         const trigger = hint?.trigger;
-        if (!trigger || !trigger.getClientRects?.().length) return null;
+        if (hint?.indirect || !trigger || !trigger.getClientRects?.().length) return null;
         const p = logicalPoint({ element: trigger, point: {}, legacy: true }, win);
         return p && { x: p.x, y: p.y + trigger.getBoundingClientRect().height };
     }
@@ -1305,13 +1500,19 @@ function toast(msg) {
         }
         return result;
     }
-    /* records: { note, point, group }。group 0 = 主页面流，1 = 分支容器；同组内按行序，组间主页面流在前；无 point 的失锚置底。 */
+    /* 同组先按位置排序，仍存在但没有可用坐标的隐藏目标沿用存储顺序。失锚置底。 */
     function arrange(records) {
-        const placed = records.filter(r => r.point);
+        const group = (branch) => {
+            const items = records.filter(r => !!r.group === branch);
+            return [
+                ...rows(items.filter(r => r.point)),
+                ...items.filter(r => r.deferred).sort((a, b) => (a.note.number ?? Infinity) - (b.note.number ?? Infinity) || stable(a.note, b.note)),
+            ];
+        };
         const result = [
-            ...rows(placed.filter(r => !r.group)),
-            ...rows(placed.filter(r => r.group)),
-            ...records.filter(r => !r.point).sort((a, b) => stable(a.note, b.note)),
+            ...group(false),
+            ...group(true),
+            ...records.filter(r => !r.point && !r.deferred).sort((a, b) => stable(a.note, b.note)),
         ];
         return result.map((r, i) => ({ ...r.note, displayNumber: i + 1 }));
     }
@@ -1323,7 +1524,7 @@ function toast(msg) {
         if (!el && note.anchor) { try { el = PA.resolveHidden?.(note.anchor) || null; } catch (_) { /* 旧选择器失效 */ } }
         if (!point && note.anchor) { try { point = proxyPoint(note, el, win); } catch (_) { /* 代位失败按失锚处理 */ } }
         const group = el && inBranch(el, win) ? 1 : 0;
-        return { note, point, group };
+        return { note, point, group, deferred: !point && !!el && PA.hidden?.(el) };
     }
     function project(notes, win, pending = null) {
         const records = notes.map(note => classify(note, win));
@@ -1337,6 +1538,51 @@ function toast(msg) {
         return project(notes, win, { point, group }).find(n => n.id === '~pending')?.displayNumber || notes.length + 1;
     }
     globalThis.ProtoOrder = { arrange, project, previewNumber, logicalPoint, inBranch };
+})();
+
+</script>
+<script data-proto-review="changes">
+/* 更新说明的位置定位；复用锚点与展开，不生成序号或改写 PRD。 */
+(() => {
+    'use strict';
+    let overlay=null, stop=null, generation=0;
+    async function locate(target, notes=[]) {
+        const token=++generation;
+        const A=window.ProtoAnchors;
+        if (!A || !target || target.deleted) return {ok:false,message:target?.deleted?'该内容已删除，请查看变更详情':'当前页面尚未准备好'};
+        try {
+            if (target.stateId) await A.enterState(target.stateId);
+            const note=target.noteId && notes.find(n=>n.id===target.noteId);
+            const anchor=note?.anchor || target.anchor;
+            if (!anchor) return {ok:true,level:'page',message:'已打开对应页面'};
+            let element;
+            if (anchor.textRule) {
+                const canonical=value=>JSON.stringify(value && typeof value==='object' ? Array.isArray(value)?value.map(v=>JSON.parse(canonical(v))):Object.fromEntries(Object.keys(value).sort().map(k=>[k,JSON.parse(canonical(value[k]))])):value);
+                const rules=JSON.parse(document.getElementById('proto-text-edits-data')?.textContent || '[]');
+                const rule=rules.find(r=>canonical(r.binding)===anchor.textRule);
+                if(rule)element=window.ProtoTextRuntime?.locate(document,rule.binding);
+            } else {
+                element=A.resolve(anchor)?.element;
+                if (!element || A.hidden(element)) element=await A.revealAndWait(anchor);
+            }
+            if(token!==generation)return {ok:false,cancelled:true};
+            if (!element || A.hidden(element)) return {ok:false,message:'目标暂时无法定位，已打开所属页面'};
+            element.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+            if (stop) stop();
+            overlay=document.createElement('div'); overlay.setAttribute('data-prototype-owned','');
+            Object.assign(overlay.style,{position:'fixed',pointerEvents:'none',zIndex:'2147483630',border:'3px solid #2563eb',
+                borderRadius:'5px',boxShadow:'0 0 0 4px #2563eb25',boxSizing:'border-box'});
+            document.documentElement.append(overlay);
+            const paint=()=>{const r=element.getBoundingClientRect(); Object.assign(overlay.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});};
+            paint(); window.addEventListener('scroll',paint,true); window.addEventListener('resize',paint);
+            const observer=new ResizeObserver(paint); observer.observe(element);
+            let timer;
+            stop=()=>{clearTimeout(timer); observer.disconnect();window.removeEventListener('scroll',paint,true);window.removeEventListener('resize',paint);overlay?.remove();overlay=null;stop=null;};
+            timer=setTimeout(stop,3000);
+            return {ok:true,level:'element',message:'已定位更新位置'};
+        } catch (_) { return {ok:false,message:'目标已变化，已打开所属页面'}; }
+    }
+    window.ProtoChangeLocator={locate};
 })();
 
 </script>
@@ -1403,6 +1649,7 @@ function toast(msg) {
                 window.ProtoHotspots?.hide();
                 document.documentElement.dataset.protoHost = 'review';
                 window.__REVIEW__.notes = Array.isArray(m.notes) ? m.notes : [];
+                window.__REVIEW__.pinStyle = m.pinStyle;
                 window.__REVIEW__.selectedNoteId = m.selectedNoteId || null;
                 window.__reviewSelectNote?.(window.__REVIEW__.selectedNoteId);
                 asideOpen = m.asideOpen !== false;
@@ -1418,6 +1665,11 @@ function toast(msg) {
                 break;
             case 'reveal':
                 if (m.note) { window.__REVIEW__.selectedNoteId = m.note.id; window.__reviewSelectNote?.(m.note.id); reveal(m.note); }
+                break;
+            case 'locateChange':
+                Promise.resolve(window.ProtoChangeLocator?.locate(m.target,window.__REVIEW__.notes)).then(result=>{
+                    post({type:'changeLocated',requestId:m.requestId,...(result || {ok:false,message:'定位功能暂不可用'})});
+                });
                 break;
             case 'select':
                 window.__REVIEW__.selectedNoteId = m.noteId || null;
@@ -1454,7 +1706,7 @@ function toast(msg) {
     const style = document.createElement('style');
     style.setAttribute('data-prototype-owned', '');
     style.textContent = `
-.__review_pin{position:absolute;display:grid;place-items:center;min-width:36px;height:36px;padding:0 8px;border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 13px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
+.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,36px);height:var(--pin-size,36px);padding:0 var(--pin-padding,8px);border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,13px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
 .__review_pin:hover{background:#1d4ed8;}
 .__review_pin:not(.__stale){background:var(--pin-fill);color:var(--pin-ink);border-color:var(--pin-stroke);}
 .__review_pin:not(.__stale):hover{background:var(--pin-fill);filter:brightness(.96);}
@@ -1478,6 +1730,8 @@ function toast(msg) {
 .__review_pop p{margin:0 0 10px;overflow-wrap:anywhere;}
 .__review_pop img{display:block;max-width:100%;height:auto;margin:8px 0;border-radius:6px;}
 .__review_pop h1{font-size:18px;}.__review_pop h2{font-size:16px;}.__review_pop h3,.__review_pop h4{font-size:14px;}
+.__review_pop ol{list-style-type:decimal;}.__review_pop ol ol{list-style-type:lower-alpha;}.__review_pop ol ol ol{list-style-type:lower-roman;}
+.__review_pop_title{display:block;font-weight:700;margin:0 0 8px;overflow-wrap:anywhere;}
 .__review_pop ul,.__review_pop ol{padding-left:20px;margin:6px 0 10px;}.__review_pop li.task{list-style:none;margin-left:-18px;}
 .__review_pop code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:rgba(127,127,127,.16);padding:1px 5px;border-radius:4px;}
 .__review_pop pre{background:rgba(127,127,127,.14);padding:10px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;}.__review_pop pre code{background:none;padding:0;}
@@ -1485,15 +1739,16 @@ function toast(msg) {
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
 /* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   框 = 透明可点区：虚线、静态不呼吸；悬停转实线 + 加深底色 + 外环。标签 = 与框左上角拼成一体的选区式标签，只有标签呼吸。
+   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
    偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
    固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);cursor:pointer;pointer-events:auto;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
 .__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide:active{background:rgba(251,191,36,.45);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
 .__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
 .__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
 .__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
@@ -1660,6 +1915,7 @@ function toast(msg) {
         popNoteId = note.id;
         pin.setAttribute('aria-expanded', 'true');
         popBody.innerHTML = R.renderBody ? R.renderBody(note) : (note.body || '');
+        if (note.title) { const title = document.createElement('strong'); title.className = '__review_pop_title'; title.textContent = note.title; popBody.prepend(title); }
         popBody.scrollTop = 0;
         pop.style.display = 'block';
         pop.style.visibility = 'hidden';
@@ -1690,28 +1946,34 @@ function toast(msg) {
     window.addEventListener('scroll', e => {
         if (pop && pop.style.display === 'block' && pop.contains(e.target)) return;
         hidePop();
-        scheduleLayout();
+        scheduleLayout(true);
     }, { passive: true, capture: true });
     window.addEventListener('resize', () => { hidePop(); scheduleLayout(); }, { passive: true });
 
-    let layoutFrame = 0;
-    function scheduleLayout() {
+    let layoutFrame = 0, orderDirty = false;
+    function scheduleLayout(geometryOnly = false) {
+        if (!geometryOnly) orderDirty = true;
         if (layoutFrame) return;
-        layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; layout(); });
+        layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = 0;
+            const refreshOrder = orderDirty;
+            orderDirty = false;
+            layout(!refreshOrder);
+        });
     }
 
     const stateOf = () => document.documentElement.dataset.protoState || 'default';
-    let lastState = '', lastX = -1, lastY = -1, lastW = 0, lastH = 0;
-    let lastOrder = '', lastStale = '';
+    let lastState = '', lastX = scrollX, lastY = scrollY, lastW = innerWidth, lastH = innerHeight;
+    let lastOrder = '', lastStale = '', arranged = [];
     const pinsById = new Map();
 
-    function layout() {
+    function layout(geometryOnly = false) {
         const state = stateOf();
         if (state !== lastState) hidePop(); // 只在原型状态切换时关气泡；纯几何重排不关（避免侧栏收起引发的 reflow 误关刚弹出的气泡）
         const notes = (R.notes || []).filter(n => n.stateId === state);
         window.ProtoAnchors.setRevealNotes?.(notes);
         if (selectedNoteId && !notes.some(n => n.id === selectedNoteId)) selectNote(null);
-        const arranged = window.ProtoOrder.project(notes, window);
+        if (geometryOnly !== true || state !== lastState) arranged = window.ProtoOrder.project(notes, window);
         const stale = [], noPoint = [];
         const visibleIds = new Set(), occupied = [];
         for (const n of arranged) {
@@ -1728,11 +1990,12 @@ function toast(msg) {
                 pinsById.set(n.id, pin);
                 layer.appendChild(pin);
             }
-            window.ProtoAppearance?.applyPin(pin, n);
+            window.ProtoAppearance?.applyPin(pin, n, R.pinStyle);
+            window.ProtoAppearance?.applyPinSize?.(pin, R.pinStyle);
             pin.classList.toggle('__review_selected', n.id === selectedNoteId);
             pin.setAttribute('aria-current', String(n.id === selectedNoteId));
             if (pin.textContent !== String(n.displayNumber)) pin.textContent = n.displayNumber;
-            pin.setAttribute('aria-label', `标注 ${n.displayNumber}`);
+            pin.setAttribute('aria-label', `标注 ${n.displayNumber}${n.title ? '：' + n.title : ''}`);
             pin.setAttribute('aria-haspopup', 'dialog');
             pin.setAttribute('aria-controls', '__review_popover');
             pin.setAttribute('aria-expanded', String(popNoteId === n.id && pop?.style.display === 'block'));
@@ -1771,8 +2034,8 @@ function toast(msg) {
                 continue;
             }
             let g = groups.get(hint.trigger);
-            const actionKey = `${hint.kind}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, actionKey, notes: [] }));
+            const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
         const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -1782,7 +2045,7 @@ function toast(msg) {
         groups.forEach((g, trig) => {
             const r = trig.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) return;
-            // 描边框套在触发器外 4px，小图标至少 22px 保证可点；裁到视口内，完全出视口就不画（与 proto-annotate.js layoutGuides 同算法）
+            // 描边外扩 4px，小图标至少使用 22px 的提示框，并裁到视口内。
             const pad = 4, w = Math.max(r.width + pad * 2, 22), h = Math.max(r.height + pad * 2, 22);
             let left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2;
             const right = Math.min(innerWidth - 2, left + w), bottom = Math.min(innerHeight - 2, top + h);
@@ -1801,7 +2064,10 @@ function toast(msg) {
             const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
             const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            guide.title = '点击“' + g.label + '”以显示 ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            guide.toggleAttribute('data-action', actionable);
+            guide.toggleAttribute('inert', !actionable);
+            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
             guide.style.left = left + 'px'; guide.style.top = top + 'px';
             guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
@@ -1827,15 +2093,15 @@ function toast(msg) {
             .observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true,
                 attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-hidden', 'inert', 'data-proto-state'] });
     }
-    for (const event of ['transitionend', 'animationend', 'load'])
+    for (const event of ['transitionend', 'animationend', 'load', 'pointerover', 'pointerout'])
         document.addEventListener(event, e => { if (!owned(e.target)) scheduleLayout(); }, true);
     document.fonts?.ready.then(scheduleLayout);
 
     setInterval(() => {
-        if (stateOf() !== lastState || scrollX !== lastX || scrollY !== lastY ||
-            innerWidth !== lastW || innerHeight !== lastH) {
+        const refreshOrder = stateOf() !== lastState || innerWidth !== lastW || innerHeight !== lastH;
+        if (refreshOrder || scrollX !== lastX || scrollY !== lastY) {
             lastX = scrollX; lastY = scrollY; lastW = innerWidth; lastH = innerHeight;
-            layout();
+            layout(!refreshOrder);
         }
     }, 350);
 
