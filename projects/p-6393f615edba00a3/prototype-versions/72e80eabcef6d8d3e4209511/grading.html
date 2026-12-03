@@ -640,7 +640,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
       </div>
       <div class="m-warn">
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style="flex-shrink:0"><path d="M6.5 1.7L11.9 11H1.1z" stroke="#faad14" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 5v2.7" stroke="#faad14" stroke-width="1.3" stroke-linecap="round"/><circle cx="6.5" cy="9.3" r=".75" fill="#faad14"/></svg>
-                <span id="rgChance">每位老师有 3 次重批机会，剩余 3 次，用完后不可再次重批。</span>
+                <span id="rgChance">本次作业共 3 次重批机会，剩余 X 次，用完后不可再次重批</span>
       </div>
     </div>
     <div class="m-foot">
@@ -666,7 +666,7 @@ function toast(msg){
    - AI 复核提示条在「智批已完成 / 智批未全部完成」均显示，仅「智批进行中」不显示
      （2026-10-30 用户拍板扩展：未全部完成时已有 AI 批改结果，仍需复核提示）。
    - 【重批】显示规则（2026-11-04 拍板扩展）：「智批未全部完成」显示；「智批已完成」仅当存在
-     批改为 0 分且未全部老师打分的应智批题目时显示，此时弹窗批改范围仅支持 0 分题目；进行中不显示。
+     批改为 0 分且未全部老师打分的应智批题目时显示，此时弹窗批改范围仅支持 0 分题目；进行中保留并置灰。
      每位老师 3 次机会，确定重批即消耗 1 次；3 次用完后按钮置灰不隐藏，点击 toast「重批次数已用完」。
    - 弹窗题目范围只列出有未批或批改为 0 分的应智批题目；全部老师已打分的题目不列出（人工优先）。 */
 /* 应智批题目演示数据：ungraded=存在 AI 未批；zero=存在被 AI 批为 0 分；
@@ -705,13 +705,14 @@ function setAiState(state){
   document.querySelector('[data-proto-id="ai-notice"]').style.display = state === 'ai-running' ? 'none' : '';
   if(state === 'default') QUESTIONS.forEach(q => { q.ungraded = false; });  // 智批已完成 = 无未批题
   const rb = document.getElementById('btnRegrade');
-  const showRg = state === 'ai-partial' || (state === 'default' && regradeQuestions().length > 0);
+  const showRg = state === 'ai-running' || state === 'ai-partial' || (state === 'default' && regradeQuestions().length > 0);
   rb.style.display = showRg ? '' : 'none';
-  rb.classList.toggle('disabled', regradeCount >= 3);
+  rb.classList.toggle('disabled', state === 'ai-running' || regradeCount >= 3);
   document.documentElement.dataset.protoState = state;
 }
 
 function openRegrade(){
+  if(aiState === 'ai-running'){ toast('智批进行中，请等待'); return; }
   if(regradeCount >= 3){ toast('重批次数已用完'); return; }
   const qs = regradeQuestions();
   if(!qs.length){ toast('暂无可重批的题目'); return; }
@@ -729,6 +730,8 @@ function openRegrade(){
 }
 function closeRegrade(){ document.getElementById('regradeMask').classList.remove('show'); }
 function confirmRegrade(){
+  if(aiState === 'ai-running'){ toast('智批进行中，请等待'); return; }
+  if(regradeCount >= 3){ toast('重批次数已用完'); return; }
   const qs = [...document.querySelectorAll('.rg-q:checked')].map(el => el.value);
   if(!qs.length){ toast('请选择要重批的题目'); return; }
   const ss = [...document.querySelectorAll('.rg-s:checked')].map(el => el.value);
@@ -795,7 +798,7 @@ setAiState('ai-partial');
 
 <script data-proto-page-helper data-prototype-owned src="assets/prototype-navigation/project-page.js"></script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "grading", "aiNavigation": null, "states": [{"id": "default", "title": "智批已完成", "kind": "default", "titleUserSet": true}, {"id": "ai-partial", "title": "智批未全部完成", "kind": "adapter"}, {"id": "ai-running", "title": "智批进行中", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "grading", "aiNavigation": null, "states": [{"id": "default", "title": "智批已完成", "kind": "default", "titleUserSet": true}, {"id": "ai-partial", "title": "智批未全部完成", "kind": "adapter"}, {"id": "ai-running", "title": "智批进行中", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["btn-regrade"]}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {
