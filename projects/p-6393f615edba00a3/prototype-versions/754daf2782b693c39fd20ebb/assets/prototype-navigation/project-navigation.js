@@ -372,7 +372,7 @@
                         const st=button('ppn-state',state.title || state.id,()=>onSelect(page.id,state.id));
                         st.dataset.pageId=page.id;st.dataset.stateId=state.id;st.dataset.scope=page.id+'\n'+state.id;st.dataset.ppnKey='state:'+page.id+':'+state.id;
                         st.style.setProperty('--ppn-depth',depth-1);st.setAttribute('aria-current',String(page.id===currentPage && state.id===currentState));
-                        if(onReorder){st.dataset.ppnDrag='state';st.dataset.dragId=state.id;st.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown');st.title='拖动调整状态顺序 · Alt + ↑ / ↓';}
+                        if(onReorder){const grip=document.createElement('span');grip.className='ppn-state-grip';grip.innerHTML=dragIcon;grip.setAttribute('aria-hidden','true');st.prepend(grip);st.dataset.ppnDrag='state';st.dataset.dragId=state.id;st.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown');st.title='拖动调整状态顺序 · Alt + ↑ / ↓';}
                         if(onEditState){
                             const row=document.createElement('div');row.className='ppn-state-wrap';
                             const edit=button('ppn-edit ppn-state-edit','',event=>{event.stopPropagation();onEditState(page,state,event.currentTarget);});
@@ -457,7 +457,7 @@
                 const message=error || caption || (kind==='state'?'仅限当前页面的状态之间排序':'中间移入 · 边缘排序 · 最多三级');d.caption.textContent=message;if(d.message!==message){live.textContent=message;d.message=message;}
                 d.ghost.classList.toggle('ppn-no-drop',!d.drop);if(schedule)d.raf=requestAnimationFrame(tick);
             }
-            const touchHandle=event.target.closest('.ppn-page-icon');
+            const touchHandle=event.target.closest('.ppn-page-icon,.ppn-state-grip');
             if(event.pointerType==='touch'&&!touchHandle) drag.timer=setTimeout(start,300);
             window.addEventListener('pointermove', e=>{if(!drag||e.pointerId!==drag.pointerId)return;drag.x=e.clientX;drag.y=e.clientY;if(!drag.started&&Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>6){if(event.pointerType==='touch'&&!touchHandle){endDrag(true);return;}start();}if(drag?.started)e.preventDefault();},{passive:false,signal:controller.signal});
             window.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pointerId){drag.x=e.clientX;drag.y=e.clientY;if(drag.started)tick(false);endDrag();}},{signal:controller.signal});
