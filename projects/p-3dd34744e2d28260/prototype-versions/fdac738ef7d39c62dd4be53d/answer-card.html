@@ -733,7 +733,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
 
       <!-- 讲解区切割 -->
       <div class="pane active" id="pane-explain" data-proto-reveal-by='[data-proto-id="tab-explain"]' data-proto-reveal-label="切换到讲解区切割">
-        <div class="ctrl" data-proto-id="ctrl-explain">
+        <div class="ctrl" data-proto-id="ctrl-explain" style="flex-wrap:wrap">
+          <div class="ctrl-item" data-proto-id="ctrl-skip-objective-explain" style="flex-basis:100%">跳过客观题 <button type="button" class="tgl" data-proto-id="skip-objective-explain" role="switch" aria-label="跳过客观题" aria-checked="false" style="border:0;padding:0" onclick="onSkipObjectiveToggle(this)"></button></div>
           <div class="ctrl-item blue" data-proto-id="ctrl-group-explain"><span class="ctrl-group-lb" data-proto-id="open-group-explain" onclick="openGroupView('explain')">设置分组</span> <span class="tgl on" onclick="onGroupToggle(this,'explain')"></span></div>
           <div class="ctrl-item" data-proto-id="ctrl-row-explain">整行绘制 <span class="tgl tg-row" onclick="this.classList.toggle('on')"></span></div>
           <div class="ctrl-item" data-proto-id="ctrl-continuous-explain">连续绘制</div>
@@ -770,7 +771,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
 <script>
 /* ═══════ 数据 ═══════ */
 const EXPLAIN_ITEMS = ['1','2','3','4','1','2','3','1','2','3','4','1','2','3']
-  .map((n, i) => ({ id: 'e' + i, name: n }));
+  .map((n, i) => ({ id: 'e' + i, name: n, objective: i < 2 }));
 const ANSWER_ITEMS = [
   { id: 'xh', name: '学号区', static: 'staticBoxXh' },
   { id: 'xx', name: '信息区', static: 'staticBoxInfo' }
@@ -793,6 +794,19 @@ function switchTab(tab) {
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) cancelDraw(); });
 
 /* ═══════ 表格渲染 ═══════ */
+function onSkipObjectiveToggle(el) {
+  const skip = el.classList.toggle('on');
+  el.setAttribute('aria-checked', String(skip));
+  const pane = document.getElementById('pane-explain');
+  const hadGrouping = !!groupCfg.explain || pane.classList.contains('grouping');
+  groupCfg.explain = null;
+  groupDraft.explain = null;
+  pane.classList.remove('grouping');
+  pane.querySelector('.ctrl-item.blue .tgl').classList.remove('on');
+  if (skip && drawing && drawing.tab === 'explain' && EXPLAIN_ITEMS.some(it => it.id === drawing.id && it.objective)) cancelDraw();
+  renderTables();
+  if (hadGrouping) toast('题目范围已变化，请重新设置分组');
+}
 function rowHtml(tab, it) {
   const done = !!drawn[tab][it.id];
   const isDrawing = drawing && drawing.tab === tab && drawing.id === it.id;
@@ -814,7 +828,8 @@ function rowsWithGroups(tab, items) {
   return html;
 }
 function renderTables() {
-  document.getElementById('tbody-explain').innerHTML = rowsWithGroups('explain', EXPLAIN_ITEMS);
+  const explainItems = tabItems('explain');
+  document.getElementById('tbody-explain').innerHTML = explainItems.length ? rowsWithGroups('explain', explainItems) : '<div class="empty-note" style="color:var(--ink2)">暂无可切割题目，请关闭跳过客观题开关</div>';
   document.getElementById('tbody-answer').innerHTML = rowsWithGroups('answer', ANSWER_ITEMS);
 }
 function scrollTb(tab, dir) {
@@ -825,7 +840,11 @@ function scrollTb(tab, dir) {
 /* ═══════ 设置分组 ═══════ */
 const groupCfg = { explain: null, answer: null };   // { n, counts:[…] }
 const groupDraft = { explain: null, answer: null };
-function tabItems(tab) { return tab === 'explain' ? EXPLAIN_ITEMS : ANSWER_ITEMS; }
+function tabItems(tab) {
+  if (tab !== 'explain') return ANSWER_ITEMS;
+  const skip = document.querySelector('[data-proto-id="skip-objective-explain"]').classList.contains('on');
+  return EXPLAIN_ITEMS.filter(it => !skip || !it.objective);
+}
 function splitEven(total, n) {
   const base = Math.floor(total / n), rem = total % n;
   return Array.from({ length: n }, (_, i) => base + (i < rem ? 1 : 0));
@@ -841,6 +860,11 @@ function onGroupToggle(el, tab) {
 }
 function openGroupView(tab) {
   const items = tabItems(tab);
+  if (!items.length) {
+    document.getElementById('pane-' + tab).querySelector('.ctrl-item.blue .tgl').classList.remove('on');
+    toast('暂无可分组题目，请关闭跳过客观题开关');
+    return;
+  }
   const prev = groupCfg[tab];
   const n = prev ? prev.n : Math.min(3, items.length);
   const counts = prev ? prev.counts.slice() : splitEven(items.length, n);
