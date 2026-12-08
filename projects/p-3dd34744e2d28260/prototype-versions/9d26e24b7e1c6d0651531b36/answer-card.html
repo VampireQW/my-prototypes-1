@@ -1,12 +1,202 @@
-<!doctype html>
-<html lang="zh-CN" data-proto-page="home" data-proto-state="default" data-proto-role="launcher">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>学案客观题支持需讲解</title>
-<link rel="stylesheet" href="assets/prototype-navigation/project-navigation.css">
+<!DOCTYPE html>
+<html lang="zh-CN" data-proto-page="answer-card" data-proto-state="default" data-proto-preview="web">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>答题卡模板制作（老题卡）</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Geist,Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif}body{display:flex;background:#fafafa;color:#171717}.launcher-sidebar{width:256px;flex:none;background:white;display:flex;flex-direction:column;border-right:1px solid #d3d3d3}.launcher-header{height:58px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #ebebeb;font-size:14px;font-weight:600}.launcher-header span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.launcher-header button,.launcher-tools button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;border-radius:5px;padding:7px}.launcher-header button:focus-visible,.launcher-tools button:focus-visible{outline:2px solid #0070f3}#navList{flex:1;overflow:auto}.launcher-main{flex:1;min-width:0;display:flex;flex-direction:column}.launcher-tools{height:42px;background:white;border-bottom:1px solid #ebebeb;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:12px}#scope{flex:1}#pageFrame{border:0;width:100%;flex:1;min-height:0}.launcher-sidebar.closed{width:48px}.launcher-sidebar.closed #navList,.launcher-sidebar.closed .launcher-header span{display:none}#previewCanvas{flex:1;min-height:0;display:flex;flex-direction:column}
-@media(prefers-color-scheme:dark){body{background:#0a0a0a;color:#ededed}.launcher-sidebar,.launcher-tools{background:#111;border-color:#2e2e2e}.launcher-header{border-color:#2e2e2e}}
-@media(max-width:700px){.launcher-sidebar{width:200px}}
-</style><script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1b2a3d; --navy-deep:#16222f;
+  --blue:#1890ff; --blue-deep:#0e7fe8; --blue-pale:#e6f4ff;
+  --red:#ff4d4f; --green:#52c41a;
+  --ink:#262626; --ink2:#595959; --muted:#8c8c8c; --faint:#bfbfbf;
+  --line:#e8e8e8; --line2:#f0f0f0;
+  --bg:#f0f2f5; --paper-bg:#e9ebee;
+  --topnav-h:54px; --iconbar-w:56px; --panel-w:362px;
+}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;font-size:13px;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;background:var(--bg)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#d4d7dc;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ═══════ 顶部导航 ═══════ */
+.topnav{height:var(--topnav-h);background:var(--navy);display:flex;align-items:center;padding:0 16px 0 14px;flex-shrink:0;position:relative;z-index:20}
+.tn-logo{width:30px;height:30px;display:flex;align-items:center;justify-content:center;margin-right:14px;cursor:pointer}
+.tn-menu{display:flex;align-items:center;height:100%;gap:2px;overflow:hidden}
+.tn-item{display:flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:4px;color:#cfd8e3;font-size:13px;cursor:pointer;white-space:nowrap;user-select:none}
+.tn-item:hover{color:#fff}
+.tn-item .mi{font-size:12px;opacity:.85;line-height:1}
+.tn-item.active{background:var(--blue);color:#fff}
+.tn-item.active .mi{opacity:1}
+.tn-more{color:#cfd8e3;font-size:16px;letter-spacing:2px;padding:0 8px;cursor:pointer;user-select:none}
+.tn-user{margin-left:auto;display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;cursor:pointer;flex-shrink:0}
+.tn-avatar{width:28px;height:28px;border-radius:50%;background:#4a6a8a;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.55)}
+
+/* ═══════ 中部 ═══════ */
+.middle{display:flex;flex:1;overflow:hidden}
+
+/* 左侧图标栏 */
+.iconbar{width:var(--iconbar-w);background:var(--navy);display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:26px;flex-shrink:0;position:relative}
+.ic{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#8fa3ba;font-size:15px;cursor:pointer;border-radius:6px;user-select:none}
+.ic:hover{color:#fff;background:rgba(255,255,255,.08)}
+.ic-active{margin-top:auto;margin-bottom:18px;width:44px;height:56px;background:var(--blue);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;cursor:pointer;user-select:none}
+.ic-active .ic-i{font-size:15px;line-height:1}
+.ic-active .ic-t{font-size:11px;line-height:1}
+
+/* 内容区 */
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+/* 标签页行 */
+.pagetabs{background:#fff;display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
+.ptab{display:flex;align-items:center;gap:7px;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink2);font-size:12.5px;cursor:pointer;user-select:none;white-space:nowrap}
+.ptab .px{color:var(--faint);font-size:12px;line-height:1}
+.ptab:hover .px{color:var(--muted)}
+.ptab.active{color:var(--blue);border-color:#d6e8ff;background:#f7fbff}
+.ptab.active .pdot{width:13px;height:13px;border:2px solid var(--blue);border-radius:50%;display:inline-block}
+.ptab.active .px{color:var(--faint)}
+/* 工具行 */
+.toolbar{background:#fff;display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line2);flex-shrink:0;flex-wrap:nowrap;overflow:hidden}
+.tb-title{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.tb-link{color:var(--blue);cursor:pointer;white-space:nowrap;user-select:none}
+.tb-link:hover{color:var(--blue-deep)}
+.tb-link.cur{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.tb-label{color:var(--ink2);white-space:nowrap}
+.tb-input{width:52px;height:26px;border:1px solid #d9d9d9;border-radius:4px;padding:0 8px;font-size:12.5px;color:var(--ink);outline:none;text-align:left}
+.tb-input:focus{border-color:var(--blue)}
+.tb-select{height:26px;border:1px solid #d9d9d9;border-radius:4px;padding:0 8px;font-size:12.5px;color:var(--ink2);background:#fff;display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;user-select:none}
+.tb-select:hover{border-color:var(--blue)}
+.tb-select .car{font-size:10px;color:var(--faint)}
+.toolbar2{background:#fff;display:flex;align-items:center;gap:14px;padding:0 16px 12px;border-bottom:1px solid var(--line);flex-shrink:0}
+.btn-blue{height:30px;padding:0 16px;background:var(--blue);color:#fff;border:none;border-radius:4px;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn-blue:hover{background:var(--blue-deep)}
+.tpl-bar{height:30px;padding:0 14px;background:var(--blue);color:#fff;border-radius:4px;font-size:13px;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;user-select:none}
+.tpl-bar:hover{background:var(--blue-deep)}
+.tpl-bar .car{font-size:10px;opacity:.85}
+
+/* 试卷预览区 */
+.preview{flex:1;overflow:auto;background:var(--paper-bg);padding:14px 18px 30px;position:relative}
+.pg-arrow{position:fixed;width:0;height:0;border-style:solid;cursor:pointer;opacity:.7;z-index:5}
+.pg-arrow:hover{opacity:1}
+.pg-left{border-width:6px 8px 6px 0;border-color:transparent #9aa3ad transparent transparent}
+.pg-right{border-width:6px 0 6px 8px;border-color:transparent transparent transparent #9aa3ad}
+
+/* 试卷 */
+.paper{position:relative;background:#fff;width:100%;max-width:1120px;margin:0 auto;padding:20px 26px 30px;box-shadow:0 1px 4px rgba(0,0,0,.12);font-family:'SimSun','Songti SC',serif;color:#111;flex-shrink:0}
+.paper.drawing{cursor:crosshair}
+.loc-block{position:absolute;width:56px;height:14px;background:#4a4a4a}
+.loc-l{top:26px;left:0}
+.loc-r{top:26px;right:0}
+.p-body{display:flex;gap:22px;margin-top:6px}
+.p-left{width:196px;flex-shrink:0;padding-top:2px}
+.mark-red{color:var(--red);font-size:13px;font-family:'SimSun',serif;letter-spacing:1px}
+.box-xh{border:1px dashed var(--red);height:46px;margin:4px 0 8px}
+.p-field{font-size:14px;margin-bottom:10px;display:flex;align-items:flex-end;gap:2px}
+.p-field .bl{flex:1;border-bottom:1px solid #333;height:16px}
+.box-info{border:1px solid var(--red);height:118px;padding:12px 12px;display:flex;flex-direction:column;justify-content:space-around;margin-top:4px}
+.p-right{flex:1;min-width:0}
+.p-subject{display:flex;justify-content:flex-end;align-items:baseline;gap:14px;margin-bottom:8px}
+.p-subject .sj{font-size:25px;font-weight:700;font-family:'SimHei','SimSun',serif;letter-spacing:4px}
+.p-subject .vol{font-size:15px;color:#555;letter-spacing:2px}
+.p-chapbar{background:#eceff1;padding:7px 16px;font-size:16px;font-weight:700;font-family:'SimHei','SimSun',serif;letter-spacing:3px;margin-bottom:8px}
+.p-title-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.p-sec-tt{font-size:21px;font-weight:700;font-family:'SimHei','SimSun',serif;letter-spacing:2px}
+.p-qr{width:96px;height:96px;flex-shrink:0;margin-right:6px}
+.p-h{font-size:15px;font-weight:700;font-family:'SimHei','SimSun',serif;margin:10px 0 6px;letter-spacing:1px}
+.p-text{font-size:13.5px;line-height:2;text-align:justify}
+.p-cols{display:flex;gap:0;margin-top:2px}
+.p-col-main{flex:1.35;min-width:0;padding-right:18px}
+.p-col-side{flex:1;min-width:0;border-left:1px dashed #999;padding-left:18px}
+.p-formula{font-size:14.5px;line-height:2.1}
+
+/* 切割层 */
+.cut-layer{position:absolute;inset:0;pointer-events:none;z-index:6}
+.cut-box{position:absolute;border:1px dashed var(--red)}
+.cut-box.draft{background:rgba(255,77,79,.05)}
+.cut-box .cut-tag{position:absolute;top:-9px;left:-1px;background:var(--red);color:#fff;font-size:10px;line-height:1;padding:2px 6px;border-radius:2px;white-space:nowrap;font-family:-apple-system,'PingFang SC',sans-serif}
+.draw-hint{position:absolute;left:0;right:0;top:-30px;display:none;justify-content:center;pointer-events:none;z-index:7}
+.draw-hint span{background:var(--red);color:#fff;font-size:11.5px;padding:3px 12px;border-radius:3px;font-family:-apple-system,'PingFang SC',sans-serif}
+.paper.drawing .draw-hint{display:flex}
+
+/* ═══════ 右侧工具箱 ═══════ */
+.toolbox{width:var(--panel-w);background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.tb-head{display:flex;align-items:center;padding:13px 16px 11px;flex-shrink:0}
+.tb-head-tt{font-size:15px;font-weight:600;color:var(--ink)}
+.tb-head-acts{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px}
+.tha{color:var(--blue);cursor:pointer;user-select:none}
+.tha:hover{color:var(--blue-deep)}
+.tha.gray{color:var(--muted);cursor:default}
+/* 面板标签 */
+.tb-tabs{display:flex;align-items:stretch;gap:20px;padding:0 16px;border-bottom:1px solid var(--line2);flex-shrink:0}
+.tb-tab{font-size:13px;color:var(--ink2);padding:10px 0 9px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;user-select:none}
+.tb-tab:hover{color:var(--blue)}
+.tb-tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+.tb-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.pane{display:none;flex-direction:column;flex:1;overflow:hidden}
+.pane.active{display:flex}
+/* 控制行 */
+.ctrl{display:flex;align-items:center;gap:13px;padding:13px 16px 11px;flex-shrink:0;user-select:none}
+.ctrl-item{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);white-space:nowrap}
+.ctrl-item.blue{color:var(--blue)}
+.tgl{position:relative;width:34px;height:19px;background:#bfbfbf;border-radius:10px;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tgl.on{background:var(--blue)}
+.tgl::after{content:'';position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tgl.on::after{left:17px}
+.ctrl-clear{color:var(--blue);cursor:pointer;font-size:13px;white-space:nowrap}
+.ctrl-clear:hover{color:var(--blue-deep)}
+/* 表格 */
+.tbox{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;border-top:1px solid var(--line2)}
+.tt-head{display:flex;padding:9px 16px 8px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line2);flex-shrink:0}
+.tt-body{flex:1;overflow-y:auto;padding:0 16px 6px;max-height:396px}
+.tt-body::-webkit-scrollbar{width:7px}
+.tt-body::-webkit-scrollbar-thumb{background:#c9cdd3;border-radius:7px}
+.tr{display:flex;align-items:center;height:37px;border-bottom:1px solid #f5f5f5;font-size:13px}
+.col-no{flex:1.15;color:var(--ink)}
+.col-prog{flex:.95;color:var(--red)}
+.col-prog.done{color:var(--green)}
+.col-ops{flex:1.15;display:flex;gap:9px}
+.op-draw{color:var(--blue);cursor:pointer}
+.op-draw:hover{color:var(--blue-deep)}
+.op-clear{color:var(--muted);cursor:pointer}
+.op-clear:hover{color:var(--ink2)}
+.op-clear.dis{color:#d9d9d9;cursor:default;pointer-events:none}
+.tt-arrow{position:absolute;right:9px;width:0;height:0;border-style:solid;cursor:pointer;opacity:.75;z-index:3}
+.tt-arrow:hover{opacity:1}
+.tt-up{top:5px;border-width:0 5px 6px 5px;border-color:transparent transparent #a6adb5 transparent}
+.tt-down{bottom:5px;border-width:6px 5px 0 5px;border-color:#a6adb5 transparent transparent transparent}
+/* 分组设置视图 */
+.ctrl-group-lb{cursor:pointer}
+.gview{display:none;flex:1;flex-direction:column;overflow:hidden}
+.pane.grouping .tbox{display:none}
+.pane.grouping .gview{display:flex}
+.gv-bar{display:flex;justify-content:space-between;padding:12px 16px 8px;flex-shrink:0}
+.gv-btn{padding:4px 15px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;font-size:13px;color:#595959;cursor:pointer}
+.gv-btn:hover{border-color:var(--blue);color:var(--blue)}
+.gv-total{display:flex;align-items:center;gap:6px;padding:4px 16px 12px;font-size:13px;color:var(--ink);flex-shrink:0;flex-wrap:wrap}
+.gv-input{height:26px;border:1px solid #d9d9d9;border-radius:4px;padding:0 6px;font-size:13px;outline:none;text-align:center;color:var(--ink)}
+.gv-input:focus{border-color:var(--blue)}
+.gv-n{width:40px}
+.gv-tip{margin-left:auto;color:var(--red);font-size:12px;white-space:nowrap}
+.gv-list{flex:1;overflow-y:auto;padding:2px 16px 16px;display:flex;flex-direction:column;gap:15px}
+.gv-line{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink)}
+.gv-cnt{width:96px}
+.gv-nos{font-size:13px;color:var(--ink2);margin-top:6px;line-height:1.8;word-break:break-all}
+.tr-group{height:30px;color:var(--muted);font-size:12px;background:#fafafa}
+/* 简单表格（选择/非选择） */
+.simple-tb{flex:1;overflow-y:auto;padding:6px 16px 16px}
+.simple-tb .tr .col-no{flex:.8}
+.simple-tb .tr .col-mid{flex:1.4;color:var(--ink2)}
+.simple-tb .tr .col-right{flex:1;color:var(--muted)}
+.simple-head{display:flex;padding:11px 16px 8px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line2);flex-shrink:0}
+.simple-head .col-no{flex:.8}
+.simple-head .col-mid{flex:1.4}
+.simple-head .col-right{flex:1}
+.empty-note{padding:26px 16px;color:var(--faint);font-size:12.5px;text-align:center}
+
+.toast{position:fixed;right:24px;bottom:24px;background:rgba(0,0,0,.78);color:#fff;font-size:12.5px;padding:8px 16px;border-radius:6px;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translateY(0)}
+</style>
+<script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
     'use strict';
@@ -315,40 +505,588 @@
 </script>
 </head>
 <body>
-<aside class="launcher-sidebar ppn-nav-panel" data-proto-id="side-nav"><header class="launcher-header"><span title="学案客观题支持需讲解">学案客观题支持需讲解</span><button id="toggleNav" aria-label="收起页面导航" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16M13 9h4M13 13h4"></path></svg></button></header><div id="navList" data-proto-id="nav-list"></div></aside>
-<main class="launcher-main"><header class="launcher-tools"><span id="scope">学案客观题支持需讲解</span><button id="shellToggle" hidden aria-pressed="true">真机外壳</button></header><div id="previewCanvas"><iframe id="pageFrame" title="交互原型" data-proto-id="page-frame"></iframe></div></main>
-<script type="application/json" id="navigationData">{"name": "学案客观题支持需讲解", "clients": [{"id": "client-11a336c9-dc1d-4fde-bf23-ed1dcfa5cd2a", "title": "中台", "previewType": "web"}, {"id": "teacher-web", "title": "教师 Web", "previewType": "web"}, {"id": "student-web", "title": "学生 Web", "previewType": "web"}, {"id": "student-app", "title": "学生 App", "previewType": "mobile"}, {"id": "client-674e6776-d8eb-4893-b8ab-7fca31619fcb", "title": "学生pad", "previewType": "pad"}], "defaultPage": "student", "pages": [{"id": "home", "title": "项目演示入口", "file": "index.html", "role": "launcher", "clientId": "", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "answer-card", "title": "答题卡模板制作（老题卡）", "file": "answer-card.html", "role": "page", "clientId": "client-11a336c9-dc1d-4fde-bf23-ed1dcfa5cd2a", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "app-p1", "title": "学案详情", "file": "app-p1.html", "role": "page", "clientId": "student-app", "previewType": "mobile", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "app-p2", "title": "扫码作答结果-app", "file": "app-p2.html", "role": "page", "clientId": "student-app", "previewType": "mobile", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "review", "title": "讲评课件", "file": "review.html", "role": "page", "clientId": "teacher-web", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "student", "title": "我的答题情况", "file": "student.html", "role": "page", "clientId": "student-web", "previewType": "web", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "pad-p1", "title": "作业详情 - 学生平板", "file": "pad-p1.html", "role": "page", "clientId": "client-674e6776-d8eb-4893-b8ab-7fca31619fcb", "previewType": "pad", "states": [{"id": "default", "title": "默认页面"}]}, {"id": "pad-p2", "title": "扫码作答结果 - 学生平板", "file": "pad-p2.html", "role": "page", "clientId": "client-674e6776-d8eb-4893-b8ab-7fca31619fcb", "previewType": "pad", "states": [{"id": "default", "title": "默认页面"}]}]}</script>
-<script src="assets/prototype-navigation/project-navigation.js"></script>
+
+<!-- ═══════ 顶部导航 ═══════ -->
+<nav class="topnav" data-proto-id="topnav">
+  <div class="tn-logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 5l7 7-7 7M13 5l7 7-7 7" stroke="#1890ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="tn-menu">
+    <div class="tn-item"><span class="mi">⚙</span>基础</div>
+    <div class="tn-item"><span class="mi">♟</span>用户</div>
+    <div class="tn-item"><span class="mi">⌂</span>教务</div>
+    <div class="tn-item active"><span class="mi">▣</span>题目</div>
+    <div class="tn-item"><span class="mi">▤</span>题库</div>
+    <div class="tn-item"><span class="mi">▥</span>试卷库</div>
+    <div class="tn-item"><span class="mi">▶</span>微课</div>
+    <div class="tn-item"><span class="mi">▦</span>资源</div>
+    <div class="tn-item"><span class="mi">✎</span>批阅</div>
+    <div class="tn-item"><span class="mi">◫</span>统计</div>
+    <div class="tn-item"><span class="mi">▢</span>错题本</div>
+    <div class="tn-item"><span class="mi">▣</span>校本课程</div>
+    <div class="tn-item"><span class="mi">◈</span>数字教研</div>
+    <div class="tn-item"><span class="mi">▩</span>铺码管理</div>
+    <div class="tn-item"><span class="mi">✎</span>编书系统</div>
+    <div class="tn-more">···</div>
+  </div>
+  <div class="tn-user">
+    <div class="tn-avatar">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="5" r="2.6" fill="#fff"/><path d="M2.4 13c.6-2.8 2.7-4.2 5.1-4.2s4.5 1.4 5.1 4.2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </div>
+    齐开环
+  </div>
+</nav>
+
+<div class="middle">
+
+  <!-- ═══════ 左侧图标栏 ═══════ -->
+  <aside class="iconbar">
+    <div class="ic">▦</div>
+    <div class="ic">▤</div>
+    <div class="ic">▥</div>
+    <div class="ic">⬒</div>
+    <div class="ic">◫</div>
+    <div class="ic">▢</div>
+    <div class="ic">◈</div>
+    <div class="ic">♙</div>
+    <div class="ic-active">
+      <span class="ic-i">▣</span>
+      <span class="ic-t">题</span>
+    </div>
+  </aside>
+
+  <!-- ═══════ 内容区 ═══════ -->
+  <main class="content">
+    <!-- 标签页行 -->
+    <div class="pagetabs">
+      <div class="ptab">属性集管理<span class="px">×</span></div>
+      <div class="ptab">题型总表<span class="px">×</span></div>
+      <div class="ptab">校本作业管理<span class="px">×</span></div>
+      <div class="ptab active"><span class="pdot"></span>答题卡模板制作（老题卡）<span class="px">×</span></div>
+    </div>
+
+    <!-- 工具行 -->
+    <div class="toolbar" data-proto-id="toolbar-image">
+      <span class="tb-title">答题卡图像</span>
+      <span class="tb-link cur">第1页</span>
+      <span class="tb-link">第2页</span>
+      <span class="tb-link">第3页</span>
+      <span class="tb-link">第4页</span>
+      <span class="tb-link">重新上传</span>
+      <span class="tb-link">自定义坐标</span>
+      <span class="tb-label">选项大小(px)：</span>
+      <input class="tb-input" value="54">
+      <input class="tb-input" value="28">
+      <span class="tb-label">题卡类型：</span>
+      <div class="tb-select">题卡合一(分栏)<span class="car">▾</span></div>
+      <div class="tb-select">手写选项<span class="car">▾</span></div>
+    </div>
+    <div class="toolbar2">
+      <button class="btn-blue" onclick="toast('开始自动制作模板')">自动制作模板</button>
+      <div class="tpl-bar" onclick="toast('切换模板类型')">模板类型：手写学号(A4 两页 学案 客观题手写)<span class="car">▾</span></div>
+    </div>
+
+    <!-- 试卷预览 -->
+    <div class="preview" id="preview" data-proto-id="paper-preview">
+      <div class="pg-arrow pg-left" id="pgL"></div>
+      <div class="pg-arrow pg-right" id="pgR"></div>
+
+      <div class="paper" id="paper">
+        <div class="draw-hint"><span>请在试卷上拖拽绘制切割区</span></div>
+        <div class="loc-block loc-l"></div>
+        <div class="loc-block loc-r"></div>
+
+        <div class="p-body">
+          <!-- 左栏：学号区 / 信息区 -->
+          <div class="p-left">
+            <div class="mark-red">学号区</div>
+            <div class="box-xh" id="staticBoxXh"></div>
+            <div class="p-field">学号<span class="bl"></span></div>
+            <div class="mark-red" style="margin-top:6px">信息区</div>
+            <div class="box-info" id="staticBoxInfo">
+              <div class="p-field" style="margin-bottom:0">班级<span class="bl"></span></div>
+              <div class="p-field" style="margin-bottom:0">姓名<span class="bl"></span></div>
+            </div>
+          </div>
+
+          <!-- 右栏 -->
+          <div class="p-right">
+            <div class="p-subject">
+              <span class="sj">数学</span>
+              <span class="vol">必修第一册</span>
+            </div>
+            <div class="p-chapbar">第一章　学案 15</div>
+            <div class="p-title-row">
+              <div class="p-sec-tt">4.2　一元二次不等式及其解法</div>
+              <svg class="p-qr" viewBox="0 0 25 25" shape-rendering="crispEdges">
+                <rect width="25" height="25" fill="#fff"/>
+                <g fill="#111">
+                  <rect x="1" y="1" width="7" height="7"/><rect x="2" y="2" width="5" height="5" fill="#fff"/><rect x="3" y="3" width="3" height="3"/>
+                  <rect x="17" y="1" width="7" height="7"/><rect x="18" y="2" width="5" height="5" fill="#fff"/><rect x="19" y="3" width="3" height="3"/>
+                  <rect x="1" y="17" width="7" height="7"/><rect x="2" y="18" width="5" height="5" fill="#fff"/><rect x="3" y="19" width="3" height="3"/>
+                  <rect x="10" y="2" width="2" height="1"/><rect x="13" y="1" width="1" height="2"/><rect x="10" y="5" width="1" height="2"/><rect x="12" y="4" width="2" height="1"/><rect x="14" y="6" width="1" height="1"/>
+                  <rect x="2" y="10" width="2" height="1"/><rect x="5" y="11" width="1" height="2"/><rect x="8" y="10" width="1" height="1"/><rect x="10" y="9" width="2" height="2"/><rect x="13" y="10" width="1" height="1"/><rect x="15" y="11" width="2" height="1"/><rect x="18" y="10" width="1" height="2"/><rect x="21" y="10" width="2" height="1"/>
+                  <rect x="1" y="14" width="1" height="2"/><rect x="3" y="13" width="2" height="1"/><rect x="7" y="14" width="1" height="1"/><rect x="10" y="13" width="1" height="2"/><rect x="12" y="14" width="2" height="1"/><rect x="16" y="13" width="1" height="1"/><rect x="19" y="14" width="2" height="1"/><rect x="22" y="13" width="1" height="2"/>
+                  <rect x="10" y="17" width="2" height="1"/><rect x="13" y="16" width="1" height="2"/><rect x="15" y="18" width="2" height="2"/><rect x="18" y="17" width="1" height="1"/><rect x="20" y="16" width="2" height="1"/><rect x="23" y="17" width="1" height="2"/>
+                  <rect x="10" y="21" width="1" height="2"/><rect x="12" y="20" width="2" height="1"/><rect x="17" y="21" width="1" height="1"/><rect x="19" y="20" width="2" height="2"/><rect x="22" y="21" width="2" height="1"/><rect x="14" y="22" width="1" height="1"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="p-h">学习目标</div>
+            <div class="p-text">1. 经历从实际情境中抽象出一元二次不等式的过程，了解一元二次不等式的现实意义. 2. 借助一元二次函数的图象，了解一元二次不等式与相应函数、方程的联系. 3. 掌握解一元二次不等式的方法.</div>
+
+            <div class="p-h">一、一元二次不等式的概念</div>
+            <div class="p-cols">
+              <div class="p-col-main">
+                <div class="p-text" style="margin-bottom:4px"><b>问题 1</b>　给出下面四个不等式：</div>
+                <div class="p-formula">
+                  ①x<sup>2</sup>−x−6＞0；②x<sup>2</sup>−x−6≤0；<br>
+                  ③x<sup>2</sup>−4x+4≥0；④2x<sup>2</sup>+x+5＜0.
+                </div>
+                <div class="p-text" style="margin-top:6px">以上四个不等式中，每个不等式含有几个未知数？未知数的最高次数是多少？</div>
+              </div>
+              <div class="p-col-side">
+                <div class="p-text"><b>反思感悟</b>　理解一元二次不等式的定义应注意两点</div>
+                <div class="p-text" style="margin-top:4px">(1) 一元，即只含一个未知数，其他元素均为常数（或参数）.</div>
+                <div class="p-text">(2) 二次，即未知数的最高次数必须为 2，且二次项系数不为 0.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cut-layer" id="cutLayer"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══════ 右侧工具箱 ═══════ -->
+  <aside class="toolbox">
+    <div class="tb-head" data-proto-id="tb-head">
+      <span class="tb-head-tt">工具箱</span>
+      <div class="tb-head-acts">
+        <span class="tha" onclick="resetAll()">全部重置</span>
+        <span class="tha" onclick="toast('已回退上一步操作')">回退</span>
+        <span class="tha" onclick="toast('检测完成：未发现异常')">检测</span>
+        <span class="tha gray">保存</span>
+      </div>
+    </div>
+    <div class="tb-tabs">
+      <div class="tb-tab" data-tab="choice" onclick="switchTab('choice')" data-proto-id="tab-choice">选择题</div>
+      <div class="tb-tab" data-tab="blank" onclick="switchTab('blank')" data-proto-id="tab-blank">非选择题</div>
+      <div class="tb-tab" data-tab="answer" onclick="switchTab('answer')" data-proto-id="tab-answer">答题区切割</div>
+      <div class="tb-tab active" data-tab="explain" onclick="switchTab('explain')" data-proto-id="tab-explain">讲解区切割</div>
+    </div>
+
+    <div class="tb-body">
+
+      <!-- 选择题 -->
+      <div class="pane" id="pane-choice" data-proto-reveal-by='[data-proto-id="tab-choice"]' data-proto-reveal-label="切换到选择题">
+        <div class="simple-head"><span class="col-no">题号</span><span class="col-mid">答案</span><span class="col-right">分值</span></div>
+        <div class="simple-tb">
+          <div class="tr"><span class="col-no">1</span><span class="col-mid">B</span><span class="col-right">3 分</span></div>
+          <div class="tr"><span class="col-no">2</span><span class="col-mid">B</span><span class="col-right">3 分</span></div>
+        </div>
+      </div>
+
+      <!-- 非选择题 -->
+      <div class="pane" id="pane-blank" data-proto-reveal-by='[data-proto-id="tab-blank"]' data-proto-reveal-label="切换到非选择题">
+        <div class="simple-head"><span class="col-no">题号</span><span class="col-mid">满分</span><span class="col-right">答案</span></div>
+        <div class="simple-tb">
+          <div class="tr"><span class="col-no">例 1</span><span class="col-mid">10 分</span><span class="col-right">已录入</span></div>
+          <div class="tr"><span class="col-no">例 2</span><span class="col-mid">12 分</span><span class="col-right">已录入</span></div>
+          <div class="tr"><span class="col-no">例 3</span><span class="col-mid">12 分</span><span class="col-right">已录入</span></div>
+          <div class="tr"><span class="col-no">延伸探究 1</span><span class="col-mid">10 分</span><span class="col-right">待录入</span></div>
+          <div class="tr"><span class="col-no">延伸探究 2</span><span class="col-mid">10 分</span><span class="col-right">待录入</span></div>
+          <div class="tr"><span class="col-no">延伸探究 3</span><span class="col-mid">10 分</span><span class="col-right">待录入</span></div>
+        </div>
+      </div>
+
+      <!-- 答题区切割 -->
+      <div class="pane" id="pane-answer" data-proto-reveal-by='[data-proto-id="tab-answer"]' data-proto-reveal-label="切换到答题区切割">
+        <div class="ctrl" data-proto-id="ctrl-answer">
+          <div class="ctrl-item blue" data-proto-id="ctrl-group-answer"><span class="ctrl-group-lb" data-proto-id="open-group-answer" onclick="openGroupView('answer')">设置分组</span> <span class="tgl on" onclick="onGroupToggle(this,'answer')"></span></div>
+          <div class="ctrl-item" data-proto-id="ctrl-row-answer">整行绘制 <span class="tgl tg-row" onclick="this.classList.toggle('on')"></span></div>
+          <div class="ctrl-item" data-proto-id="ctrl-continuous-answer">连续绘制</div>
+          <span class="ctrl-clear" onclick="clearAll('answer')" data-proto-id="ctrl-clear-answer">清空</span>
+        </div>
+        <div class="tbox" data-proto-id="table-answer">
+          <div class="tt-head"><span class="col-no">区域</span><span class="col-prog">进度</span><span class="col-ops">操作</span></div>
+          <div class="tt-body" id="tbody-answer"></div>
+          <div class="tt-arrow tt-up" onclick="scrollTb('answer',-1)"></div>
+          <div class="tt-arrow tt-down" onclick="scrollTb('answer',1)"></div>
+        </div>
+        <div class="gview" data-proto-id="gview-answer" data-proto-branch="true" data-proto-reveal-by='[data-proto-id="open-group-answer"]' data-proto-reveal-label="打开设置分组">
+          <div class="gv-bar" data-proto-id="group-footer-answer">
+            <button class="gv-btn" onclick="closeGroupView('answer', false)">返 回</button>
+            <button class="gv-btn" onclick="closeGroupView('answer', true)">确 定</button>
+          </div>
+          <div class="gv-total">
+            <span>总题数：<b id="gvTotal-answer">2</b>，共</span>
+            <input class="gv-input gv-n" id="gvN-answer" value="2" oninput="onGroupNInput('answer', this.value)">
+            <span>组</span>
+            <span class="gv-tip">*按录入题目顺序进行分组</span>
+          </div>
+          <div class="gv-list" id="gvList-answer"></div>
+        </div>
+      </div>
+
+      <!-- 讲解区切割 -->
+      <div class="pane active" id="pane-explain" data-proto-reveal-by='[data-proto-id="tab-explain"]' data-proto-reveal-label="切换到讲解区切割">
+        <div class="ctrl" data-proto-id="ctrl-explain" style="flex-wrap:wrap">
+          <div class="ctrl-item" data-proto-id="ctrl-skip-objective-explain" style="flex-basis:100%">跳过客观题 <button type="button" class="tgl" data-proto-id="skip-objective-explain" role="switch" aria-label="跳过客观题" aria-checked="false" style="border:0;padding:0" onclick="onSkipObjectiveToggle(this)"></button></div>
+          <div class="ctrl-item blue" data-proto-id="ctrl-group-explain"><span class="ctrl-group-lb" data-proto-id="open-group-explain" onclick="openGroupView('explain')">设置分组</span> <span class="tgl on" onclick="onGroupToggle(this,'explain')"></span></div>
+          <div class="ctrl-item" data-proto-id="ctrl-row-explain">整行绘制 <span class="tgl tg-row" onclick="this.classList.toggle('on')"></span></div>
+          <div class="ctrl-item" data-proto-id="ctrl-continuous-explain">连续绘制</div>
+          <span class="ctrl-clear" onclick="clearAll('explain')" data-proto-id="ctrl-clear-explain">清空</span>
+        </div>
+        <div class="tbox" data-proto-id="table-explain">
+          <div class="tt-head"><span class="col-no">题号</span><span class="col-prog">进度</span><span class="col-ops">操作</span></div>
+          <div class="tt-body" id="tbody-explain"></div>
+          <div class="tt-arrow tt-up" onclick="scrollTb('explain',-1)"></div>
+          <div class="tt-arrow tt-down" onclick="scrollTb('explain',1)"></div>
+        </div>
+        <div class="gview" data-proto-id="gview-explain" data-proto-branch="true" data-proto-reveal-by='[data-proto-id="open-group-explain"]' data-proto-reveal-label="打开设置分组">
+          <div class="gv-bar" data-proto-id="group-footer-explain">
+            <button class="gv-btn" onclick="closeGroupView('explain', false)">返 回</button>
+            <button class="gv-btn" onclick="closeGroupView('explain', true)">确 定</button>
+          </div>
+          <div class="gv-total">
+            <span>总题数：<b id="gvTotal-explain">14</b>，共</span>
+            <input class="gv-input gv-n" id="gvN-explain" value="3" oninput="onGroupNInput('explain', this.value)">
+            <span>组</span>
+            <span class="gv-tip">*按录入题目顺序进行分组</span>
+          </div>
+          <div class="gv-list" id="gvList-explain"></div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+</div>
+
+<div class="toast" id="toastEl"></div>
+
 <script>
-const project = JSON.parse(document.getElementById('navigationData').textContent);
-project.pages = project.pages.filter(p=>p.role!=='launcher');
-const frame = document.getElementById('pageFrame');
-let current, stateId='default', shell=true, nav;
-function enterState(){try{if(typeof frame.contentWindow.PrototypeBridge?.enter==='function'){frame.contentWindow.PrototypeBridge.enter(stateId);return;}}catch(_){}frame.contentWindow.postMessage({__protoProject:1,type:'enterState',stateId},'*');}
-function previewType(){return current?.states?.find(s=>s.id===stateId)?.previewType || current?.previewType || project.clients?.find(c=>c.id===current?.clientId)?.previewType || 'web';}
-function syncSelection(){
- document.getElementById('scope').textContent=current.title;
- document.getElementById('shellToggle').hidden=!['mobile','pad'].includes(previewType());
- ProtoProjectNavigation.applyPreview(frame,previewType(),shell);
- nav?.update({project,currentPage:current.id,currentState:stateId,onSelect:choose});
- history.replaceState(null,'','#'+new URLSearchParams({p:current.id,s:stateId}));
+/* ═══════ 数据 ═══════ */
+const EXPLAIN_ITEMS = ['1','2','3','4','1','2','3','1','2','3','4','1','2','3']
+  .map((n, i) => ({ id: 'e' + i, name: n, objective: i < 2 }));
+const ANSWER_ITEMS = [
+  { id: 'xh', name: '学号区', static: 'staticBoxXh' },
+  { id: 'xx', name: '信息区', static: 'staticBoxInfo' }
+];
+const drawn = { explain: {}, answer: {} };   // id -> {x,y,w,h}
+let currentTab = 'explain';
+let drawing = null;                          // {tab,id,phase,sx,sy}
+
+const paper = document.getElementById('paper');
+const layer = document.getElementById('cutLayer');
+
+/* ═══════ 标签切换 ═══════ */
+function switchTab(tab) {
+  if (drawing) cancelDraw();
+  currentTab = tab;
+  document.querySelectorAll('.tb-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.pane').forEach(p => { p.classList.toggle('active', p.id === 'pane-' + tab); p.classList.remove('grouping'); });
+  renderLayer();
 }
-function choose(id,state='default'){
- const page=project.pages.find(p=>p.id===id);if(!page)return;
- const changed=current?.file!==page.file;current=page;stateId=page.states?.some(s=>s.id===state)?state:page.states?.[0]?.id || 'default';
- syncSelection();
- if(changed)frame.src=page.file.split('/').map(encodeURIComponent).join('/');else enterState();
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && drawing) cancelDraw(); });
+
+/* ═══════ 表格渲染 ═══════ */
+function onSkipObjectiveToggle(el) {
+  const skip = el.classList.toggle('on');
+  el.setAttribute('aria-checked', String(skip));
+  const pane = document.getElementById('pane-explain');
+  const hadGrouping = !!groupCfg.explain || pane.classList.contains('grouping');
+  groupCfg.explain = null;
+  groupDraft.explain = null;
+  pane.classList.remove('grouping');
+  pane.querySelector('.ctrl-item.blue .tgl').classList.remove('on');
+  if (skip && drawing && drawing.tab === 'explain' && EXPLAIN_ITEMS.some(it => it.id === drawing.id && it.objective)) cancelDraw();
+  renderTables();
+  if (hadGrouping) toast('题目范围已变化，请重新设置分组');
 }
-frame.onload=()=>{try{frame.contentDocument.documentElement.dataset.protoHost='launcher';}catch(_){}frame.contentWindow.postMessage({__protoProject:1,type:'host',host:'launcher'},'*');enterState();};
-window.addEventListener('message',e=>{if(e.source!==frame.contentWindow || !e.data?.__protoProject || e.data.type!=='state' || !current?.states?.some(s=>s.id===e.data.stateId))return;stateId=e.data.stateId;syncSelection();});
-nav=ProtoProjectNavigation.mount(document.getElementById('navList'),{project,onSelect:choose});
-const hash=new URLSearchParams(location.hash.slice(1));const legacy=project.pages.find(p=>p.id===location.hash.slice(1));
-choose(project.pages.find(p=>p.id===hash.get('p'))?.id || legacy?.id || ProtoProjectNavigation.defaultPage(project)?.id,hash.get('s') || 'default');
-if(!project.pages.length){document.getElementById('scope').textContent='暂无可预览页面';frame.hidden=true;}
-window.addEventListener('hashchange',()=>{const h=new URLSearchParams(location.hash.slice(1));const p=project.pages.find(p=>p.id===(h.get('p') || location.hash.slice(1)));if(p)choose(p.id,h.get('s') || 'default');});
-document.getElementById('toggleNav').onclick=e=>{const closed=document.querySelector('.launcher-sidebar').classList.toggle('closed');e.currentTarget.setAttribute('aria-expanded',String(!closed));e.currentTarget.setAttribute('aria-label',closed?'展开页面导航':'收起页面导航');};
-document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.setAttribute('aria-pressed',String(shell));ProtoProjectNavigation.applyPreview(frame,previewType(),shell);};
-</script><!-- proto-review-bundle -->
+function rowHtml(tab, it) {
+  const done = !!drawn[tab][it.id];
+  const isDrawing = drawing && drawing.tab === tab && drawing.id === it.id;
+  const prog = done ? '<span class="col-prog done">1/1</span>' : '<span class="col-prog">0/1</span>';
+  let ops;
+  if (isDrawing) ops = '<span class="op-draw" onclick="cancelDraw()">取消绘制</span>';
+  else if (done) ops = '<span class="op-draw" onclick="startDraw(\'' + tab + '\',\'' + it.id + '\')">重新绘制</span><span class="op-clear" onclick="clearBox(\'' + tab + '\',\'' + it.id + '\')">清除</span>';
+  else ops = '<span class="op-draw" onclick="startDraw(\'' + tab + '\',\'' + it.id + '\')">绘制</span><span class="op-clear dis">清除</span>';
+  return '<div class="tr"><span class="col-no">' + it.name + '</span>' + prog + '<span class="col-ops">' + ops + '</span></div>';
+}
+function rowsWithGroups(tab, items) {
+  const cfg = groupCfg[tab];
+  if (!cfg) return items.map(it => rowHtml(tab, it)).join('');
+  let html = '', idx = 0;
+  cfg.counts.forEach((c, g) => {
+    html += '<div class="tr tr-group"><span class="col-no">第 ' + (g + 1) + ' 组</span></div>';
+    for (let k = 0; k < c && idx < items.length; k++, idx++) html += rowHtml(tab, items[idx]);
+  });
+  return html;
+}
+function renderTables() {
+  const explainItems = tabItems('explain');
+  document.getElementById('tbody-explain').innerHTML = explainItems.length ? rowsWithGroups('explain', explainItems) : '<div class="empty-note" style="color:var(--ink2)">暂无可切割题目，请关闭跳过客观题开关</div>';
+  document.getElementById('tbody-answer').innerHTML = rowsWithGroups('answer', ANSWER_ITEMS);
+}
+function scrollTb(tab, dir) {
+  const el = document.getElementById('tbody-' + tab);
+  el.scrollBy({ top: dir * 148, behavior: 'smooth' });
+}
+
+/* ═══════ 设置分组 ═══════ */
+const groupCfg = { explain: null, answer: null };   // { n, counts:[…] }
+const groupDraft = { explain: null, answer: null };
+function tabItems(tab) {
+  if (tab !== 'explain') return ANSWER_ITEMS;
+  const skip = document.querySelector('[data-proto-id="skip-objective-explain"]').classList.contains('on');
+  return EXPLAIN_ITEMS.filter(it => !skip || !it.objective);
+}
+function splitEven(total, n) {
+  const base = Math.floor(total / n), rem = total % n;
+  return Array.from({ length: n }, (_, i) => base + (i < rem ? 1 : 0));
+}
+function onGroupToggle(el, tab) {
+  el.classList.toggle('on');
+  if (el.classList.contains('on')) openGroupView(tab);
+  else {
+    groupCfg[tab] = null;
+    document.getElementById('pane-' + tab).classList.remove('grouping');
+    renderTables();
+  }
+}
+function openGroupView(tab) {
+  const items = tabItems(tab);
+  if (!items.length) {
+    document.getElementById('pane-' + tab).querySelector('.ctrl-item.blue .tgl').classList.remove('on');
+    toast('暂无可分组题目，请关闭跳过客观题开关');
+    return;
+  }
+  const prev = groupCfg[tab];
+  const n = prev ? prev.n : Math.min(3, items.length);
+  const counts = prev ? prev.counts.slice() : splitEven(items.length, n);
+  groupDraft[tab] = { n, counts };
+  const pane = document.getElementById('pane-' + tab);
+  pane.querySelector('.ctrl-item.blue .tgl').classList.add('on');
+  document.getElementById('gvTotal-' + tab).textContent = items.length;
+  document.getElementById('gvN-' + tab).value = n;
+  buildGroupList(tab);
+  pane.classList.add('grouping');
+}
+function buildGroupList(tab) {
+  const d = groupDraft[tab];
+  const list = document.getElementById('gvList-' + tab);
+  let html = '';
+  for (let g = 0; g < d.n; g++) {
+    html += '<div class="gv-group"><div class="gv-line">第 ' + (g + 1) + ' 组 共 <input class="gv-input gv-cnt" data-tab="' + tab + '" data-g="' + g + '" value="' + (d.counts[g] ?? '') + '"> 题</div>'
+          + '<div class="gv-nos" id="gvNos-' + tab + '-' + g + '"><span class="lb">题号：</span></div></div>';
+  }
+  list.innerHTML = html;
+  list.querySelectorAll('.gv-cnt').forEach(inp => inp.addEventListener('input', onGroupCountInput));
+  refreshGroupNos(tab);
+}
+function onGroupCountInput(e) {
+  const tab = e.target.dataset.tab, g = +e.target.dataset.g;
+  const v = parseInt(e.target.value, 10);
+  groupDraft[tab].counts[g] = isNaN(v) ? 0 : Math.max(0, v);
+  refreshGroupNos(tab);
+}
+function refreshGroupNos(tab) {
+  const d = groupDraft[tab];
+  const items = tabItems(tab);
+  let start = 0;
+  for (let g = 0; g < d.n; g++) {
+    const cnt = d.counts[g] || 0;
+    const nos = items.slice(start, start + cnt).map(i => i.name).join('、');
+    const el = document.getElementById('gvNos-' + tab + '-' + g);
+    if (el) el.innerHTML = '<span class="lb">题号：</span>' + nos;
+    start += cnt;
+  }
+}
+function onGroupNInput(tab, v) {
+  let n = parseInt(v, 10);
+  if (isNaN(n)) return;
+  n = Math.min(8, Math.max(1, n));
+  const d = groupDraft[tab];
+  const old = d.counts.slice();
+  d.n = n;
+  d.counts = Array.from({ length: n }, (_, i) => old[i] !== undefined ? old[i] : 0);
+  buildGroupList(tab);
+}
+function closeGroupView(tab, save) {
+  const pane = document.getElementById('pane-' + tab);
+  if (save) {
+    const d = groupDraft[tab];
+    const total = tabItems(tab).length;
+    const sum = d.counts.reduce((a, b) => a + (b || 0), 0);
+    if (sum !== total) { toast('各组题数之和（' + sum + '）须等于总题数 ' + total); return; }
+    groupCfg[tab] = { n: d.n, counts: d.counts.slice() };
+    toast('分组已保存');
+  }
+  pane.classList.remove('grouping');
+  renderTables();
+}
+
+/* ═══════ 画布渲染 ═══════ */
+function renderLayer() {
+  layer.innerHTML = '';
+  if (currentTab !== 'explain' && currentTab !== 'answer') return;
+  const items = currentTab === 'explain' ? EXPLAIN_ITEMS : ANSWER_ITEMS;
+  items.forEach(it => {
+    const b = drawn[currentTab][it.id];
+    if (!b) return;
+    if (it.static && b.staticVisible !== false) return;   // 静态框仍在试卷上
+    const d = document.createElement('div');
+    d.className = 'cut-box';
+    d.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + b.w + 'px;height:' + b.h + 'px';
+    d.innerHTML = '<span class="cut-tag">' + it.name + '</span>';
+    layer.appendChild(d);
+  });
+}
+
+/* ═══════ 静态框（学号区/信息区）显隐同步 ═══════ */
+function syncStaticBoxes() {
+  ANSWER_ITEMS.forEach(it => {
+    const el = document.getElementById(it.static);
+    const b = drawn.answer[it.id];
+    el.style.visibility = b ? 'visible' : 'hidden';
+  });
+}
+
+/* ═══════ 绘制交互 ═══════ */
+function rowLineOn() {
+  const pane = document.getElementById('pane-' + currentTab);
+  const tg = pane.querySelector('.tg-row');
+  return tg && tg.classList.contains('on');
+}
+function startDraw(tab, id) {
+  if (drawing) cancelDraw();
+  if (currentTab !== tab) switchTab(tab);
+  drawing = { tab, id, phase: 'pending', sx: 0, sy: 0 };
+  paper.classList.add('drawing');
+  renderTables();
+}
+function cancelDraw() {
+  drawing = null;
+  paper.classList.remove('drawing');
+  const draft = layer.querySelector('.draft');
+  if (draft) draft.remove();
+  renderTables();
+}
+function paperXY(e) {
+  const r = paper.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+paper.addEventListener('mousedown', e => {
+  if (!drawing || drawing.phase !== 'pending') return;
+  e.preventDefault();
+  const p = paperXY(e);
+  drawing.phase = 'active';
+  drawing.sx = p.x; drawing.sy = p.y;
+  const d = document.createElement('div');
+  d.className = 'cut-box draft';
+  d.style.display = 'none';
+  layer.appendChild(d);
+});
+window.addEventListener('mousemove', e => {
+  if (!drawing || drawing.phase !== 'active') return;
+  const p = paperXY(e);
+  const draft = layer.querySelector('.draft');
+  if (!draft) return;
+  let x = Math.min(drawing.sx, p.x), y = Math.min(drawing.sy, p.y);
+  let w = Math.abs(p.x - drawing.sx), h = Math.abs(p.y - drawing.sy);
+  if (rowLineOn()) { x = 26; w = paper.clientWidth - 52; }
+  w = Math.min(w, paper.clientWidth - x);
+  h = Math.min(h, paper.clientHeight - y);
+  if (w > 4 && h > 4) draft.style.display = 'block';
+  draft.style.cssText = 'display:block;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px';
+});
+window.addEventListener('mouseup', e => {
+  if (!drawing || drawing.phase !== 'active') return;
+  const p = paperXY(e);
+  const draft = layer.querySelector('.draft');
+  let x = Math.min(drawing.sx, p.x), y = Math.min(drawing.sy, p.y);
+  let w = Math.abs(p.x - drawing.sx), h = Math.abs(p.y - drawing.sy);
+  if (rowLineOn()) { x = 26; w = paper.clientWidth - 52; }
+  if (draft) draft.remove();
+  const tab = drawing.tab, id = drawing.id;
+  drawing = null;
+  paper.classList.remove('drawing');
+  if (w >= 30 && h >= 16) {
+    drawn[tab][id] = { x, y, w, h, staticVisible: false };
+    const st = (tab === 'answer') ? ANSWER_ITEMS.find(i => i.id === id) : null;
+    if (st) document.getElementById(st.static).style.visibility = 'hidden';
+    toast('已绘制切割区');
+  }
+  renderTables();
+  renderLayer();
+});
+
+/* ═══════ 清除 / 清空 / 重置 ═══════ */
+function clearBox(tab, id) {
+  if (!drawn[tab][id]) return;
+  delete drawn[tab][id];
+  renderTables();
+  renderLayer();
+  syncStaticBoxes();
+  toast('已清除');
+}
+function clearAll(tab) {
+  const items = tab === 'explain' ? EXPLAIN_ITEMS : ANSWER_ITEMS;
+  const has = items.some(it => drawn[tab][it.id]);
+  if (!has) { toast('当前没有可清除的切割区'); return; }
+  if (drawing && drawing.tab === tab) cancelDraw();
+  items.forEach(it => delete drawn[tab][it.id]);
+  renderTables();
+  renderLayer();
+  syncStaticBoxes();
+  toast('已清空');
+}
+function resetAll() {
+  if (drawing) cancelDraw();
+  drawn.explain = {};
+  drawn.answer = {};
+  ANSWER_ITEMS.forEach(it => { drawn.answer[it.id] = { staticVisible: true }; });
+  renderTables();
+  renderLayer();
+  syncStaticBoxes();
+  toast('已全部重置');
+}
+
+/* ═══════ Toast ═══════ */
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toastEl');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+/* ═══════ 翻页箭头定位 ═══════ */
+function placeArrows() {
+  const pv = document.getElementById('preview');
+  const l = document.getElementById('pgL'), r = document.getElementById('pgR');
+  const rect = pv.getBoundingClientRect();
+  l.style.left = (rect.left + 22) + 'px';
+  l.style.top = (rect.top + 108) + 'px';
+  r.style.left = (rect.right - 30) + 'px';
+  r.style.top = (rect.top + 108) + 'px';
+}
+window.addEventListener('resize', placeArrows);
+
+/* ═══════ 启动 ═══════ */
+ANSWER_ITEMS.forEach(it => { drawn.answer[it.id] = { staticVisible: true }; });
+renderTables();
+renderLayer();
+placeArrows();
+</script>
+
+<script data-proto-page-helper data-prototype-owned src="assets/prototype-navigation/project-page.js"></script>
+<!-- proto-review-bundle -->
 <script data-proto-review="appearance">
 /* PRD 内容色板与序号外观；编辑、导出和发布共用。 */
 (() => {
@@ -398,7 +1136,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 <script data-proto-review="anchors">
 /* 稳定锚点与可见元素选择；不向业务 DOM 注入高亮 class。
    基线复用自「原型生成全流程」extension/content/anchors.js；标注工作台增补折叠引导、条件显现路径与响应式落点。
-   全流程已于 2026-09-26 归档至 独立项目\_归档\原型生成全流程\。 */
+   全流程已于 2026-09-26 归档至 Projects/Work/Prototypes/_归档/原型生成全流程/。 */
 (() => {
     'use strict';
     if (globalThis.ProtoAnchors) return;
@@ -790,12 +1528,14 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return fallback;
     }
-    function manualCondition(anchor, attempted = new Set()) {
+    function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
+        const target = allowConcealed ? resolveHidden(anchor) : null;
+        const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
             let matches = [];
             try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
@@ -809,7 +1549,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 return false;
             })) continue;
             if (condition.kind !== 'click' && conditionValue(element, condition) === condition.value) continue;
-            return { element, condition, label: condition.label || conditionGuideLabel(condition) };
+            return { element, condition, label: condition.label || conditionGuideLabel(condition), indirect: i < steps.length - 1 };
         }
         return null;
     }
@@ -872,25 +1612,45 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return null;
     }
-    function declaredCondition(el) {
-        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+    function ancestors(el) {
         const chain = [];
         for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
-        for (const node of chain) {
+        return chain;
+    }
+    function declaredCondition(el, allowConcealed = false, visited = new Set()) {
+        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+        if (visited.has(el)) return null;
+        visited.add(el);
+        for (const node of ancestors(el)) {
             const by = node.getAttribute?.('data-proto-reveal-by');
             if (!by || !hidden(node)) continue;
             let controls = [];
             try { controls = [...document.querySelectorAll(by)]; } catch (_) { continue; }
             if (controls.length !== 1) continue;
             const control = controls[0];
-            if (owned(control) || !visible(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
+            if (owned(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
             const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
             const kind = control.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control.type) ? control.type : 'click';
-            const condition = { selector: by, kind, value: kind === 'select' ? raw : kind === 'click' ? raw : raw === 'true', explicit: true,
-                label: node.getAttribute('data-proto-reveal-label') || controlLabel(control), option: raw };
-            return { element: control, condition, label: node.getAttribute('data-proto-reveal-label') || conditionGuideLabel(condition) };
+            if (!visible(control)) {
+                if (!(allowConcealed && kind === 'click' && isTransparentControl(control))) {
+                    // 浮层可能挂在 body 下。沿隐藏入口自身的声明查找外层路径，与浮层原来的 DOM 位置无关。
+                    const upstream = declaredCondition(control, allowConcealed, visited);
+                    if (upstream && !revealFailed(el, upstream.element)) return { ...upstream, indirect: true };
+                    continue;
+                }
+            }
+            const label = node.getAttribute('data-proto-reveal-label');
+            const condition = { selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true', explicit: true,
+                label: label || controlLabel(control), option: raw };
+            const clickLabel = control.getAttribute('aria-label') || text(control) || condition.label || '展开';
+            return { element: control, condition, label: label || (kind === 'click' ? clickLabel : conditionGuideLabel(condition)) };
         }
         return null;
+    }
+    function isTransparentControl(control) {
+        if (control.hidden || control.inert || control.getAttribute('aria-hidden')?.toLowerCase() === 'true' || !control.getClientRects().length) return false;
+        const style = getComputedStyle(control);
+        return style.opacity === '0' && style.visibility === 'visible' && style.contentVisibility !== 'hidden' && !hiddenRoot(control.parentElement);
     }
     let revealNotes = [];
     function setRevealNotes(notes) { revealNotes = Array.isArray(notes) ? notes : []; }
@@ -938,29 +1698,34 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
             return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
-        const chain = [];
-        for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
+        const chain = ancestors(el), visited = new Set();
         const steps = [], seen = new Set(); let problem = '';
         const add = step => { const key = JSON.stringify([step.selector, step.kind, step.value]); if (!seen.has(key)) { seen.add(key); steps.push(inspectStep(step)); } };
         const ariaControls = [...document.querySelectorAll('[aria-controls]')].filter(c => !owned(c));
-        for (const node of chain) {
-            const by = node.getAttribute('data-proto-reveal-by');
-            if (by) {
-                const matches = find(by), control = matches.length === 1 ? matches[0] : null;
-                const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
-                const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
-                add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
-                    label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
-            } else if (node.tagName === 'DETAILS') {
-                const summary = node.querySelector('summary');
-                if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
-                else problem = '折叠区缺少展开入口，请手动补充';
-            } else if (node.id) {
-                const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
-                if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
-                else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+        function collect(nodes) {
+            for (const node of nodes) {
+                if (visited.has(node)) continue;
+                visited.add(node);
+                const by = node.getAttribute('data-proto-reveal-by');
+                if (by) {
+                    const matches = find(by), control = matches.length === 1 ? matches[0] : null;
+                    if (control) collect(ancestors(control));
+                    const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
+                    const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
+                    add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
+                        label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
+                } else if (node.tagName === 'DETAILS') {
+                    const summary = node.querySelector('summary');
+                    if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
+                    else problem = '折叠区缺少展开入口，请手动补充';
+                } else if (node.id) {
+                    const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
+                    if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
+                    else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+                }
             }
         }
+        collect(chain);
         const report = (rows, reason, extra = {}) => {
             const broken = rows.find(s => ['missing', 'duplicate', 'disabled'].includes(s.status));
             const message = broken ? `入口“${broken.label}”${{ missing: '未找到', duplicate: '定位不唯一', disabled: '当前禁用' }[broken.status]}，请检查或手动调整` : problem || (!shown && rows.every(s => s.status === 'hidden') ? '所有入口当前均隐藏，请先展开其所在区域或补充上层入口' : '');
@@ -996,34 +1761,32 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return shown && !semantic ? result('visible', '目标当前直接可见，无需添加展开入口') : result('needed', shown ? '目标位于可收起区域，尚未识别打开入口' : '目标已隐藏，尚未识别展开入口');
     }
-    function revealHint(anchor, el = resolveHidden(anchor)) {
+    function revealHint(anchor, el = resolveHidden(anchor), allowConcealed = false) {
         if (el && !hidden(el)) return null; // 目标已显现；若落点异常应走失锚/响应式回退，不能继续显示条件引导
-        if (anchor?.revealSteps?.length) {
-            const manual = manualCondition(anchor);
-            return manual ? { trigger: manual.element, target: anchor, label: manual.label, kind: 'condition' } : null;
-        }
-        const declared = el ? declaredCondition(el) : null;
-        if (declared) return { trigger: declared.element, target: anchor || el, label: declared.label, kind: 'condition' };
+        const conditionHint = (hit, target) => hit && { trigger: hit.element, target, label: hit.label, kind: 'condition', action: hit.condition.kind, indirect: hit.indirect };
+        if (anchor?.revealSteps?.length) return conditionHint(manualCondition(anchor, new Set(), allowConcealed), anchor);
+        const declared = el ? declaredCondition(el, allowConcealed) : null;
+        if (declared) return conditionHint(declared, anchor || el);
         // 优先语义明确的 details / aria-controls；其次用创建标注时记录的、当前值确实不同的状态条件；
         // 再用邻近按钮弱推断；条件值已满足却仍隐藏的同值重放排最后（否则弹层折叠时会误显「选择 智能体」）。
         const direct = el ? revealTrigger(el, true) : null;
         if (direct) return { trigger: direct, target: el, label: '展开', kind: 'disclosure' };
         const condition = conditionTrigger(anchor);
-        const conditionHint = condition ? { trigger: condition.element, target: anchor, label: condition.label, kind: 'condition' } : null;
-        if (conditionHint && !condition.satisfied) return conditionHint;
+        const recorded = conditionHint(condition, anchor);
+        if (recorded && !condition.satisfied) return recorded;
         const fallback = el ? revealTrigger(el) : null;
         if (fallback) return { trigger: fallback, target: el, label: '展开', kind: 'disclosure' };
-        if (conditionHint) return conditionHint;
+        if (recorded) return recorded;
         const shared = sharedReveal(anchor, el), manual = shared && manualCondition({ revealSteps: shared.steps });
-        return manual ? { trigger: manual.element, target: { ...anchor, revealSteps: shared.steps }, label: manual.label, kind: 'condition', sourceNoteIds: shared.sourceNoteIds } : null;
+        return manual ? { ...conditionHint(manual, { ...anchor, revealSteps: shared.steps }), sourceNoteIds: shared.sourceNoteIds } : null;
     }
     function reveal(target, attempted = new Set(), notify = true) {
         const anchor = target && target.nodeType === 1 ? null : target;
         let el = target && target.nodeType === 1 ? target : resolveHidden(target);
+        if (el && !hidden(el)) return el;
         if (anchor?.revealSteps?.length) {
-            if (el && !hidden(el)) return el;
             for (let i = 0; i < anchor.revealSteps.length; i++) {
-                const hit = manualCondition(anchor, attempted);
+                const hit = manualCondition(anchor, attempted, true);
                 if (!hit) break;
                 attempted.add(hit.element);
                 applyCondition(hit);
@@ -1035,7 +1798,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         const shared = anchor && sharedReveal(anchor, el);
         if (shared && !revealTrigger(el)) return reveal({ ...anchor, revealSteps: shared.steps }, attempted, notify);
         // 条件控件先恢复到创建标注时的值；change/click 处理器可同步显现，也可由 MutationObserver 在异步渲染后接力。
-        const condition = (el ? declaredCondition(el) : null) || (anchor ? conditionTrigger(anchor) : null);
+        const condition = (el ? declaredCondition(el, true) : null) || (anchor ? conditionTrigger(anchor) : null);
         if (condition && !condition.satisfied && !attempted.has(condition.element)) {
             attempted.add(condition.element);
             if (applyCondition(condition)) el = resolveHidden(anchor) || el;
@@ -1045,7 +1808,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         const clicked = attempted;
         let lastAttempt = null;
         for (let g = 0; el && g < 10 && hidden(el); g++) {
-            const declared = declaredCondition(el);
+            const declared = declaredCondition(el, true);
             const trig = declared?.element || revealTrigger(el);
             if (!trig || clicked.has(trig)) break;
             clicked.add(trig);
@@ -1143,7 +1906,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 /* 展示编号投影：不改元数据 number，所有定位与编辑始终使用稳定 id。
    排序键是页面逻辑坐标（视口坐标加回各级滚动偏移），从上到下、从左到右。
    目标当前不可见、但能在主页面流里靠「展开 / 选中 / 点击」显现的标注（折叠区、条件行、页签），
-   用它的显现触发器位置代位参与主序，编号在展开前后保持一致，而不是被甩到末尾；
+   用直接显现入口的位置参与排序。跨视图路径的前置入口只用于定位，不作为目标的坐标；
    落在弹窗 / 抽屉 / 提示等分支容器里的目标整体排在主页序号之后再自然排序；彻底失锚的排最后。 */
 (() => {
     'use strict';
@@ -1182,11 +1945,10 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         if (el && el.getClientRects().length) return logicalPoint({ element: el, point: el.getBoundingClientRect(), legacy: true }, win);
         let hint = null;
         try {
-            hint = PA.revealHint?.(note.anchor, el) ||
-                (el && PA.revealTrigger?.(el) ? { trigger: PA.revealTrigger(el) } : null);
+            hint = PA.revealHint?.(note.anchor, el, true);
         } catch (_) { /* 条件选择器失效等同无触发器 */ }
         const trigger = hint?.trigger;
-        if (!trigger || !trigger.getClientRects?.().length) return null;
+        if (hint?.indirect || !trigger || !trigger.getClientRects?.().length) return null;
         const p = logicalPoint({ element: trigger, point: {}, legacy: true }, win);
         return p && { x: p.x, y: p.y + trigger.getBoundingClientRect().height };
     }
@@ -1201,13 +1963,19 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         }
         return result;
     }
-    /* records: { note, point, group }。group 0 = 主页面流，1 = 分支容器；同组内按行序，组间主页面流在前；无 point 的失锚置底。 */
+    /* 同组先按位置排序，仍存在但没有可用坐标的隐藏目标沿用存储顺序。失锚置底。 */
     function arrange(records) {
-        const placed = records.filter(r => r.point);
+        const group = (branch) => {
+            const items = records.filter(r => !!r.group === branch);
+            return [
+                ...rows(items.filter(r => r.point)),
+                ...items.filter(r => r.deferred).sort((a, b) => (a.note.number ?? Infinity) - (b.note.number ?? Infinity) || stable(a.note, b.note)),
+            ];
+        };
         const result = [
-            ...rows(placed.filter(r => !r.group)),
-            ...rows(placed.filter(r => r.group)),
-            ...records.filter(r => !r.point).sort((a, b) => stable(a.note, b.note)),
+            ...group(false),
+            ...group(true),
+            ...records.filter(r => !r.point && !r.deferred).sort((a, b) => stable(a.note, b.note)),
         ];
         return result.map((r, i) => ({ ...r.note, displayNumber: i + 1 }));
     }
@@ -1219,7 +1987,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         if (!el && note.anchor) { try { el = PA.resolveHidden?.(note.anchor) || null; } catch (_) { /* 旧选择器失效 */ } }
         if (!point && note.anchor) { try { point = proxyPoint(note, el, win); } catch (_) { /* 代位失败按失锚处理 */ } }
         const group = el && inBranch(el, win) ? 1 : 0;
-        return { note, point, group };
+        return { note, point, group, deferred: !point && !!el && PA.hidden?.(el) };
     }
     function project(notes, win, pending = null) {
         const records = notes.map(note => classify(note, win));
@@ -1434,15 +2202,16 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
 /* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   框 = 透明可点区：虚线、静态不呼吸；悬停转实线 + 加深底色 + 外环。标签 = 与框左上角拼成一体的选区式标签，只有标签呼吸。
+   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
    偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
    固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);cursor:pointer;pointer-events:auto;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
 .__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide:active{background:rgba(251,191,36,.45);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
 .__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
 .__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
 .__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
@@ -1640,28 +2409,34 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
     window.addEventListener('scroll', e => {
         if (pop && pop.style.display === 'block' && pop.contains(e.target)) return;
         hidePop();
-        scheduleLayout();
+        scheduleLayout(true);
     }, { passive: true, capture: true });
     window.addEventListener('resize', () => { hidePop(); scheduleLayout(); }, { passive: true });
 
-    let layoutFrame = 0;
-    function scheduleLayout() {
+    let layoutFrame = 0, orderDirty = false;
+    function scheduleLayout(geometryOnly = false) {
+        if (!geometryOnly) orderDirty = true;
         if (layoutFrame) return;
-        layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; layout(); });
+        layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = 0;
+            const refreshOrder = orderDirty;
+            orderDirty = false;
+            layout(!refreshOrder);
+        });
     }
 
     const stateOf = () => document.documentElement.dataset.protoState || 'default';
-    let lastState = '', lastX = -1, lastY = -1, lastW = 0, lastH = 0;
-    let lastOrder = '', lastStale = '';
+    let lastState = '', lastX = scrollX, lastY = scrollY, lastW = innerWidth, lastH = innerHeight;
+    let lastOrder = '', lastStale = '', arranged = [];
     const pinsById = new Map();
 
-    function layout() {
+    function layout(geometryOnly = false) {
         const state = stateOf();
         if (state !== lastState) hidePop(); // 只在原型状态切换时关气泡；纯几何重排不关（避免侧栏收起引发的 reflow 误关刚弹出的气泡）
         const notes = (R.notes || []).filter(n => n.stateId === state);
         window.ProtoAnchors.setRevealNotes?.(notes);
         if (selectedNoteId && !notes.some(n => n.id === selectedNoteId)) selectNote(null);
-        const arranged = window.ProtoOrder.project(notes, window);
+        if (geometryOnly !== true || state !== lastState) arranged = window.ProtoOrder.project(notes, window);
         const stale = [], noPoint = [];
         const visibleIds = new Set(), occupied = [];
         for (const n of arranged) {
@@ -1722,8 +2497,8 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
                 continue;
             }
             let g = groups.get(hint.trigger);
-            const actionKey = `${hint.kind}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, actionKey, notes: [] }));
+            const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
         const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -1733,7 +2508,7 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
         groups.forEach((g, trig) => {
             const r = trig.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) return;
-            // 描边框套在触发器外 4px，小图标至少 22px 保证可点；裁到视口内，完全出视口就不画（与 proto-annotate.js layoutGuides 同算法）
+            // 描边外扩 4px，小图标至少使用 22px 的提示框，并裁到视口内。
             const pad = 4, w = Math.max(r.width + pad * 2, 22), h = Math.max(r.height + pad * 2, 22);
             let left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2;
             const right = Math.min(innerWidth - 2, left + w), bottom = Math.min(innerHeight - 2, top + h);
@@ -1752,7 +2527,10 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
             const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
             const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            guide.title = '点击“' + g.label + '”以显示 ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            guide.toggleAttribute('data-action', actionable);
+            guide.toggleAttribute('inert', !actionable);
+            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
             guide.style.left = left + 'px'; guide.style.top = top + 'px';
             guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
@@ -1778,15 +2556,15 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
             .observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true,
                 attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-hidden', 'inert', 'data-proto-state'] });
     }
-    for (const event of ['transitionend', 'animationend', 'load'])
+    for (const event of ['transitionend', 'animationend', 'load', 'pointerover', 'pointerout'])
         document.addEventListener(event, e => { if (!owned(e.target)) scheduleLayout(); }, true);
     document.fonts?.ready.then(scheduleLayout);
 
     setInterval(() => {
-        if (stateOf() !== lastState || scrollX !== lastX || scrollY !== lastY ||
-            innerWidth !== lastW || innerHeight !== lastH) {
+        const refreshOrder = stateOf() !== lastState || innerWidth !== lastW || innerHeight !== lastH;
+        if (refreshOrder || scrollX !== lastX || scrollY !== lastY) {
             lastX = scrollX; lastY = scrollY; lastW = innerWidth; lastH = innerHeight;
-            layout();
+            layout(!refreshOrder);
         }
     }, 350);
 
@@ -1794,4 +2572,5 @@ document.getElementById('shellToggle').onclick=e=>{shell=!shell;e.currentTarget.
 })();
 
 </script>
-</body></html>
+</body>
+</html>

@@ -1,147 +1,97 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-proto-page="review" data-proto-state="default" data-proto-preview="web">
+<html lang="zh-CN" data-proto-page="pad-p1" data-proto-state="default" data-proto-preview="pad">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>讲评课件 - 作业</title>
+<title>作业详情 - 学生平板</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --blue:#2f7de1; --blue-deep:#1f68c9; --blue-pale:#eaf3ff;
-  --red:#ff4d4f;
-  --ink:#262626; --ink2:#595959; --muted:#8c8c8c; --faint:#bfbfbf;
-  --line:#e8e8e8; --line2:#f0f0f0; --tb-line:#ebedf0;
-  --bg:#f5f6f8; --topnav-h:56px;
-}
-html,body{height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;font-size:13px;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased;background:var(--bg)}
-::-webkit-scrollbar{width:6px;height:6px}
-::-webkit-scrollbar-thumb{background:#d4d7dc;border-radius:6px}
-::-webkit-scrollbar-track{background:transparent}
+:root{--blue:#2f7de1;--red:#ff4d4f;--green:#52c41a;--orange:#fa8c16;--yellow:#f5a623;--ink:#262626;--ink2:#595959;--muted:#8c8c8c;--line:#ededed}
+html,body{min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:#e9ebee;display:flex;justify-content:center;padding:24px 0;color:var(--ink);-webkit-font-smoothing:antialiased}
+.pad{width:1180px;height:820px;background:#f5f6f8;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.22),0 0 0 10px #14161a;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.screen{flex:1;overflow-y:auto;background:#f5f6f8;padding:0 28px 28px}
+.screen::-webkit-scrollbar{width:0}
 
-/* ═══════ 顶部导航 ═══════ */
-.topnav{height:var(--topnav-h);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;flex-shrink:0;position:relative;z-index:20}
-.tn-logo{display:flex;align-items:center;gap:8px;margin-right:34px;cursor:pointer;flex-shrink:0}
-.tn-logo .lg-t{font-size:19px;font-weight:700;color:var(--blue);letter-spacing:2px}
-.tn-menu{display:flex;align-items:center;height:100%;gap:30px;overflow:hidden}
-.tn-item{position:relative;height:100%;display:flex;align-items:center;font-size:14px;color:var(--ink2);cursor:pointer;white-space:nowrap;user-select:none}
-.tn-item:hover{color:var(--blue)}
-.tn-item.active{color:var(--blue);font-weight:600}
-.tn-item.active::after{content:'';position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:22px;height:3px;border-radius:2px;background:var(--blue)}
-.tn-right{margin-left:auto;display:flex;align-items:center;gap:16px;flex-shrink:0}
-.tn-apps{color:var(--blue);cursor:pointer;display:flex;align-items:center}
-.tn-divider{width:1px;height:20px;background:var(--line)}
-.tn-user{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);cursor:pointer;user-select:none}
-.tn-avatar{width:30px;height:30px;border-radius:50%;background:#dbe7f7;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.tn-user .car{font-size:10px;color:var(--faint)}
+/* 状态栏 */
+.statusbar{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13.5px;font-weight:600;flex-shrink:0;background:#fff}
+.sb-icons{display:flex;align-items:center;gap:5px}
 
-/* ═══════ 面包屑 ═══════ */
-.crumbbar{height:46px;background:#fff;border-bottom:1px solid var(--line2);display:flex;align-items:center;padding:0 22px;gap:14px;font-size:13px;flex-shrink:0}
-.cb-back{color:var(--ink2);cursor:pointer;user-select:none}
-.cb-back:hover{color:var(--blue)}
-.cb-sep{color:#dcdfe4}
-.cb-node{color:var(--ink);cursor:pointer;white-space:nowrap}
-.cb-node:hover{color:var(--blue)}
-.cb-ico{color:var(--muted);cursor:pointer;display:flex;align-items:center}
-.cb-ico:hover{color:var(--blue)}
-.cb-ebook{margin-left:auto;color:var(--blue);cursor:pointer;display:flex;align-items:center;gap:5px;font-size:13px;user-select:none}
-.cb-ebook:hover{color:var(--blue-deep)}
+/* 导航栏 */
+.navbar{height:50px;display:flex;align-items:center;padding:0 16px;background:#fff;flex-shrink:0;border-bottom:1px solid var(--line)}
+.nav-back{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink);cursor:pointer;flex-shrink:0}
+.nav-title{flex:1;text-align:center;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 12px}
 
-/* ═══════ 统计行 ═══════ */
-.statsbar{background:#fff;border-bottom:1px solid var(--line2);display:flex;align-items:center;padding:11px 22px;gap:26px;font-size:13px;color:var(--ink2);flex-shrink:0}
-.cls-select{height:26px;min-width:88px;border:1px solid #d9d9d9;border-radius:4px;padding:0 8px;font-size:13px;color:var(--ink);background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;user-select:none}
-.cls-select .car{font-size:10px;color:var(--faint)}
-.st-item{white-space:nowrap}
-.st-item b{color:var(--ink);font-weight:600}
-.st-item .warn{color:var(--red)}
-.st-item .warn-link{color:var(--red);font-size:12px;cursor:pointer;margin-left:2px}
-.st-item .warn-link:hover{text-decoration:underline}
+/* 类型 Tab */
+.type-tabs{display:flex;justify-content:center;padding:14px 0 12px}
+.type-tabs .tt{width:96px;height:34px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink2);background:#fff;border:1px solid #e2e5ea;cursor:pointer;user-select:none}
+.type-tabs .tt:first-child{border-radius:17px 0 0 17px;border-right:0}
+.type-tabs .tt:last-child{border-radius:0 17px 17px 0}
+.type-tabs .tt.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 
-/* ═══════ Tab 行 ═══════ */
-.tabbar{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;flex-shrink:0;height:46px}
-.tt-item{position:relative;height:100%;display:flex;align-items:center;font-size:15px;color:var(--ink2);cursor:pointer;margin-right:34px;user-select:none}
-.tt-item:hover{color:var(--blue)}
-.tt-item.active{color:var(--blue);font-weight:600}
-.tt-item.active::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2.5px;background:var(--blue);border-radius:2px}
-.tt-export{margin-left:auto;color:var(--blue);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px;user-select:none}
-.tt-export:hover{color:var(--blue-deep)}
+/* 正确率卡 */
+.rate-card{margin:2px auto 18px;width:560px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:18px 0;display:flex;align-items:baseline;justify-content:center;gap:34px;font-size:15px}
+.rate-card b{font-size:30px;font-weight:700;margin-left:4px}
+.rate-card .rc-my b{color:var(--ink)}
+.rate-card .rc-avg b{color:var(--ink)}
 
-/* ═══════ 内容区 ═══════ */
-.content{flex:1;overflow-y:auto;padding:16px 22px 40px}
-.sec{background:#fff;border-radius:6px;padding:16px 18px 18px;margin-bottom:16px}
-.sec-head{display:flex;align-items:center;margin-bottom:14px}
-.sec-tt{font-size:14.5px;font-weight:600;color:var(--ink);margin-right:12px}
-.sec-tip{font-size:12px;color:var(--muted)}
-.sec-acts{margin-left:auto;display:flex;align-items:center;gap:12px}
-.sel{height:28px;border:1px solid #d9d9d9;border-radius:4px;padding:0 10px;font-size:12.5px;color:var(--ink2);background:#fff;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;user-select:none}
-.sel .car{font-size:10px;color:var(--faint)}
-.sel:hover{border-color:var(--blue)}
-.btn-blue{height:28px;padding:0 14px;background:var(--blue);color:#fff;border:none;border-radius:4px;font-size:12.5px;cursor:pointer;white-space:nowrap}
-.btn-blue:hover{background:var(--blue-deep)}
-.add-cls{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+/* 图表区 */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.chart-card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:14px 16px 8px}
+.cc-head{display:flex;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}
+.cc-head::before{content:'';width:3.5px;height:14px;background:var(--blue);border-radius:2px;margin-right:7px}
+.cc-head .cc-right{margin-left:auto;font-size:11.5px;font-weight:400;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.cc-right .yl{width:11px;height:11px;background:var(--yellow);border-radius:2px;display:inline-block}
+.cc-right .bl{width:11px;height:11px;background:var(--blue);border-radius:2px;display:inline-block}
+.cc-head .qmark{margin-left:4px;width:14px;height:14px;border:1.2px solid #b5bac2;border-radius:50%;color:#9aa0a6;font-size:10px;display:inline-flex;align-items:center;justify-content:center;cursor:default}
 
-/* ═══════ 报表表格 ═══════ */
-.rep-tb{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid var(--tb-line)}
-.rep-tb th,.rep-tb td{border:1px solid var(--tb-line);text-align:center;font-size:13px;font-weight:400;padding:0}
-.rep-tb .rh{width:196px;text-align:left;padding-left:16px;color:var(--ink2)}
-.rep-tb thead th{position:relative;height:56px;color:var(--blue);font-size:13px;line-height:1.5;cursor:pointer;background:#fff}
-.rep-tb thead th:hover{background:#f7fbff}
-.rep-tb tbody td{height:44px;color:var(--ink);background:#fff}
-.rep-tb tbody td.rh{color:var(--ink2)}
-.flag{position:absolute;top:0;left:8px;width:9px;height:12px;background:#c2c8d0;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
-.need-link{color:var(--blue);cursor:pointer;font-weight:500}
-.need-link:hover{text-decoration:underline}
-.need-zero{color:var(--faint)}
-.rep-gap{height:14px}
+/* 答题情况 */
+.aq-head{display:flex;align-items:center;font-size:14.5px;font-weight:600;margin:4px 0 10px}
+.aq-head::before{content:'';width:3.5px;height:14px;background:var(--blue);border-radius:2px;margin-right:7px}
+.aq-sort{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--blue);border:1px solid #cfd9ec;border-radius:15px;padding:5px 13px;cursor:pointer;user-select:none;background:#fff}
 
-/* ═══════ 讲评课件卡片 ═══════ */
-.q-card{background:#fff;border-radius:6px;margin-bottom:14px;overflow:hidden}
-.q-tagrow{display:flex;align-items:center;padding:14px 16px 0}
-.q-tag{background:var(--blue);color:#fff;font-size:12.5px;padding:4px 13px;border-radius:11px 11px 11px 2px;white-space:nowrap;cursor:pointer}
-.q-tag:hover{background:var(--blue-deep)}
-.q-flag{width:10px;height:13px;background:#c2c8d0;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);margin-left:6px}
-.q-body{padding:14px 20px 16px}
-.q-type{font-size:13px;color:var(--ink2);margin-bottom:8px}
-.q-stem{font-size:14px;line-height:1.9;color:var(--ink);margin-bottom:10px}
-.q-opts{font-size:14px;line-height:2.1;color:var(--ink)}
-.q-opts .opt{display:block}
-.q-opts .opt-row{display:flex;gap:60px}
-.q-opts .opt-row span{display:inline-block;min-width:120px}
-.q-foot{display:flex;align-items:center;gap:26px;padding:11px 20px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--ink2)}
-.q-foot .fv{color:var(--ink);margin-left:6px}
-.q-need{color:var(--blue);cursor:pointer;user-select:none}
-.q-need:hover{text-decoration:underline}
-.q-foot-acts{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--ink2)}
-.q-fa{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
-.q-fa:hover{color:var(--blue)}
+/* 题卡 */
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.q-card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:16px 20px 14px;display:flex;flex-direction:column}
+.qc-top{display:flex;align-items:center;font-size:14.5px;font-weight:600}
+.qc-top .expand-link{font-size:12.5px;font-weight:400;color:var(--blue);margin-left:8px;cursor:pointer;user-select:none}
+.qc-top .result-ic{margin-left:auto;width:22px;height:22px}
+.qc-mid{flex:1;display:flex;align-items:center;justify-content:center;gap:44px;padding:16px 0;font-size:13.5px}
+.qc-mid .ans{color:var(--ink)}
+.qc-mid .mine{color:var(--ink)}
+.qc-mid .mine b{font-weight:600}
+.qc-mid .mine.wrong b{color:var(--red)}
+.qc-mid .mine.half b{color:var(--orange)}
+.qc-stem{display:none;margin:4px 0 6px;padding:12px 14px;background:#f8f9fb;border-radius:8px;font-size:13px;line-height:1.8;color:var(--ink)}
+.qc-stem.open{display:block}
+.qc-stem .opt{display:block}
 
-/* ═══════ 右侧悬浮工具 ═══════ */
-.float-tools{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;z-index:40}
-.ft-item{width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink2);cursor:pointer;user-select:none}
-.ft-item:hover{color:var(--blue)}
+/* 手写作答照片 */
+.hand-photo{margin:8px auto 4px;width:88%;background:#fff;border:1px solid #e5e6eb;border-radius:4px;padding:26px 16px 10px;position:relative;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#e8ebf0 31px,#e8ebf0 32px)}
+.hand-photo .hw{font-family:'Segoe Script','Bradley Hand','Kaiti SC',cursive;font-size:21px;color:#2b2b2b;letter-spacing:1px;transform:rotate(-1.5deg);display:inline-block}
 
-/* ═══════ 弹窗 ═══════ */
-.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100}
-.mask.show{display:flex}
-.modal{width:480px;max-width:92vw;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);overflow:hidden}
-.m-head{display:flex;align-items:center;justify-content:space-between;padding:15px 20px 13px;border-bottom:1px solid var(--line2)}
-.m-title{font-size:15px;color:var(--ink);font-weight:500}
-.m-x{font-size:19px;color:var(--muted);cursor:pointer;line-height:1;user-select:none}
-.m-x:hover{color:var(--ink)}
-.m-body{padding:16px 20px;max-height:46vh;overflow-y:auto}
-.m-row{display:flex;align-items:baseline;padding:5px 0;font-size:13.5px}
-.m-name{width:76px;color:var(--ink);flex-shrink:0}
-.m-ans{color:var(--ink);letter-spacing:1px}
-.m-ans .wrong,.m-names .wrong{color:var(--red)}
-.m-names{font-size:13.5px;line-height:2.1;color:var(--ink)}
-.m-names span{margin-right:16px}
-.m-names.m-opts span{margin-right:0}
-.m-foot{display:flex;justify-content:flex-end;padding:10px 20px 16px}
-.m-close{padding:5px 22px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;font-size:13px;color:var(--ink2);cursor:pointer}
-.m-close:hover{border-color:var(--blue);color:var(--blue)}
+.qc-foot{border-top:1px dashed #dfe3ea;padding-top:12px;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.btn-line{font-size:12.5px;color:var(--blue);border:1px solid #cfd9ec;border-radius:6px;padding:7px 14px;cursor:pointer;user-select:none;background:#fff}
+.btn-line:hover{background:#f4f8ff}
+.btn-solid{font-size:12.5px;color:#fff;background:var(--blue);border-radius:6px;padding:8px 15px;cursor:pointer;user-select:none}
+.btn-solid:hover{background:#2a6fd0}
 
-.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.78);color:#fff;font-size:12.5px;padding:8px 16px;border-radius:6px;opacity:0;transition:all .25s;pointer-events:none;z-index:200}
+/* 讲解开关 */
+.sw{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.sw-txt{font-size:12px;color:#9aa0a6}
+.sw-txt.on{color:var(--blue)}
+.sw-tg{width:32px;height:18px;border-radius:9px;background:#c7ccd4;position:relative;cursor:pointer;transition:background .15s;flex-shrink:0}
+.sw-tg.on{background:var(--blue)}
+.sw-tg::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw-tg.on::after{left:16px}
+
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(8px);background:rgba(0,0,0,.78);color:#fff;font-size:12.5px;padding:8px 16px;border-radius:6px;opacity:0;transition:all .25s;pointer-events:none;z-index:200}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* proto-host-device */
+html[data-proto-host],html[data-proto-host] body{height:100%;min-height:0}
+html[data-proto-host] body{padding:0;background:#f5f6f8;display:block}
+html[data-proto-host] .pad{width:100%;height:100dvh;max-width:none;border-radius:0;box-shadow:none}
+html[data-proto-host]:not([data-proto-preview="pad"]) .statusbar{display:none}
 </style>
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
@@ -453,353 +403,225 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
 </head>
 <body>
 
-<!-- ═══════ 顶部导航 ═══════ -->
-<nav class="topnav">
-  <div class="tn-logo">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 5l7 7-7 7M13 5l7 7-7 7" stroke="#2f7de1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span class="lg-t">新教育</span>
-  </div>
-  <div class="tn-menu">
-    <div class="tn-item">首页</div>
-    <div class="tn-item">备课授课</div>
-    <div class="tn-item active">作业</div>
-    <div class="tn-item">错题本</div>
-    <div class="tn-item">题库卷库</div>
-    <div class="tn-item">学情分析</div>
-    <div class="tn-item">考试</div>
-    <div class="tn-item">试卷库</div>
-    <div class="tn-item">资源库</div>
-    <div class="tn-item">班级管理</div>
-  </div>
-  <div class="tn-right">
-    <span class="tn-apps" onclick="toast('应用中心')">
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1.5" y="1.5" width="6.5" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="1.5" width="6.5" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.5"/><rect x="1.5" y="10" width="6.5" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="10" width="6.5" height="6.5" rx="1.2" stroke="currentColor" stroke-width="1.5"/></svg>
+<div class="pad">
+  <!-- 状态栏 -->
+  <div class="statusbar">
+    <span>12:00</span>
+    <span class="sb-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11" fill="#262626"><rect x="0" y="7" width="3" height="4" rx="0.6"/><rect x="4.5" y="5" width="3" height="6" rx="0.6"/><rect x="9" y="2.5" width="3" height="8.5" rx="0.6"/><rect x="13.5" y="0" width="3" height="11" rx="0.6"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="#262626"><path d="M7.5 8.6a1.6 1.6 0 100 2.4 1.6 1.6 0 000-2.4zM4.4 6.5l1.3 1.3a2.6 2.6 0 013.6 0l1.3-1.3a4.4 4.4 0 00-6.2 0zM1.4 3.5l1.3 1.3a6.8 6.8 0 019.6 0l1.3-1.3a8.6 8.6 0 00-12.2 0z"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="#262626" opacity=".4"/><rect x="2" y="2" width="18" height="8" rx="1.6" fill="#262626"/><path d="M23 4v4c1-.3 1.6-1 1.6-2S24 4.3 23 4z" fill="#262626" opacity=".4"/></svg>
     </span>
-    <span class="tn-divider"></span>
-    <div class="tn-user">
-      <div class="tn-avatar">
-        <svg width="17" height="17" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="5" r="2.6" fill="#7ea6dd"/><path d="M2.4 13c.6-2.8 2.7-4.2 5.1-4.2s4.5 1.4 5.1 4.2" stroke="#7ea6dd" stroke-width="1.4" stroke-linecap="round"/></svg>
-      </div>
-      徐老师 <span class="car">▾</span>
-    </div>
   </div>
-</nav>
 
-<!-- ═══════ 面包屑 ═══════ -->
-<div class="crumbbar">
-  <span class="cb-back" onclick="toast('返回作业列表')">&lt; 返回</span>
-  <span class="cb-sep">|</span>
-  <span class="cb-node">第五章</span>
-  <span class="cb-node">笔记1</span>
-  <span class="cb-node">第一节</span>
-  <span class="cb-node">课时1</span>
-  <span class="cb-node">硫和二氧化硫</span>
-  <span class="cb-ico" onclick="toast('预览课时')">
-    <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M1.5 7.5s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4z" stroke="currentColor" stroke-width="1.2"/><circle cx="7.5" cy="7.5" r="1.7" stroke="currentColor" stroke-width="1.2"/></svg>
-  </span>
-  <span class="cb-ico" onclick="toast('切换课时')">
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 5h8M8 2.8L10.2 5 8 7.2M12 9H4M6 11.2L3.8 9 6 6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </span>
-  <span class="cb-ebook" onclick="toast('打开电子作业本')">
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 2h5v10h-5a1 1 0 01-1-1V3a1 1 0 011-1zM7.5 2h4a1 1 0 011 1v8a1 1 0 01-1 1h-4V2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-    电子作业本
-  </span>
-</div>
+  <!-- 导航栏 -->
+  <div class="navbar">
+    <span class="nav-back" onclick="toast('返回')">‹</span>
+    <span class="nav-title" data-proto-id="nav-title">第七章&nbsp;&nbsp;作业1&nbsp;&nbsp;邮寄化合物中碳原子的成键特点、烷烃的结构</span>
+    <span style="width:32px;flex-shrink:0"></span>
+  </div>
 
-<!-- ═══════ 统计行 ═══════ -->
-<div class="statsbar" data-proto-id="stats-bar">
-  <div class="cls-select" onclick="toast('切换班级')">6 <span class="car">▾</span></div>
-  <span class="st-item">扫描时间：<b>2026-02-25</b></span>
-  <span class="st-item">学案正确率：<b>84.80 %</b></span>
-  <span class="st-item">已交人数：<b>65</b></span>
-  <span class="st-item">未交人数：<b class="warn">3</b><span class="warn-link" onclick="toast('查看异常学号卡')">（异常学号卡？)</span></span>
-  <span class="st-item">未交名单：<b>游可欣,余浩然,谢俊宇</b></span>
-</div>
+  <div class="screen">
+    <!-- 类型 Tab -->
+    <div class="type-tabs" data-proto-id="type-tabs">
+      <span class="tt on" id="tabXq" onclick="switchTab('xq')">学案</span>
+      <span class="tt" id="tabZy" onclick="switchTab('zy')">作业</span>
+    </div>
 
-<!-- ═══════ Tab 行 ═══════ -->
-<div class="tabbar" data-proto-id="tabbar">
-  <div class="tt-item active">讲评课件</div>
-  <div class="tt-item" onclick="toast('切换到客观题成绩')">客观题成绩</div>
-  <span class="tt-export" onclick="toast('正在导出 pdf 讲评课件')">
-    <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5v7M3.8 6.3l2.7 2.7 2.7-2.7M2 11.5h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    导出pdf讲评课件
-  </span>
-</div>
+    <!-- 正确率卡 -->
+    <div class="rate-card" data-proto-id="rate-card">
+      <span class="rc-my">正确率：<b id="rateMy">86.4%</b></span>
+      <span class="rc-avg">班级平均：<b id="rateAvg">78.5%</b></span>
+    </div>
 
-<!-- ═══════ 内容区 ═══════ -->
-<main class="content">
-
-  <!-- 讲评报表 -->
-  <section class="sec">
-    <div class="sec-head">
-      <span class="sec-tt">讲评报表</span>
-      <span class="sec-tip">小提示：点击题号可以全屏显示该题详情</span>
-      <div class="sec-acts">
-        <span class="add-cls">添加对比班级：</span>
-        <div class="sel" onclick="toast('选择对比班级')">请选择班级 <span class="car">▾</span></div>
-        <button class="btn-blue" onclick="toast('正在导出 Excel')">导出Excel</button>
+    <!-- 图表区 -->
+    <div class="charts">
+      <div class="chart-card">
+        <div class="cc-head" data-proto-id="chart-dist">班级成绩分布<span class="cc-right"><i class="yl"></i>我所在区域</span></div>
+        <svg viewBox="0 0 460 205" width="100%">
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="end">
+            <text x="34" y="174">0</text><text x="34" y="136">35</text><text x="34" y="98">70</text><text x="34" y="60">105</text><text x="34" y="22">140</text>
+          </g>
+          <g stroke="#f0f1f4" stroke-width="1">
+            <line x1="38" y1="170" x2="452" y2="170"/><line x1="38" y1="132" x2="452" y2="132"/><line x1="38" y1="94" x2="452" y2="94"/><line x1="38" y1="56" x2="452" y2="56"/><line x1="38" y1="18" x2="452" y2="18"/>
+          </g>
+          <g id="distBars"></g>
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="middle" id="distLabels"></g>
+        </svg>
+      </div>
+      <div class="chart-card">
+        <div class="cc-head" data-proto-id="chart-diff">题目正确率差对比<span class="qmark">?</span><span class="cc-right"><i class="bl"></i>正确率差</span></div>
+        <svg viewBox="0 0 460 205" width="100%">
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="end">
+            <text x="34" y="24">10</text><text x="34" y="69">5</text><text x="34" y="114">0</text><text x="34" y="159">-5</text><text x="34" y="200">-10</text>
+          </g>
+          <g stroke="#f0f1f4" stroke-width="1">
+            <line x1="38" y1="20" x2="452" y2="20"/><line x1="38" y1="65" x2="452" y2="65"/><line x1="38" y1="155" x2="452" y2="155"/><line x1="38" y1="196" x2="452" y2="196"/>
+          </g>
+          <line x1="38" y1="110" x2="452" y2="110" stroke="#d5d9e0" stroke-width="1"/>
+          <g id="diffBars"></g>
+          <g font-size="9.5" fill="#9aa0a6" text-anchor="middle" id="diffLabels"></g>
+        </svg>
       </div>
     </div>
-    <table class="rep-tb" id="objTable" data-proto-id="obj-need-table"><thead><tr><th class="rh">客观题题号</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标一应用体验<br>1(1)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标一应用体验<br>1(2)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标一应用体验<br>1(3)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标一应用体验<br>1(4)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标一应用体验<br>1(5)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标一应用体验<br>1(6)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标二应用体验<br>1(1)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标二应用体验<br>1(2)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标二应用体验<br>1(3)</th><th onclick="toast('全屏显示该题详情')"><i class="flag"></i>目标二应用体验<br>1(4)</th></tr></thead><tbody><tr><td class="rh">年级正确率</td><td>72.3%</td><td>60%</td><td>92.3%</td><td>100%</td><td>84.6%</td><td>96.9%</td><td>98.4%</td><td>85.9%</td><td>98.4%</td><td>64.1%</td></tr><tr><td class="rh">6正确率</td><td>72.3%</td><td>60%</td><td>92.3%</td><td>100%</td><td>84.6%</td><td>96.9%</td><td>98.4%</td><td>85.9%</td><td>98.4%</td><td>64.1%</td></tr><tr><td class="rh">6需讲解人数</td><td><span class="need-link" data-proto-id="need-link-obj" onclick="openNeedModal(0)">4</span></td><td><span class="need-link" onclick="openNeedModal(1)">8</span></td><td><span class="need-link" onclick="openNeedModal(2)">2</span></td><td><span class="need-zero">-</span></td><td><span class="need-link" onclick="openNeedModal(4)">4</span></td><td><span class="need-link" onclick="openNeedModal(5)">1</span></td><td><span class="need-link" onclick="openNeedModal(6)">3</span></td><td><span class="need-link" onclick="openNeedModal(7)">2</span></td><td><span class="need-zero">-</span></td><td><span class="need-link" onclick="openNeedModal(9)">8</span></td></tr></tbody></table>
-    <div class="rep-gap"></div>
-    <table class="rep-tb" id="subTable" data-proto-id="sub-need-table"></table>
-  </section>
 
-  <!-- 讲评课件 -->
-  <section class="sec" style="padding-bottom:8px">
-    <div class="sec-head">
-      <span class="sec-tt">讲评课件</span>
-      <span class="sec-tip">小提示：点击题目区域可以查看答案和解析</span>
-      <div class="sec-acts">
-        <span class="add-cls">排序筛选：</span>
-        <div class="sel" onclick="toast('切换排序方式')">按栏目顺序 <span class="car">▾</span></div>
-        <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink2);cursor:pointer;user-select:none"><input type="checkbox" style="accent-color:var(--blue)"> 显示栏目</label>
-        <button class="btn-blue" onclick="toast('正在导出 Word')">导出Word</button>
-      </div>
+    <!-- 答题情况 -->
+    <div class="aq-head" data-proto-id="aq-head">答题情况
+      <span class="aq-sort" id="sortBtn" onclick="toggleSort()">按题号正序 ⇅</span>
     </div>
-    <div id="cardList" data-proto-id="card-list">
-        <div class="q-card">
-          <div class="q-tagrow">
-            <span class="q-tag" onclick="toast('查看答案和解析')">目标一应用体验1(1)</span>
-            <span class="q-flag"></span>
-          </div>
-          <div class="q-body" onclick="toast('查看答案和解析')" style="cursor:pointer">
-            <div class="q-type">判断正误</div>
-            <div class="q-stem">要洗涤试管壁上附着的硫单质，不能用水洗，可以用酒精洗涤</div>
-            <div class="q-opts"><div class="opt-row"><span>T. 正确</span><span>F. 错误</span></div></div>
-          </div>
-          <div class="q-foot">
-            <span>班级正确率：<span class="fv">72.3%</span></span>
-            <span>年级正确率：<span class="fv">72.3%</span></span>
-            <span class="q-need" data-proto-id="need-link-card" onclick="openNeedModalByCard(0)">需讲解：4人</span>
-            <div class="q-foot-acts">
-              <span class="q-fa" onclick="toast('打开数据分析')">
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 11V6.5M6.5 11V2M11 11V8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                数据分析</span>
-              <span class="q-fa" onclick="toast('全屏显示')">
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 4.5v-3h3M8.5 1.5h3v3M11.5 8.5v3h-3M4.5 11.5h-3v-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                全屏显示</span>
-            </div>
-          </div>
-        </div>
-      </div>
-  </section>
-
-</main>
-
-<!-- 右侧悬浮工具 -->
-<div class="float-tools">
-  <div class="ft-item" onclick="toast('批改核对')">✓</div>
-  <div class="ft-item" onclick="toast('帮助')">?</div>
-  <div class="ft-item" onclick="toast('刷新数据')">↻</div>
-  <div class="ft-item" onclick="toast('客服支持')">☏</div>
-  <div class="ft-item" onclick="toast('电话联系')">✆</div>
-  <div class="ft-item" onclick="toast('功能清单')">≡</div>
-  <div class="ft-item" onclick="toast('操作视频')">▶</div>
-</div>
-
-<!-- 需讲解人数弹窗 -->
-<div class="mask" id="mask" data-proto-id="need-modal">
-  <div class="modal">
-    <div class="m-head">
-      <span class="m-title" id="mTitle">需讲解人数0人</span>
-      <span class="m-x" onclick="closeModal()">×</span>
-    </div>
-    <div class="m-body" id="mBody"></div>
-    <div class="m-foot">
-      <button class="m-close" onclick="closeModal()">关 闭</button>
-    </div>
+    <div class="card-grid" id="cardGrid" data-proto-id="card-grid"><div class="q-card" id="anchorCardXq1"><div class="qc-top">第1题<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#52c41a"/><path d="M6.5 11.5l3 3 6-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="qc-mid"><span class="ans">正确答案：A</span><span class="mine">我的答案：<b>A</b></span></div><div class="qc-foot"><span class="sw"><span class="sw-txt" id="swt-xq-q1">不需讲解</span><span class="sw-tg" id="swg-xq-q1" data-proto-id="need-toggle" onclick="toggleNeed('xq-q1')"></span></span><span class="btn-line" onclick="toast('学霸答卷（本期未实现）')">学霸答卷</span><span class="btn-line" onclick="toast('类题加练（本期未实现）')">类题加练</span></div></div></div>
   </div>
 </div>
 
-<div class="toast" id="toastEl"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-/* ═══════ 数据：题型模板（正确答案 + 需讲解学生名单及作答） ═══════ */
-const TPLS = {
-  judge: {
-    answer: 'T',
-    students: [
-      { name: '彭天奇', ans: 'F' }, { name: '裴诗语', ans: 'F' },
-      { name: '邓诗诗', ans: 'T' }, { name: '徐子谦', ans: 'F' }
-    ]
-  },
-  single: {
-    answer: 'B',
-    students: [
-      { name: '彭天奇', ans: 'A' }, { name: '裴诗语', ans: 'C' },
-      { name: '邓诗诗', ans: 'B' }, { name: '徐子谦', ans: 'D' },
-      { name: '游可欣', ans: 'A' }, { name: '余浩然', ans: 'C' },
-      { name: '谢俊宇', ans: 'B' }, { name: '李子墨', ans: 'D' }
-    ]
-  },
-  multi: {
-    answer: 'ABC',
-    students: [
-      { name: '彭天奇', ans: 'ABD' }, { name: '裴诗语', ans: 'AB' },
-      { name: '邓诗诗', ans: 'BCD' }, { name: '徐子谦', ans: 'AC' },
-      { name: '谢俊宇', ans: 'ABCD' }
-    ]
-  },
-  single2: {
-    answer: 'C',
-    students: [
-      { name: '彭天奇', ans: 'A' }, { name: '裴诗语', ans: 'C' },
-      { name: '邓诗诗', ans: 'B' }, { name: '徐子谦', ans: 'C' },
-      { name: '游可欣', ans: 'D' }, { name: '余浩然', ans: 'A' }
-    ]
-  }
+// ---------- 数据（拟真示例） ----------
+// 学案 Tab 题卡
+const XQ_CARDS = [
+  { no:1, type:'obj', result:'right', ans:'A',  my:'A', need:false, actions:['学霸答卷','类题加练'] },
+  { no:2, type:'obj', result:'half',  ans:'AC', my:'A', need:true,  actions:['类题强化练','查看微课','查看原卷'], solid:true },
+  { no:3, type:'subj', hand:'worthwhile', need:false, actions:['学霸答卷','类题加练'] },
+  { no:4, type:'subj', hand:'worthwhile', need:false, actions:['学霸答卷','类题加练'] }
+];
+// 作业 Tab 题卡
+const ZY_CARDS = [
+  { no:1, type:'obj', result:'wrong', ans:'A',  my:'B', need:true,  expandable:true,  actions:['学霸答卷','类题加练'] },
+  { no:2, type:'obj', result:'right', ans:'AC', my:'AC', need:false, actions:['学霸答卷','类题加练'] }
+];
+const TAB_DATA = {
+  xq: { rate:['86.4%','78.5%'], cards:XQ_CARDS },
+  zy: { rate:['82.1%','76.9%'], cards:ZY_CARDS }
+};
+// 成绩分布：人数（本人 86.4% 落在 [80-90) 段 → 黄柱）
+const DIST = [ {seg:'[0-60)',n:18}, {seg:'[60-70)',n:42}, {seg:'[70-80)',n:96}, {seg:'[80-90)',n:140,me:true}, {seg:'[90-100)',n:88}, {seg:'[100]',n:64} ];
+// 正确率差 = 本人正确率 - 班级正确率
+const DIFF = [1, -3, 10, 5, -9, 10, 8.5, 7.5];
+
+const STEM = {
+  title:'下列关于烷烃分子中碳原子成键特点的叙述，错误的是（　　）',
+  opts:['A. 烷烃分子中每个碳原子都形成 4 个共价键','B. 烷烃分子中碳原子之间全部以单键相连','C. 烷烃分子的碳链呈直线形排列','D. 每个碳原子与其相连的 4 个原子构成四面体结构']
 };
 
-/* 客观题表格列（10 列） */
-const OBJ_COLS = [
-  { big: '目标一应用体验', sub: '1(1)', rate: '72.3%', tpl: 'judge',   n: 4 },
-  { big: '目标一应用体验', sub: '1(2)', rate: '60%',   tpl: 'single',  n: 8 },
-  { big: '目标一应用体验', sub: '1(3)', rate: '92.3%', tpl: 'multi',   n: 2 },
-  { big: '目标一应用体验', sub: '1(4)', rate: '100%',  tpl: 'judge',   n: 0 },
-  { big: '目标一应用体验', sub: '1(5)', rate: '84.6%', tpl: 'single',  n: 4 },
-  { big: '目标一应用体验', sub: '1(6)', rate: '96.9%', tpl: 'multi',   n: 1 },
-  { big: '目标二应用体验', sub: '1(1)', rate: '98.4%', tpl: 'single2', n: 3 },
-  { big: '目标二应用体验', sub: '1(2)', rate: '85.9%', tpl: 'judge',   n: 2 },
-  { big: '目标二应用体验', sub: '1(3)', rate: '98.4%', tpl: 'multi',   n: 0 },
-  { big: '目标二应用体验', sub: '1(4)', rate: '64.1%', tpl: 'single',  n: 8 }
-];
+let curTab = 'xq';
+let asc = true;
+const NEED = {};
 
-/* 主观题（无选项答案，弹窗只列人名） */
-const SUB_COLS = [
-  { label: '目标一应用体验2', n: 1, students: ['彭天奇'] },
-  { label: '目标二应用体验2', n: 4, students: ['彭天奇', '裴诗语', '邓诗诗', '徐子谦'] }
-];
-
-/* 讲评课件卡片 */
-const CARDS = [
-  {
-    tag: '目标一应用体验1(1)', tpl: 'judge', n: 4, rate: '72.3%',
-    type: '判断正误',
-    stem: '要洗涤试管壁上附着的硫单质，不能用水洗，可以用酒精洗涤',
-    optsHtml: '<div class="opt-row"><span>T. 正确</span><span>F. 错误</span></div>'
-  },
-  {
-    tag: '目标一应用体验1(2)', tpl: 'single', n: 8, rate: '60%',
-    type: '单选题',
-    stem: '下列关于二氧化硫性质的说法正确的是（　　）',
-    optsHtml: '<span class="opt">A. 无色无味气体，不易溶于水</span><span class="opt">B. 具有漂白性，能使品红溶液褪色</span><span class="opt">C. 密度比空气小</span><span class="opt">D. 不能与碱溶液反应</span>'
-  },
-  {
-    tag: '目标一应用体验1(3)', tpl: 'multi', n: 2, rate: '92.3%',
-    type: '多选题',
-    stem: '下列关于硫和二氧化硫的说法正确的是（　　）',
-    optsHtml: '<span class="opt">A. 硫在自然界中既有游离态又有化合态</span><span class="opt">B. 二氧化硫是一种大气污染物</span><span class="opt">C. 二氧化硫的水溶液呈酸性</span><span class="opt">D. 二氧化硫只具有强氧化性，不能表现还原性</span>'
-  },
-  {
-    tag: '目标二应用体验1(1)', tpl: 'single2', n: 3, rate: '98.4%',
-    type: '单选题',
-    stem: '下列气体中，能使酸性高锰酸钾溶液褪色的是（　　）',
-    optsHtml: '<div class="opt-row"><span>A. CO₂</span><span>B. N₂</span></div><div class="opt-row"><span>C. SO₂</span><span>D. O₂</span></div>'
-  }
-];
-
-/* ═══════ 主观题表格渲染 ═══════ */
-function renderSubTable() {
-  const head = '<thead><tr><th class="rh">主观题题号</th>'
-    + SUB_COLS.map(s => '<th onclick="toast(\'全屏显示该题详情\')"><i class="flag"></i>' + s.label + '</th>').join('')
-    + '</tr></thead>';
-  const needRow = '<tr><td class="rh">6需讲解人数</td>'
-    + SUB_COLS.map((s, i) => '<td><span class="need-link" onclick="openSubModal(' + i + ')">' + s.n + '</span></td>').join('')
-    + '</tr>';
-  document.getElementById('subTable').innerHTML = head + '<tbody>' + needRow + '</tbody>';
+// ---------- 图表 ----------
+function drawDist() {
+  const bars = DIST.map((d, i) => {
+    const x = 48 + i * 68, h = d.n * (150 / 140), y = 170 - h;
+    return '<rect x="' + x + '" y="' + y + '" width="36" height="' + h + '" rx="1.5" fill="' + (d.me ? '#f5a623' : '#2f7de1') + '"/>';
+  }).join('');
+  const labels = DIST.map((d, i) => '<text x="' + (48 + i * 68 + 18) + '" y="186">' + d.seg + '</text>').join('');
+  document.getElementById('distBars').innerHTML = bars;
+  document.getElementById('distLabels').innerHTML = labels;
+}
+function drawDiff() {
+  const y0 = 110, k = 9;
+  const bars = DIFF.map((v, i) => {
+    const x = 44 + i * 51, h = Math.abs(v) * k, y = v >= 0 ? y0 - h : y0;
+    return '<rect x="' + x + '" y="' + y + '" width="26" height="' + Math.max(h, 1) + '" rx="1.5" fill="' + (v >= 0 ? '#2f7de1' : '#ff4d4f') + '"/>';
+  }).join('');
+  const labels = DIFF.map((v, i) => '<text x="' + (44 + i * 51 + 13) + '" y="126">' + (i + 1) + '</text>').join('');
+  document.getElementById('diffBars').innerHTML = bars;
+  document.getElementById('diffLabels').innerHTML = labels;
 }
 
-/* ═══════ 卡片渲染 ═══════ */
+// ---------- 结果图标 ----------
+function resultIc(r) {
+  if (r === 'right') return '<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#52c41a"/><path d="M6.5 11.5l3 3 6-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (r === 'half')  return '<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#fa8c16"/><path d="M6.5 10.5l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15.2" cy="14.6" r="1.3" fill="#fff"/></svg>';
+  return '<svg class="result-ic" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#ff4d4f"/><path d="M7.5 7.5l7 7M14.5 7.5l-7 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+}
+
+// ---------- 开关 ----------
+function swHtml(id, on) {
+  return '<span class="sw"><span class="sw-txt' + (on ? ' on' : '') + '" id="swt-' + id + '">' + (on ? '需要讲解' : '不需讲解') + '</span>'
+       + '<span class="sw-tg' + (on ? ' on' : '') + '" id="swg-' + id + '" onclick="toggleNeed(\'' + id + '\')"></span></span>';
+}
+function toggleNeed(id) {
+  NEED[id] = !NEED[id];
+  const on = NEED[id];
+  document.getElementById('swt-' + id).textContent = on ? '需要讲解' : '不需讲解';
+  document.getElementById('swt-' + id).classList.toggle('on', on);
+  document.getElementById('swg-' + id).classList.toggle('on', on);
+  toast(on ? '已标记为需要讲解，老师将重点讲解本题' : '已取消讲解标记');
+}
+
+// ---------- 题卡渲染 ----------
+function cardHtml(q) {
+  const id = curTab + '-q' + q.no;
+  NEED[id] = q.need;
+  let mid = '';
+  if (q.type === 'obj') {
+    const mineCls = q.result === 'wrong' ? ' wrong' : (q.result === 'half' ? ' half' : '');
+    mid = '<div class="qc-mid"><span class="ans">正确答案：' + q.ans + '</span><span class="mine' + mineCls + '">我的答案：<b>' + q.my + '</b></span></div>';
+  } else {
+    mid = '<div class="qc-mid"><div class="hand-photo"><span class="hw">' + q.hand + '</span></div></div>';
+  }
+  const stem = q.expandable
+    ? '<div class="qc-stem" id="stem-' + id + '">' + STEM.title + '<span class="opt">' + STEM.opts.join('</span><span class="opt">') + '</span></div>'
+    : '';
+  const expand = q.expandable
+    ? '<span class="expand-link" id="exp-' + id + '" onclick="toggleStem(\'' + id + '\')">展开题目 ∨</span>'
+    : '';
+  const btnCls = q.solid ? 'btn-solid' : 'btn-line';
+  const actions = q.actions.map(a => '<span class="' + btnCls + '" onclick="toast(\'' + a + '（本期未实现）\')">' + a + '</span>').join('');
+  return '<div class="q-card">'
+       + '<div class="qc-top">第' + q.no + '题' + expand + resultIc(q.result || 'right') + '</div>'
+       + stem + mid
+       + '<div class="qc-foot">' + swHtml(id, q.need) + actions + '</div>'
+       + '</div>';
+}
+let anchorCardXq1 = null; // 静态首卡（xq-q1，开关带 need-toggle）节点缓存，切 Tab / 排序重渲后在学案正序下恢复
 function renderCards() {
-  /* 首张卡为静态锚（需讲解入口带 need-link-card），其余动态追加，弹窗索引 +1 */
-  document.getElementById('cardList').insertAdjacentHTML('beforeend', CARDS.slice(1).map((c, i) => `
-    <div class="q-card">
-      <div class="q-tagrow">
-        <span class="q-tag" onclick="toast('查看答案和解析')">${c.tag}</span>
-        <span class="q-flag"></span>
-      </div>
-      <div class="q-body" onclick="toast('查看答案和解析')" style="cursor:pointer">
-        <div class="q-type">${c.type}</div>
-        <div class="q-stem">${c.stem}</div>
-        <div class="q-opts">${c.optsHtml}</div>
-      </div>
-      <div class="q-foot">
-        <span>班级正确率：<span class="fv">${c.rate}</span></span>
-        <span>年级正确率：<span class="fv">${c.rate}</span></span>
-        <span class="q-need" onclick="openNeedModalByCard(${i + 1})">需讲解：${c.n}人</span>
-        <div class="q-foot-acts">
-          <span class="q-fa" onclick="toast('打开数据分析')">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 11V6.5M6.5 11V2M11 11V8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-            数据分析</span>
-          <span class="q-fa" onclick="toast('全屏显示')">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 4.5v-3h3M8.5 1.5h3v3M11.5 8.5v3h-3M4.5 11.5h-3v-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            全屏显示</span>
-        </div>
-      </div>
-    </div>`).join(''));
+  const grid = document.getElementById('cardGrid');
+  if (!anchorCardXq1) anchorCardXq1 = document.getElementById('anchorCardXq1');
+  const cards = TAB_DATA[curTab].cards;
+  let list = asc ? cards : [...cards].reverse();
+  const keep = !!anchorCardXq1 && curTab === 'xq' && asc;
+  if (keep) list = list.filter(q => q.no !== 1);
+  grid.innerHTML = list.map(cardHtml).join('');
+  if (keep) grid.prepend(anchorCardXq1);
 }
 
-/* ═══════ 弹窗 ═══════ */
-const mask = document.getElementById('mask');
-function ansHtml(tplKey, ans) {
-  const t = TPLS[tplKey];
-  if (tplKey === 'judge') {
-    const txt = ans === 'T' ? 'T. 正确' : 'F. 错误';
-    return '<span class="' + (ans === t.answer ? '' : 'wrong') + '">' + txt + '</span>';
-  }
-  if (tplKey === 'single' || tplKey === 'single2') {
-    return '<span class="' + (ans === t.answer ? '' : 'wrong') + '">' + ans + '</span>';
-  }
-  /* 多选：逐字母比对，错选标红 */
-  return ans.split('').map(l =>
-    '<span class="' + (t.answer.includes(l) ? '' : 'wrong') + '">' + l + '</span>'
-  ).join('');
+// ---------- 交互 ----------
+function switchTab(t) {
+  if (t === curTab) return;
+  curTab = t;
+  document.getElementById('tabXq').classList.toggle('on', t === 'xq');
+  document.getElementById('tabZy').classList.toggle('on', t === 'zy');
+  const r = TAB_DATA[t].rate;
+  document.getElementById('rateMy').textContent = r[0];
+  document.getElementById('rateAvg').textContent = r[1];
+  renderCards();
 }
-function openNeedModal(colIdx) {
-  const c = OBJ_COLS[colIdx];
-  const list = TPLS[c.tpl].students.slice(0, c.n);
-  document.getElementById('mTitle').textContent = '需讲解人数' + list.length + '人';
-  document.getElementById('mBody').innerHTML = '<div class="m-names m-opts">' + list.map(s =>
-    '<span>' + s.name + '（' + ansHtml(c.tpl, s.ans) + '）</span>'
-  ).join('、') + '</div>';
-  mask.classList.add('show');
+function toggleSort() {
+  asc = !asc;
+  document.getElementById('sortBtn').textContent = asc ? '按题号正序 ⇅' : '按题号倒序 ⇅';
+  renderCards();
 }
-function openNeedModalByCard(cardIdx) {
-  const c = CARDS[cardIdx];
-  const list = TPLS[c.tpl].students.slice(0, c.n);
-  document.getElementById('mTitle').textContent = '需讲解人数' + list.length + '人';
-  document.getElementById('mBody').innerHTML = '<div class="m-names m-opts">' + list.map(s =>
-    '<span>' + s.name + '（' + ansHtml(c.tpl, s.ans) + '）</span>'
-  ).join('、') + '</div>';
-  mask.classList.add('show');
+function toggleStem(id) {
+  const el = document.getElementById('stem-' + id);
+  const open = el.classList.toggle('open');
+  document.getElementById('exp-' + id).textContent = open ? '收起题目 ∧' : '展开题目 ∨';
 }
-function openSubModal(idx) {
-  const s = SUB_COLS[idx];
-  document.getElementById('mTitle').textContent = '需讲解人数' + s.students.length + '人';
-  document.getElementById('mBody').innerHTML =
-    '<div class="m-names">' + s.students.map(n => '<span>' + n + '</span>').join('') + '</div>';
-  mask.classList.add('show');
-}
-function closeModal() { mask.classList.remove('show'); }
-mask.addEventListener('click', e => { if (e.target === mask) closeModal(); });
-window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-/* ═══════ Toast ═══════ */
 let toastTimer = null;
 function toast(msg) {
-  const el = document.getElementById('toastEl');
-  el.textContent = msg;
-  el.classList.add('show');
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
 }
 
-/* ═══════ 启动 ═══════ */
-renderSubTable();
+drawDist();
+drawDiff();
+NEED['xq-q1'] = false;
 renderCards();
 </script>
-
 <script data-proto-page-helper data-prototype-owned src="assets/prototype-navigation/project-page.js"></script>
 <!-- proto-review-bundle -->
 <script data-proto-review="appearance">
@@ -851,7 +673,7 @@ renderCards();
 <script data-proto-review="anchors">
 /* 稳定锚点与可见元素选择；不向业务 DOM 注入高亮 class。
    基线复用自「原型生成全流程」extension/content/anchors.js；标注工作台增补折叠引导、条件显现路径与响应式落点。
-   全流程已于 2026-09-26 归档至 独立项目\_归档\原型生成全流程\。 */
+   全流程已于 2026-09-26 归档至 Projects/Work/Prototypes/_归档/原型生成全流程/。 */
 (() => {
     'use strict';
     if (globalThis.ProtoAnchors) return;
@@ -1243,12 +1065,14 @@ renderCards();
         }
         return fallback;
     }
-    function manualCondition(anchor, attempted = new Set()) {
+    function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
+        const target = allowConcealed ? resolveHidden(anchor) : null;
+        const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
             let matches = [];
             try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
@@ -1262,7 +1086,7 @@ renderCards();
                 return false;
             })) continue;
             if (condition.kind !== 'click' && conditionValue(element, condition) === condition.value) continue;
-            return { element, condition, label: condition.label || conditionGuideLabel(condition) };
+            return { element, condition, label: condition.label || conditionGuideLabel(condition), indirect: i < steps.length - 1 };
         }
         return null;
     }
@@ -1325,25 +1149,45 @@ renderCards();
         }
         return null;
     }
-    function declaredCondition(el) {
-        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+    function ancestors(el) {
         const chain = [];
         for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
-        for (const node of chain) {
+        return chain;
+    }
+    function declaredCondition(el, allowConcealed = false, visited = new Set()) {
+        // 从外向内找当前可用的入口；导入标注没有 conditions 时也读取页面上的显现声明。
+        if (visited.has(el)) return null;
+        visited.add(el);
+        for (const node of ancestors(el)) {
             const by = node.getAttribute?.('data-proto-reveal-by');
             if (!by || !hidden(node)) continue;
             let controls = [];
             try { controls = [...document.querySelectorAll(by)]; } catch (_) { continue; }
             if (controls.length !== 1) continue;
             const control = controls[0];
-            if (owned(control) || !visible(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
+            if (owned(control) || control.disabled || control.getAttribute('aria-disabled') === 'true' || revealFailed(el, control)) continue;
             const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
             const kind = control.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control.type) ? control.type : 'click';
-            const condition = { selector: by, kind, value: kind === 'select' ? raw : kind === 'click' ? raw : raw === 'true', explicit: true,
-                label: node.getAttribute('data-proto-reveal-label') || controlLabel(control), option: raw };
-            return { element: control, condition, label: node.getAttribute('data-proto-reveal-label') || conditionGuideLabel(condition) };
+            if (!visible(control)) {
+                if (!(allowConcealed && kind === 'click' && isTransparentControl(control))) {
+                    // 浮层可能挂在 body 下。沿隐藏入口自身的声明查找外层路径，与浮层原来的 DOM 位置无关。
+                    const upstream = declaredCondition(control, allowConcealed, visited);
+                    if (upstream && !revealFailed(el, upstream.element)) return { ...upstream, indirect: true };
+                    continue;
+                }
+            }
+            const label = node.getAttribute('data-proto-reveal-label');
+            const condition = { selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true', explicit: true,
+                label: label || controlLabel(control), option: raw };
+            const clickLabel = control.getAttribute('aria-label') || text(control) || condition.label || '展开';
+            return { element: control, condition, label: label || (kind === 'click' ? clickLabel : conditionGuideLabel(condition)) };
         }
         return null;
+    }
+    function isTransparentControl(control) {
+        if (control.hidden || control.inert || control.getAttribute('aria-hidden')?.toLowerCase() === 'true' || !control.getClientRects().length) return false;
+        const style = getComputedStyle(control);
+        return style.opacity === '0' && style.visibility === 'visible' && style.contentVisibility !== 'hidden' && !hiddenRoot(control.parentElement);
     }
     let revealNotes = [];
     function setRevealNotes(notes) { revealNotes = Array.isArray(notes) ? notes : []; }
@@ -1391,29 +1235,34 @@ renderCards();
             return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
-        const chain = [];
-        for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) chain.unshift(n);
+        const chain = ancestors(el), visited = new Set();
         const steps = [], seen = new Set(); let problem = '';
         const add = step => { const key = JSON.stringify([step.selector, step.kind, step.value]); if (!seen.has(key)) { seen.add(key); steps.push(inspectStep(step)); } };
         const ariaControls = [...document.querySelectorAll('[aria-controls]')].filter(c => !owned(c));
-        for (const node of chain) {
-            const by = node.getAttribute('data-proto-reveal-by');
-            if (by) {
-                const matches = find(by), control = matches.length === 1 ? matches[0] : null;
-                const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
-                const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
-                add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
-                    label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
-            } else if (node.tagName === 'DETAILS') {
-                const summary = node.querySelector('summary');
-                if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
-                else problem = '折叠区缺少展开入口，请手动补充';
-            } else if (node.id) {
-                const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
-                if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
-                else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+        function collect(nodes) {
+            for (const node of nodes) {
+                if (visited.has(node)) continue;
+                visited.add(node);
+                const by = node.getAttribute('data-proto-reveal-by');
+                if (by) {
+                    const matches = find(by), control = matches.length === 1 ? matches[0] : null;
+                    if (control) collect(ancestors(control));
+                    const raw = node.getAttribute('data-proto-reveal-value') ?? 'true';
+                    const kind = control?.tagName === 'SELECT' ? 'select' : /^(checkbox|radio)$/.test(control?.type) ? control.type : 'click';
+                    add({ selector: by, kind, value: kind === 'select' || kind === 'click' ? raw : raw === 'true',
+                        label: node.getAttribute('data-proto-reveal-label') || text(control) || controlLabel(control) || '展开' });
+                } else if (node.tagName === 'DETAILS') {
+                    const summary = node.querySelector('summary');
+                    if (summary) add({ selector: selector(summary), kind: 'click', value: 'true', label: text(summary) || '展开折叠区' });
+                    else problem = '折叠区缺少展开入口，请手动补充';
+                } else if (node.id) {
+                    const controls = ariaControls.filter(c => (c.getAttribute('aria-controls') || '').split(/\s+/).includes(node.id));
+                    if (controls.length === 1) add({ selector: selector(controls[0]), kind: 'click', value: 'true', label: text(controls[0]) || controlLabel(controls[0]) || '展开' });
+                    else if (controls.length > 1) problem = '发现多个不同入口，请选择实际使用的展开路径';
+                }
             }
         }
+        collect(chain);
         const report = (rows, reason, extra = {}) => {
             const broken = rows.find(s => ['missing', 'duplicate', 'disabled'].includes(s.status));
             const message = broken ? `入口“${broken.label}”${{ missing: '未找到', duplicate: '定位不唯一', disabled: '当前禁用' }[broken.status]}，请检查或手动调整` : problem || (!shown && rows.every(s => s.status === 'hidden') ? '所有入口当前均隐藏，请先展开其所在区域或补充上层入口' : '');
@@ -1449,34 +1298,32 @@ renderCards();
         }
         return shown && !semantic ? result('visible', '目标当前直接可见，无需添加展开入口') : result('needed', shown ? '目标位于可收起区域，尚未识别打开入口' : '目标已隐藏，尚未识别展开入口');
     }
-    function revealHint(anchor, el = resolveHidden(anchor)) {
+    function revealHint(anchor, el = resolveHidden(anchor), allowConcealed = false) {
         if (el && !hidden(el)) return null; // 目标已显现；若落点异常应走失锚/响应式回退，不能继续显示条件引导
-        if (anchor?.revealSteps?.length) {
-            const manual = manualCondition(anchor);
-            return manual ? { trigger: manual.element, target: anchor, label: manual.label, kind: 'condition' } : null;
-        }
-        const declared = el ? declaredCondition(el) : null;
-        if (declared) return { trigger: declared.element, target: anchor || el, label: declared.label, kind: 'condition' };
+        const conditionHint = (hit, target) => hit && { trigger: hit.element, target, label: hit.label, kind: 'condition', action: hit.condition.kind, indirect: hit.indirect };
+        if (anchor?.revealSteps?.length) return conditionHint(manualCondition(anchor, new Set(), allowConcealed), anchor);
+        const declared = el ? declaredCondition(el, allowConcealed) : null;
+        if (declared) return conditionHint(declared, anchor || el);
         // 优先语义明确的 details / aria-controls；其次用创建标注时记录的、当前值确实不同的状态条件；
         // 再用邻近按钮弱推断；条件值已满足却仍隐藏的同值重放排最后（否则弹层折叠时会误显「选择 智能体」）。
         const direct = el ? revealTrigger(el, true) : null;
         if (direct) return { trigger: direct, target: el, label: '展开', kind: 'disclosure' };
         const condition = conditionTrigger(anchor);
-        const conditionHint = condition ? { trigger: condition.element, target: anchor, label: condition.label, kind: 'condition' } : null;
-        if (conditionHint && !condition.satisfied) return conditionHint;
+        const recorded = conditionHint(condition, anchor);
+        if (recorded && !condition.satisfied) return recorded;
         const fallback = el ? revealTrigger(el) : null;
         if (fallback) return { trigger: fallback, target: el, label: '展开', kind: 'disclosure' };
-        if (conditionHint) return conditionHint;
+        if (recorded) return recorded;
         const shared = sharedReveal(anchor, el), manual = shared && manualCondition({ revealSteps: shared.steps });
-        return manual ? { trigger: manual.element, target: { ...anchor, revealSteps: shared.steps }, label: manual.label, kind: 'condition', sourceNoteIds: shared.sourceNoteIds } : null;
+        return manual ? { ...conditionHint(manual, { ...anchor, revealSteps: shared.steps }), sourceNoteIds: shared.sourceNoteIds } : null;
     }
     function reveal(target, attempted = new Set(), notify = true) {
         const anchor = target && target.nodeType === 1 ? null : target;
         let el = target && target.nodeType === 1 ? target : resolveHidden(target);
+        if (el && !hidden(el)) return el;
         if (anchor?.revealSteps?.length) {
-            if (el && !hidden(el)) return el;
             for (let i = 0; i < anchor.revealSteps.length; i++) {
-                const hit = manualCondition(anchor, attempted);
+                const hit = manualCondition(anchor, attempted, true);
                 if (!hit) break;
                 attempted.add(hit.element);
                 applyCondition(hit);
@@ -1488,7 +1335,7 @@ renderCards();
         const shared = anchor && sharedReveal(anchor, el);
         if (shared && !revealTrigger(el)) return reveal({ ...anchor, revealSteps: shared.steps }, attempted, notify);
         // 条件控件先恢复到创建标注时的值；change/click 处理器可同步显现，也可由 MutationObserver 在异步渲染后接力。
-        const condition = (el ? declaredCondition(el) : null) || (anchor ? conditionTrigger(anchor) : null);
+        const condition = (el ? declaredCondition(el, true) : null) || (anchor ? conditionTrigger(anchor) : null);
         if (condition && !condition.satisfied && !attempted.has(condition.element)) {
             attempted.add(condition.element);
             if (applyCondition(condition)) el = resolveHidden(anchor) || el;
@@ -1498,7 +1345,7 @@ renderCards();
         const clicked = attempted;
         let lastAttempt = null;
         for (let g = 0; el && g < 10 && hidden(el); g++) {
-            const declared = declaredCondition(el);
+            const declared = declaredCondition(el, true);
             const trig = declared?.element || revealTrigger(el);
             if (!trig || clicked.has(trig)) break;
             clicked.add(trig);
@@ -1596,7 +1443,7 @@ renderCards();
 /* 展示编号投影：不改元数据 number，所有定位与编辑始终使用稳定 id。
    排序键是页面逻辑坐标（视口坐标加回各级滚动偏移），从上到下、从左到右。
    目标当前不可见、但能在主页面流里靠「展开 / 选中 / 点击」显现的标注（折叠区、条件行、页签），
-   用它的显现触发器位置代位参与主序，编号在展开前后保持一致，而不是被甩到末尾；
+   用直接显现入口的位置参与排序。跨视图路径的前置入口只用于定位，不作为目标的坐标；
    落在弹窗 / 抽屉 / 提示等分支容器里的目标整体排在主页序号之后再自然排序；彻底失锚的排最后。 */
 (() => {
     'use strict';
@@ -1635,11 +1482,10 @@ renderCards();
         if (el && el.getClientRects().length) return logicalPoint({ element: el, point: el.getBoundingClientRect(), legacy: true }, win);
         let hint = null;
         try {
-            hint = PA.revealHint?.(note.anchor, el) ||
-                (el && PA.revealTrigger?.(el) ? { trigger: PA.revealTrigger(el) } : null);
+            hint = PA.revealHint?.(note.anchor, el, true);
         } catch (_) { /* 条件选择器失效等同无触发器 */ }
         const trigger = hint?.trigger;
-        if (!trigger || !trigger.getClientRects?.().length) return null;
+        if (hint?.indirect || !trigger || !trigger.getClientRects?.().length) return null;
         const p = logicalPoint({ element: trigger, point: {}, legacy: true }, win);
         return p && { x: p.x, y: p.y + trigger.getBoundingClientRect().height };
     }
@@ -1654,13 +1500,19 @@ renderCards();
         }
         return result;
     }
-    /* records: { note, point, group }。group 0 = 主页面流，1 = 分支容器；同组内按行序，组间主页面流在前；无 point 的失锚置底。 */
+    /* 同组先按位置排序，仍存在但没有可用坐标的隐藏目标沿用存储顺序。失锚置底。 */
     function arrange(records) {
-        const placed = records.filter(r => r.point);
+        const group = (branch) => {
+            const items = records.filter(r => !!r.group === branch);
+            return [
+                ...rows(items.filter(r => r.point)),
+                ...items.filter(r => r.deferred).sort((a, b) => (a.note.number ?? Infinity) - (b.note.number ?? Infinity) || stable(a.note, b.note)),
+            ];
+        };
         const result = [
-            ...rows(placed.filter(r => !r.group)),
-            ...rows(placed.filter(r => r.group)),
-            ...records.filter(r => !r.point).sort((a, b) => stable(a.note, b.note)),
+            ...group(false),
+            ...group(true),
+            ...records.filter(r => !r.point && !r.deferred).sort((a, b) => stable(a.note, b.note)),
         ];
         return result.map((r, i) => ({ ...r.note, displayNumber: i + 1 }));
     }
@@ -1672,7 +1524,7 @@ renderCards();
         if (!el && note.anchor) { try { el = PA.resolveHidden?.(note.anchor) || null; } catch (_) { /* 旧选择器失效 */ } }
         if (!point && note.anchor) { try { point = proxyPoint(note, el, win); } catch (_) { /* 代位失败按失锚处理 */ } }
         const group = el && inBranch(el, win) ? 1 : 0;
-        return { note, point, group };
+        return { note, point, group, deferred: !point && !!el && PA.hidden?.(el) };
     }
     function project(notes, win, pending = null) {
         const records = notes.map(note => classify(note, win));
@@ -1887,15 +1739,16 @@ renderCards();
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
 /* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   框 = 透明可点区：虚线、静态不呼吸；悬停转实线 + 加深底色 + 外环。标签 = 与框左上角拼成一体的选区式标签，只有标签呼吸。
+   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
    偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
    固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);cursor:pointer;pointer-events:auto;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
 .__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide:active{background:rgba(251,191,36,.45);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
 .__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
 .__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
 .__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
 .__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
@@ -2093,28 +1946,34 @@ renderCards();
     window.addEventListener('scroll', e => {
         if (pop && pop.style.display === 'block' && pop.contains(e.target)) return;
         hidePop();
-        scheduleLayout();
+        scheduleLayout(true);
     }, { passive: true, capture: true });
     window.addEventListener('resize', () => { hidePop(); scheduleLayout(); }, { passive: true });
 
-    let layoutFrame = 0;
-    function scheduleLayout() {
+    let layoutFrame = 0, orderDirty = false;
+    function scheduleLayout(geometryOnly = false) {
+        if (!geometryOnly) orderDirty = true;
         if (layoutFrame) return;
-        layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; layout(); });
+        layoutFrame = requestAnimationFrame(() => {
+            layoutFrame = 0;
+            const refreshOrder = orderDirty;
+            orderDirty = false;
+            layout(!refreshOrder);
+        });
     }
 
     const stateOf = () => document.documentElement.dataset.protoState || 'default';
-    let lastState = '', lastX = -1, lastY = -1, lastW = 0, lastH = 0;
-    let lastOrder = '', lastStale = '';
+    let lastState = '', lastX = scrollX, lastY = scrollY, lastW = innerWidth, lastH = innerHeight;
+    let lastOrder = '', lastStale = '', arranged = [];
     const pinsById = new Map();
 
-    function layout() {
+    function layout(geometryOnly = false) {
         const state = stateOf();
         if (state !== lastState) hidePop(); // 只在原型状态切换时关气泡；纯几何重排不关（避免侧栏收起引发的 reflow 误关刚弹出的气泡）
         const notes = (R.notes || []).filter(n => n.stateId === state);
         window.ProtoAnchors.setRevealNotes?.(notes);
         if (selectedNoteId && !notes.some(n => n.id === selectedNoteId)) selectNote(null);
-        const arranged = window.ProtoOrder.project(notes, window);
+        if (geometryOnly !== true || state !== lastState) arranged = window.ProtoOrder.project(notes, window);
         const stale = [], noPoint = [];
         const visibleIds = new Set(), occupied = [];
         for (const n of arranged) {
@@ -2175,8 +2034,8 @@ renderCards();
                 continue;
             }
             let g = groups.get(hint.trigger);
-            const actionKey = `${hint.kind}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, actionKey, notes: [] }));
+            const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
         const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -2186,7 +2045,7 @@ renderCards();
         groups.forEach((g, trig) => {
             const r = trig.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) return;
-            // 描边框套在触发器外 4px，小图标至少 22px 保证可点；裁到视口内，完全出视口就不画（与 proto-annotate.js layoutGuides 同算法）
+            // 描边外扩 4px，小图标至少使用 22px 的提示框，并裁到视口内。
             const pad = 4, w = Math.max(r.width + pad * 2, 22), h = Math.max(r.height + pad * 2, 22);
             let left = r.left + r.width / 2 - w / 2, top = r.top + r.height / 2 - h / 2;
             const right = Math.min(innerWidth - 2, left + w), bottom = Math.min(innerHeight - 2, top + h);
@@ -2205,7 +2064,10 @@ renderCards();
             const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
             const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            guide.title = '点击“' + g.label + '”以显示 ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            guide.toggleAttribute('data-action', actionable);
+            guide.toggleAttribute('inert', !actionable);
+            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
             guide.style.left = left + 'px'; guide.style.top = top + 'px';
             guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
@@ -2231,15 +2093,15 @@ renderCards();
             .observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true,
                 attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-hidden', 'inert', 'data-proto-state'] });
     }
-    for (const event of ['transitionend', 'animationend', 'load'])
+    for (const event of ['transitionend', 'animationend', 'load', 'pointerover', 'pointerout'])
         document.addEventListener(event, e => { if (!owned(e.target)) scheduleLayout(); }, true);
     document.fonts?.ready.then(scheduleLayout);
 
     setInterval(() => {
-        if (stateOf() !== lastState || scrollX !== lastX || scrollY !== lastY ||
-            innerWidth !== lastW || innerHeight !== lastH) {
+        const refreshOrder = stateOf() !== lastState || innerWidth !== lastW || innerHeight !== lastH;
+        if (refreshOrder || scrollX !== lastX || scrollY !== lastY) {
             lastX = scrollX; lastY = scrollY; lastW = innerWidth; lastH = innerHeight;
-            layout();
+            layout(!refreshOrder);
         }
     }, 350);
 
