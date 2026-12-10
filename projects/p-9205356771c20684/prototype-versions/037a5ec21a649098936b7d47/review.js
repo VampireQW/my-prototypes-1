@@ -296,7 +296,7 @@
     // 顶栏左：作业标题 + 单班名称 + 已交进度 + 未交浮窗
     const hwTitle = activeU ? activeU.title : '第一章 作业4 化学反应的热效应';
     const clsLabel = S.getActiveClassForScope(state);
-    $('rwHwTitle').textContent = '作业订正评阅 · ' + hwTitle;
+    $('rwHwTitle').textContent = hwTitle;
     $('rwClsChip').textContent = clsLabel;
     document.title = '作业订正评阅 · ' + hwTitle;
     $('rwSubDone').textContent = String(stats.submittedCorr);
@@ -1007,5 +1007,70 @@
     }
   });
 
+  function getProtoState() {
+    if (!$('anomalyMask').hidden) return 'anomaly';
+    if (ui.unsubPopOpen) return 'unsubmitted';
+    if (ui.managingComments) return 'comment-mgr';
+    if (ui.paperMode === 'compare') return 'compare';
+    if (ui.layoutMode === 'dual') return 'dual';
+    if (!ui.rosterCollapsed) return 'roster';
+    return 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set(['default', 'dual', 'compare', 'roster', 'unsubmitted', 'anomaly', 'comment-mgr']);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    closeAnomalyModal();
+    ui.unsubPopOpen = false;
+    ui.managingComments = false;
+    ui.activeWrongIdx = -1;
+    if (stateId === 'default') {
+      ui.paperMode = 'corrected';
+      ui.layoutMode = 'single';
+      ui.rosterCollapsed = true;
+      checkMode = 'spot';
+      renderAll();
+    } else if (stateId === 'dual') {
+      ui.paperMode = 'corrected';
+      ui.layoutMode = 'dual';
+      ui.rosterCollapsed = true;
+      renderAll();
+    } else if (stateId === 'compare') {
+      ui.paperMode = 'compare';
+      ui.rosterCollapsed = true;
+      renderAll();
+    } else if (stateId === 'roster') {
+      ui.paperMode = 'corrected';
+      ui.layoutMode = 'single';
+      checkMode = 'all';
+      ui.rosterCollapsed = false;
+      renderAll();
+    } else if (stateId === 'unsubmitted') {
+      ui.paperMode = 'corrected';
+      ui.rosterCollapsed = true;
+      ui.unsubPopOpen = true;
+      renderAll();
+    } else if (stateId === 'anomaly') {
+      ui.paperMode = 'corrected';
+      renderAll();
+      openAnomalyModal();
+    } else if (stateId === 'comment-mgr') {
+      ui.paperMode = 'corrected';
+      ui.rosterCollapsed = true;
+      ui.managingComments = true;
+      renderAll();
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   renderAll();
+  syncProtoState();
 })();

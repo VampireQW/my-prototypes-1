@@ -1343,5 +1343,53 @@
     if (t) toast(t.getAttribute('data-mob-toast'));
   });
 
+  function getProtoState() {
+    const map = { t1: 'default', t3: 't3', t2: 't2', tpaper: 'tpaper', s4: 's4', s6: 's6', spaper: 'spaper', s5: 's5' };
+    return map[activeView] || 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set(['default', 't3', 't2', 'tpaper', 's4', 's6', 'spaper', 's5']);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    tpLandscape = false;
+    spLandscape = false;
+    if (stateId === 'default') {
+      setRoleAndView('teacher', 't1');
+    } else if (stateId === 't3') {
+      t3Tab = 'corr';
+      setRoleAndView('teacher', 't3');
+    } else if (stateId === 't2') {
+      t2PaperMode = 'corrected';
+      setRoleAndView('teacher', 't2');
+    } else if (stateId === 'tpaper') {
+      tpVersion = 'corrected';
+      setRoleAndView('teacher', 'tpaper');
+    } else if (stateId === 's4') {
+      setRoleAndView('student', 's4');
+    } else if (stateId === 's6') {
+      sHwIndex = 0;
+      setRoleAndView('student', 's6');
+    } else if (stateId === 'spaper') {
+      sHwIndex = 0;
+      spVersion = 'corrected';
+      spPageIdx = 0;
+      setRoleAndView('student', 'spaper');
+    } else if (stateId === 's5') {
+      sHwIndex = 0;
+      s5Version = 'corrected';
+      setRoleAndView('student', 's5');
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   renderAll();
+  syncProtoState();
 })();

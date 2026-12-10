@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-proto-page="review" data-proto-state="default" data-proto-preview="web">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>学生端 · 作业与订正报告（度学）</title>
+<title>作业订正评阅</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="student.css">
+<link rel="stylesheet" href="review.css">
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -315,267 +315,265 @@
 </script>
 </head>
 <body>
-  <!-- 顶部演示切换条（切换演示学生身份 & 联动教师端 V2） -->
-  <div class="demo-bar" role="navigation" aria-label="演示导航">
-    <div class="demo-brand">
-      <span class="demo-dot" aria-hidden="true"></span>
-      <span class="demo-title">学生端 · 作业列表与新版作业报告</span>
-    </div>
-    <div class="demo-tabs">
-      <label style="color:#cbd5e1;font-size:12px;">体验学生身份：</label>
-      <select id="demoStudentSelect" class="stu-switcher" aria-label="切换体验学生身份">
-        <option value="s6" selected>陈思远（演示：订正 D · 未订正）</option>
-        <option value="s1">张子轩（演示：已交订正 · 未评）</option>
-        <option value="s7">刘思琪（演示：订正 A · 全部订正）</option>
-        <option value="s9">吴雨欣（演示：订正 B · 大部分订正）</option>
-        <option value="s5">孙佳怡（演示：订正 C · 小部分订正）</option>
-        <option value="s10">林嘉豪（演示：未交订正）</option>
-      </select>
-    </div>
-    <div class="demo-actions">
-      <a class="demo-btn" id="stuBackV2Link" href="v2.html" style="text-decoration:none;display:inline-flex;align-items:center;">← 返回教师端 V2</a>
-      <button type="button" class="demo-btn ghost" id="stuResetBtn">重置数据</button>
-    </div>
-  </div>
+  <div class="rw-app">
+    <!-- 顶部通栏：左侧=作业上下文+交卷进度+未交浮窗(含异常题卡)；右侧=学校目标+教师评阅进度 -->
+    <header class="rw-topbar">
+      <div class="rw-top-left">
+        <button type="button" class="rw-back-link" id="rwClosePageBtn">&lt; 返回</button>
+        <span class="rw-top-sep" aria-hidden="true"></span>
+        <span class="rw-hw-title" id="rwHwTitle">第一章 作业4 化学反应的热效应</span>
+        <span class="rw-cls-chip" id="rwClsChip">高二(6)班</span>
+        <span class="rw-top-sep" aria-hidden="true"></span>
+        <span class="rw-submit-inline" id="rwSubmitInline">已交 <b id="rwSubDone">9</b>/<span id="rwSubNeed">12</span></span>
 
-  <div class="stu-app">
-    <!-- 学生端顶部栏 -->
-    <header class="stu-topbar">
-      <div class="stu-logo">
-        <span class="dx-logo-mark">度</span>
-        <span class="dx-word"><b>度学</b><small>duxue.cn</small></span>
-        <span class="dx-dot">|</span>
-        <span class="stu-school">度学高中演示学校</span>
+        <!-- 未交按钮 + 跟随浮窗（内置异常题卡处理入口，紧挨交卷进度） -->
+        <div class="rw-unsub-wrap" id="rwUnsubWrap">
+          <button type="button" class="rw-unsub-btn" id="rwUnsubBtn" aria-haspopup="dialog" aria-expanded="false">
+            <span>未交 (<span id="rwUnsubCnt">0</span>)</span>
+            <span class="rw-unsub-caret">▾</span>
+          </button>
+          <div class="rw-unsub-pop" id="rwUnsubPop" role="dialog" aria-label="未交订正名单" hidden>
+            <div class="rw-unsub-pop-hd">
+              <strong>未交订正名单</strong>
+              <span id="unsubPopCount">0 人</span>
+            </div>
+            <div class="rw-unsub-pop-list" id="unsubListBody"></div>
+            <div class="rw-unsub-pop-ft">
+              <button type="button" class="rw-anom-entry-btn" id="rwOpenAnomBtn">
+                <span>异常题卡处理</span>
+                <span class="rw-anom-badge" id="rwAnomBadge" hidden>0</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="stu-page-name">作业</div>
-      <div class="stu-top-right">
-        <span id="stuHeaderName">陈思远 · 高二(6)班</span>
-        <span class="stu-avatar" id="stuHeaderAvatar">陈</span>
+
+      <!-- 顶栏右侧：学校抽查目标 + 教师评阅进度（紧密相邻） -->
+      <div class="rw-top-right">
+        <div class="rw-top-goal" id="rwTopGoal">
+          <span class="rw-tg-target" id="rwGoalTarget">学校目标 30%（需评 3 份）</span>
+          <span class="rw-tg-sep" aria-hidden="true"></span>
+          <span class="rw-tg-prog">评阅进度 <b id="rwGoalProg">0 / 3</b></span>
+          <span class="rw-tg-track" aria-hidden="true"><i id="rwGoalFill" style="width:0%"></i></span>
+          <span class="rw-tg-badge" id="rwGoalBadge">还差 3 份</span>
+        </div>
       </div>
     </header>
 
-    <div class="stu-body">
-      <!-- 左侧导航（完整还原学生端蓝紫淡底） -->
-      <aside class="stu-sidenav" aria-label="学生端导航">
-        <div class="stu-nav-item" data-demo-toast="学生首页（演示入口）"><span class="stu-nav-ic">⌂</span><span>学生首页</span></div>
-        <div class="stu-nav-item active" id="stuNavHw"><span class="stu-nav-ic">▤</span><span>作业</span></div>
-        <div class="stu-nav-item" data-demo-toast="考试（演示入口）"><span class="stu-nav-ic">▣</span><span>考试</span></div>
-        <div class="stu-nav-item" data-demo-toast="错题本（演示入口）"><span class="stu-nav-ic">☰</span><span>错题本</span></div>
-        <div class="stu-nav-item" data-demo-toast="试卷库（演示入口）"><span class="stu-nav-ic">❐</span><span>试卷库</span></div>
-        <div class="stu-nav-item" data-demo-toast="微课视频（演示入口）"><span class="stu-nav-ic">▷</span><span>微课视频</span></div>
-        <div class="stu-nav-item" data-demo-toast="资源库（演示入口）"><span class="stu-nav-ic">◇</span><span>资源库</span></div>
+    <!-- 主体：超大整卷画布 + (逐份检查时)紧贴右栏左侧的名单列 + 右侧操作栏 -->
+    <div class="rw-main" id="rwMain">
+      <!-- 主画布区：顶部仅当前学生摘要 / 左右两侧翻页箭头(单双页通用) / 底部统一工具条 -->
+      <section class="rw-center" aria-label="订正卷画布">
+        <div class="rw-canvas-head">
+          <div class="rw-canvas-stu" id="rwCanvasStu">
+            <span class="rw-cs-name" id="rwCanvasStuName">张子轩</span>
+            <span class="rw-cs-sep" aria-hidden="true">·</span>
+            <span class="rw-cs-meta" id="rwCanvasStuMeta">得分 <b>66</b> 分 · 错 <b>3</b> 题</span>
+          </div>
+          <div class="rw-paper-seg" role="radiogroup" aria-label="卷面模式切换">
+            <button type="button" class="rw-pseg-btn active" data-paper-mode="corrected">订正卷</button>
+            <button type="button" class="rw-pseg-btn" data-paper-mode="initial">原卷</button>
+            <button type="button" class="rw-pseg-btn" data-paper-mode="compare">对比</button>
+          </div>
+        </div>
+
+        <div class="rw-float-pill" id="rwFloatPill" hidden></div>
+
+        <!-- 图片左右两侧悬浮翻页箭头（单页与双页均可用） -->
+        <button type="button" class="rw-page-arrow prev" id="rvPrevPageBtn" title="上一页（快捷键 [）" aria-label="上一页">‹</button>
+        <button type="button" class="rw-page-arrow next" id="rvNextPageBtn" title="下一页（快捷键 ]）" aria-label="下一页">›</button>
+
+        <div class="rw-viewport" id="rvViewport">
+          <!-- 单页舞台 -->
+          <div class="rw-single-stage fit-page" id="rvSingleStage">
+            <div class="rw-img-wrap" id="rvImgWrap">
+              <img id="rvMainImg" src="" alt="学生订正卷">
+              <svg class="rv-marks-svg" id="rvMarksSvg1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="rv-highlight-box" id="rvHighlightBox" hidden>
+                <span class="rv-hl-tag" id="rvHlTag"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 双页书本对开舞台（两页无缝拼合，支持左右翻页） -->
+          <div class="rw-dual-stage fit-page" id="rvDualStage" hidden>
+            <div class="rw-book-spread" id="rvBookSpread">
+              <div class="rw-book-page left" id="rvDualPage1">
+                <img id="rvDualImg1" src="" alt="左页">
+                <svg class="rv-marks-svg" id="rvDualMarks1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="rv-highlight-box" id="rvDualHl1" hidden>
+                  <span class="rv-hl-tag" id="rvDualHlTag1"></span>
+                </div>
+                <span class="rw-book-pgno" id="rvDualPgNo1">第 1 页</span>
+              </div>
+              <div class="rw-book-page right" id="rvDualPage2">
+                <img id="rvDualImg2" src="" alt="右页">
+                <svg class="rv-marks-svg" id="rvDualMarks2" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="rv-highlight-box" id="rvDualHl2" hidden>
+                  <span class="rv-hl-tag" id="rvDualHlTag2"></span>
+                </div>
+                <span class="rw-book-pgno" id="rvDualPgNo2">第 2 页</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部居中统一悬浮工具条：单双页 + 批阅痕迹开关 + 页码 + 适应/撑满/缩放/旋转/复位 -->
+        <div class="rw-bottom-dock" id="rvBottomDock" role="toolbar" aria-label="画布工具条">
+          <div class="rw-dock-seg" role="radiogroup" aria-label="单双页切换">
+            <button type="button" class="rw-dseg-btn active" data-layout-mode="single">单页</button>
+            <button type="button" class="rw-dseg-btn" data-layout-mode="dual">双页</button>
+          </div>
+          <span class="rw-dock-sep" aria-hidden="true"></span>
+          <button type="button" class="rw-marks-switch on" id="rvMarksToggle" role="switch" aria-checked="true" title="开关初扫批阅痕迹">
+            <span class="rw-sw-lbl">批阅痕迹</span>
+            <span class="rw-sw-track" aria-hidden="true"><i class="rw-sw-knob"></i></span>
+          </button>
+          <span class="rw-dock-sep" aria-hidden="true"></span>
+          <span class="rw-pd-txt" id="rvPageTxt">1 / 4 页</span>
+          <span class="rw-dock-sep" aria-hidden="true"></span>
+          <div class="rw-dock-group">
+            <button type="button" class="rw-dk-btn active" id="rvFitPageBtn" title="适应整屏">适应</button>
+            <button type="button" class="rw-dk-btn" id="rvFillWidthBtn" title="撑满宽度">撑满</button>
+            <button type="button" class="rw-dk-btn icon" id="rvZoomOut" title="缩小">−</button>
+            <span class="rw-dk-val" id="rvZoomVal">整页</span>
+            <button type="button" class="rw-dk-btn icon" id="rvZoomIn" title="放大">+</button>
+            <button type="button" class="rw-dk-btn icon" id="rvRotate" title="旋转 90°">↻</button>
+            <button type="button" class="rw-dk-btn" id="rvResetView" title="重置视图">复位</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 紧贴右栏左侧的学生名单列（默认收起；随机抽查列出抽中 N 人 / 逐份检查列出全部已交人数，均支持展开/收起） -->
+      <aside class="rw-roster" id="rwRoster" aria-label="学生名单" hidden>
+        <div class="rw-roster-head">
+          <span class="rw-roster-title" id="rwRosterTitle">抽查名单 (8)</span>
+          <span class="rw-roster-order" id="rwRosterOrder">随机抽取 30%</span>
+        </div>
+        <div class="rw-roster-top">
+          <input type="search" id="rwSearchInput" class="rw-search" placeholder="搜索姓名或学号…">
+          <div class="rw-filter-grid" id="rwFilterGrid" role="tablist" aria-label="按等级筛选"></div>
+        </div>
+        <div class="rw-stu-list" id="rwStuList"></div>
       </aside>
 
-      <!-- 主工作区：作业列表 <-> 新版作业报告 -->
-      <main class="stu-main">
-        <!-- 视图 1：作业列表页（订正等级列 + C·D 关注筛选） -->
-        <section class="stu-list-view" id="stuListView">
-          <div class="stu-filter-panel">
-            <div class="stu-filter-rows">
-              <div class="stu-frow">
-                <span class="stu-flabel">年级：</span>
-                <span class="stu-fopt active">高二</span>
-              </div>
-              <div class="stu-frow">
-                <span class="stu-flabel">学科：</span>
-                <span class="stu-fopt active">全部</span>
-                <span class="stu-fopt">化学</span>
-              </div>
+      <!-- 右侧操作栏：等级与未评统计 → 检查方式+规则+收起/展开名单 → 切人 → 姓名/状态/时间 → 错题 → 评语 → 一键 A/B/C/D -->
+      <aside class="rw-right" aria-label="评阅与一键评级面板">
+        <!-- 1. 教师已评等级（A/B/C/D）与未评数量 -->
+        <div class="rw-stats-strip" id="rwStatsStrip"></div>
+
+        <!-- 2. 检查方式（随机抽查 | 逐份检查）+ 规则提示 + (逐份时)收起/展开名单按钮 -->
+        <div class="rw-method-card">
+          <div class="rw-check-tabs" role="tablist" aria-label="检查方式">
+            <button type="button" class="rw-check-tab active" data-check-mode="spot" id="rwModeSpotBtn">随机抽查</button>
+            <button type="button" class="rw-check-tab" data-check-mode="all" id="rwModeAllBtn">逐份检查</button>
+          </div>
+          <div class="rw-method-rule-row">
+            <span class="rw-method-rule-txt" id="rwMethodRule">按学校要求随机抽取 8 份，与逐份去重累加达标</span>
+            <button type="button" class="rw-roster-toggle-btn collapsed" id="rwRosterToggleBtn">展开名单</button>
+          </div>
+        </div>
+
+        <!-- 3. 切人控制 + 精简学生信息（姓名、状态、扫描时间） -->
+        <div class="rw-stu-card">
+          <div class="rw-stu-nav">
+            <button type="button" class="rw-nav-btn" id="rwPrevBtn" title="上一位（快捷键 ←）">← 上一位</button>
+            <span class="rw-pos-txt" id="rwPosTxt">1 / 9</span>
+            <button type="button" class="rw-nav-btn" id="rwNextBtn" title="下一位（快捷键 →）">下一位 →</button>
+          </div>
+          <div class="rw-stu-card-top">
+            <div class="rw-stu-name-wrap">
+              <h2 id="rwStuName">学生姓名</h2>
+              <span class="rw-stu-score" id="rwStuScore">72 分</span>
             </div>
-            <div class="stu-date-box">2026/09/01 ~ 2026/12/08</div>
+            <span class="st-tag" id="rwStuStatusTag">未评</span>
+          </div>
+          <div class="rw-stu-time-row" id="rwTimeRow">
+            <span class="rw-latest-label">扫描时间</span>
+            <span class="rw-latest-time" id="rwLatestTime">2026-12-08 09:42</span>
+          </div>
+        </div>
+
+        <!-- 4. 错题 + 订正评语（最多 10 条可自定义） -->
+        <div class="rv-side-scroll" id="rwSideScroll">
+          <div class="rw-empty-notice" id="rwEmptyNotice" hidden></div>
+
+          <div class="rv-section" id="rvWrongSection">
+            <div class="rv-sec-hd"><span>错题<small class="rw-wrong-cnt" id="rvWrongCount">2 题</small></span><span class="rv-sec-hint">点击定位原卷</span></div>
+            <div class="rw-wrong-chips" id="rvWrongChips"></div>
           </div>
 
-          <div class="stu-table-card">
-            <div class="stu-list-bar">
-              <div class="stu-list-tabs" id="stuListTabs">
-                <button type="button" class="stu-ltab active" data-list-tab="all">全部</button>
-                <button type="button" class="stu-ltab" id="stuReworkTab" data-list-tab="attention" hidden>
-                  C·D需关注 <span class="stu-ltab-dot" id="stuReworkCount">1</span>
-                </button>
-              </div>
-              <div class="stu-list-tools">
-                <input type="search" id="stuSearchInput" class="stu-search" placeholder="请输入作业名称">
-                <a class="stu-book-btn" id="stuOpenWorkbookBtn" href="workbook.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">电子作业本</a>
-              </div>
+          <div class="rv-section" id="rvEvalSection">
+            <div class="rv-sec-hd">
+              <span>订正评语（选填）<small class="rw-cmt-cnt" id="rvCmtCount">8/10</small></span>
+              <button type="button" class="rw-cmt-edit-btn" id="rvManageCmtBtn">管理评语</button>
             </div>
 
-            <table class="stu-table">
-              <thead>
-                <tr>
-                  <th style="width:60px;">序号</th>
-                  <th style="width:76px;">学科</th>
-                  <th>作业名称</th>
-                  <th style="width:155px;">时间</th>
-                  <th style="width:78px;">满分</th>
-                  <th style="width:92px;">得分率</th>
-                  <th style="width:118px;">订正状态</th>
-                  <th style="width:155px;">操作</th>
-                </tr>
-              </thead>
-              <tbody id="stuHwTbody"></tbody>
-            </table>
+            <div id="rvCmtPickMode">
+              <div class="rv-quick-tags" id="rvQuickTags"></div>
+              <textarea id="rvCommentInput" class="rv-textarea" rows="3" placeholder="点选快捷评语或手写评语（选填），将同步至学生/家长端…"></textarea>
+            </div>
 
-            <div class="stu-pager">
-              <span id="stuPagerInfo">第1-6项，共6项</span>
-              <span class="stu-page-num">1</span>
+            <div class="rw-cmt-mgr" id="rvCmtMgrMode" hidden>
+              <div class="rw-cmt-mgr-list" id="rvCmtMgrList"></div>
+              <div class="rw-cmt-add-row" id="rvCmtAddRow">
+                <select id="rvNewCmtTone" class="rw-cmt-tone-sel" aria-label="评语倾向">
+                  <option value="pos">正向</option>
+                  <option value="neg">负向</option>
+                </select>
+                <input type="text" id="rvNewCmtInput" class="rw-cmt-add-inp" maxlength="24" placeholder="新增快捷评语…">
+                <button type="button" class="rw-cmt-add-btn" id="rvAddCmtBtn">添加</button>
+              </div>
+              <div class="rw-cmt-mgr-tip" id="rvCmtMgrTip">最多可保存 10 条常用评语</div>
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- 视图 2：新版作业报告页（像素级还原新截图 + 订正情况 Tab） -->
-        <section class="stu-report-view" id="stuReportView" hidden>
-          <div class="sr-subbar">
-            <div class="sr-back-wrap">
-              <button type="button" class="sr-back" id="srBackBtn">&lt; 返回</button>
-              <span class="sr-sep"></span>
-              <span class="sr-title" id="srHwTitle">第一章 作业4 化学反应的热效应</span>
-            </div>
-            <div class="sr-tabs" role="tablist">
-              <button type="button" class="sr-tab active" data-sr-tab="answers">我的答题情况</button>
-              <button type="button" class="sr-tab" data-sr-tab="repractice">错题重练</button>
-              <button type="button" class="sr-tab" data-sr-tab="micro">对点微课</button>
-              <button type="button" class="sr-tab" id="srCorrTabBtn" data-sr-tab="correction">
-                订正情况<i class="sr-tab-dot" id="srCorrTabDot" hidden></i>
-              </button>
-            </div>
-            <div class="sr-subbar-right"></div>
+        <!-- 5. 一键 A/B/C/D 评级区 -->
+        <footer class="rv-footer" id="rwFooter">
+          <div class="rw-grade-hd">
+            <span class="rw-grade-title">一键评定订正等级</span>
+            <label class="rv-auto-next">
+              <input type="checkbox" id="rvAutoNext" checked>
+              <span>评后自动下一位</span>
+            </label>
           </div>
-
-          <!-- 子 Tab 1：我的答题情况 -->
-          <div class="sr-body" id="srTabAnswers">
-            <div class="sr-summary-row">
-              <div class="sr-summary-stats" id="srSummaryStats"></div>
-              <button type="button" class="stu-book-btn" data-demo-toast="进入针对错题的类题强化练">类题强化练</button>
-            </div>
-
-            <!-- 轻反馈条（仅打回 / 有评语 / 重订时出现） -->
-            <div class="sr-corr-banner" id="srCorrBanner" hidden>
-              <div class="sr-banner-left" id="srCorrBannerText"></div>
-              <button type="button" class="sr-banner-go" id="srBannerGoBtn">查看订正卷 →</button>
-            </div>
-
-            <!-- 13 题横向红/蓝圆角题号导航条 -->
-            <div class="sr-qstrip">
-              <div class="sr-qgrid" id="srQGrid"></div>
-            </div>
-
-            <!-- 题目卡片列表 -->
-            <div id="srQCards"></div>
+          <div class="rw-abcd-grid" id="rwAbcdGrid" role="group" aria-label="A/B/C/D 一键评级">
+            <button type="button" class="rw-grade-btn g-a" data-grade-level="A" title="快捷键 A">
+              <span class="rw-g-letter">A</span>
+              <span class="rw-g-desc">全部订正了</span>
+            </button>
+            <button type="button" class="rw-grade-btn g-b" data-grade-level="B" title="快捷键 B">
+              <span class="rw-g-letter">B</span>
+              <span class="rw-g-desc">大部分订正了</span>
+            </button>
+            <button type="button" class="rw-grade-btn g-c" data-grade-level="C" title="快捷键 C">
+              <span class="rw-g-letter">C</span>
+              <span class="rw-g-desc">小部分订正了</span>
+            </button>
+            <button type="button" class="rw-grade-btn g-d" data-grade-level="D" title="快捷键 D">
+              <span class="rw-g-letter">D</span>
+              <span class="rw-g-desc">未订正</span>
+            </button>
           </div>
-
-          <!-- 子 Tab 2：错题重练 / 对点微课（轻量占位） -->
-          <div class="sr-body" id="srTabPlaceholder" hidden>
-            <div class="rw-empty-notice" style="max-width:520px;margin:40px auto;">
-              该页签保持学生端原有「错题重练 / 对点微课」能力不变，与线下纸质二次扫描的「订正情况」清晰区分。
-            </div>
-          </div>
-
-          <!-- 子 Tab 3：订正情况（订正反馈 + 双栏整卷留痕查看） -->
-          <div class="sr-corr-view" id="srTabCorrection" hidden>
-            <div class="sr-corr-header">
-              <div class="sr-ch-left">
-                <div class="sr-ch-top">
-                  <span class="stu-corr-badge" id="srCorrStatusBadge">订正 D</span>
-                  <span class="sr-ch-time" id="srCorrTime">订正提交：2026-12-07 21:05</span>
-                </div>
-                <div class="sr-ch-comment" id="srCorrComment"></div>
-              </div>
-              <div class="sr-ch-right">
-                <button type="button" class="sr-marks-switch on" id="srMarksToggle" role="switch" aria-checked="true">
-                  <span>批阅痕迹</span>
-                  <span class="sr-sw-track" aria-hidden="true"><i class="sr-sw-knob"></i></span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 无白边留痕查看器（含左右翻页与对比模式） -->
-            <div class="sr-viewer-box">
-              <div class="sr-viewer-bar">
-                <div class="rv-view-modes" role="radiogroup" aria-label="卷面查看切换">
-                  <button type="button" class="rv-mode-btn active" data-stu-img="corrected">订正卷</button>
-                  <button type="button" class="rv-mode-btn" data-stu-img="initial">原卷</button>
-                  <button type="button" class="rv-mode-btn" data-stu-img="compare">对比</button>
-                </div>
-                <span class="sr-page-pill" id="srPageTxt">第 1 / 2 页</span>
-                <div class="rv-zoom-group">
-                  <button type="button" class="rv-tool-btn active" id="srFitBtn">适应整页</button>
-                  <button type="button" class="rv-tool-btn" id="srFillBtn">撑满宽度</button>
-                  <button type="button" class="rv-tool-btn" id="srZoomOut">−</button>
-                  <span class="rv-zoom-val" id="srZoomVal">整页</span>
-                  <button type="button" class="rv-tool-btn" id="srZoomIn">+</button>
-                  <button type="button" class="rv-tool-btn" id="srRotate">↻</button>
-                  <button type="button" class="rv-tool-btn" id="srReset">复位</button>
-                </div>
-              </div>
-
-              <div class="sr-viewer-body">
-                <button type="button" class="sr-page-arrow prev" id="srPrevPageBtn" title="上一页" aria-label="上一页">‹</button>
-                <button type="button" class="sr-page-arrow next" id="srNextPageBtn" title="下一页" aria-label="下一页">›</button>
-                <div class="sr-viewer-stage fit-page" id="srViewerStage">
-                  <div class="sr-viewer-img-wrap" id="srViewerImgWrap">
-                    <img id="srViewerImg" src="" alt="学生卷面扫描图">
-                    <svg class="sr-marks-svg" id="srMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                    <div class="corr-paper-stamp" id="srCorrStamp" hidden></div>
-                  </div>
-                  <div class="sr-compare-pair" id="srComparePair" hidden>
-                    <div class="sr-compare-col">
-                      <img id="srCmpInitImg" src="" alt="原卷">
-                      <svg class="sr-marks-svg" id="srCmpInitMarks" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                      <span class="sr-cmp-badge" id="srCmpInitTag">原卷 · 第 1 页</span>
-                    </div>
-                    <div class="sr-compare-col">
-                      <img id="srCmpCorrImg" src="" alt="订正卷">
-                      <svg class="sr-marks-svg" id="srCmpCorrMarks" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                      <div class="corr-paper-stamp" id="srCmpCorrStamp" hidden></div>
-                      <span class="sr-cmp-badge corr" id="srCmpCorrTag">订正卷 · 第 1 页</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
+        </footer>
+      </aside>
     </div>
   </div>
 
-  <!-- 列表「查看原卷」 / 题目「我的作答」整卷弹层 -->
-  <div class="modal-mask" id="sheetModalMask" hidden>
-    <div class="stu-sheet-modal" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
-      <div class="stu-sheet-hd">
-        <div class="stu-sheet-hd-left">
-          <h3 id="sheetModalTitle">原卷查看</h3>
-          <span class="stu-corr-badge" id="sheetModalBadge" hidden></span>
+  <!-- 异常题卡核对与处理弹窗 -->
+  <div class="modal-mask rw-modal-mask" id="anomalyMask" hidden>
+    <div class="anomaly-modal" role="dialog" aria-modal="true" aria-labelledby="anomModalTitle">
+      <div class="sm-modal-hd">
+        <div class="anom-hd-left">
+          <h3 id="anomModalTitle">异常题卡处理</h3>
+          <span class="anom-hd-count" id="anomModalProgress">1 / 1</span>
         </div>
-        <button type="button" class="sc-close-x" id="sheetModalClose" aria-label="关闭">×</button>
+        <button type="button" class="sc-close-x" id="anomModalClose" aria-label="关闭">×</button>
       </div>
-      <div class="stu-sheet-banner" id="sheetModalBanner" hidden></div>
-      <div class="sr-viewer-box" style="border-radius:0;flex:1;">
-        <div class="sr-viewer-bar">
-          <div class="rv-view-modes" id="sheetModalModes">
-            <button type="button" class="rv-mode-btn active" data-modal-img="corrected">订正卷</button>
-            <button type="button" class="rv-mode-btn" data-modal-img="initial">原卷</button>
-          </div>
-          <span class="sr-page-pill" id="modalPageTxt">第 1 / 2 页</span>
-          <div style="display:inline-flex;align-items:center;gap:10px;">
-            <span style="color:#94a3b8;font-size:11.5px;">支持切换原卷与订正卷，复习时可直接查看红笔订正痕迹</span>
-            <button type="button" class="sr-marks-switch dark on" id="sheetModalMarksToggle" role="switch" aria-checked="true">
-              <span>批阅痕迹</span>
-              <span class="sr-sw-track" aria-hidden="true"><i class="sr-sw-knob"></i></span>
-            </button>
-          </div>
-        </div>
-        <div class="sr-viewer-body">
-          <button type="button" class="sr-page-arrow prev" id="modalPrevPageBtn" title="上一页" aria-label="上一页">‹</button>
-          <button type="button" class="sr-page-arrow next" id="modalNextPageBtn" title="下一页" aria-label="下一页">›</button>
-          <div class="sr-viewer-stage fit-page" style="padding:10px 62px;">
-            <div class="sr-viewer-img-wrap">
-              <img id="sheetModalImg" src="" alt="作业卷面" style="max-height:calc(90vh - 180px);">
-              <svg class="sr-marks-svg" id="sheetModalMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <div class="corr-paper-stamp" id="sheetModalCorrStamp" hidden></div>
-            </div>
-          </div>
-        </div>
+      <div class="anom-body">
+        <div class="anom-list" id="anomList"></div>
+        <div class="anom-detail" id="anomDetail"></div>
       </div>
     </div>
   </div>
@@ -584,8 +582,138 @@
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script src="student.js"></script>
+  <script src="review.js"></script>
 <!-- proto-review-bundle -->
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "review", "aiNavigation": null, "states": [{"id": "default", "title": "订正评阅 · 单页（默认）", "kind": "default"}, {"id": "dual", "title": "订正评阅 · 双页对开", "kind": "adapter"}, {"id": "compare", "title": "原卷 / 订正卷对比", "kind": "adapter"}, {"id": "roster", "title": "逐份检查 · 展开名单", "kind": "adapter"}, {"id": "unsubmitted", "title": "未交订正名单弹层", "kind": "adapter"}, {"id": "anomaly", "title": "异常题卡处理弹窗", "kind": "adapter"}, {"id": "comment-mgr", "title": "管理快捷评语", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation">
+/* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
+(() => {
+    'use strict';
+    if (window.ProtoNavigation) return;
+    let active = null;
+
+    function init(config = {}) {
+        active?.destroy();
+        active = null;
+        const states = Array.isArray(config.states) ? config.states : [];
+        const root = document.documentElement;
+        const originalBridge = window.PrototypeBridge;
+        if (typeof originalBridge?.getState === 'function') {
+            const known = new Set(states.map(state => state.id));
+            let destroyed = false;
+            function sync() {
+                if (destroyed) return;
+                try {
+                    const id = window.PrototypeBridge?.getState?.();
+                    if (typeof id !== 'string' || !known.has(id)) return;
+                    if (config.pageId) root.dataset.protoPage = config.pageId;
+                    if (root.dataset.protoState !== id) root.dataset.protoState = id;
+                } catch (_) { /* 页面加载 / 切换中，保留最后一个已确认状态。 */ }
+            }
+            const refresh = () => { Promise.resolve().then(sync); };
+            for (const type of ['click', 'input', 'change']) document.addEventListener(type, refresh);
+            for (const type of ['hashchange', 'popstate']) window.addEventListener(type, refresh);
+            // 兼容异步流程及代码切换；只读取已声明状态，不调用 enter 或猜测业务状态。
+            const timer = window.setInterval(sync, 100);
+            active = { sync, destroy() {
+                destroyed = true;
+                window.clearInterval(timer);
+                for (const type of ['click', 'input', 'change']) document.removeEventListener(type, refresh);
+                for (const type of ['hashchange', 'popstate']) window.removeEventListener(type, refresh);
+            } };
+            sync();
+            return active;
+        }
+        if (config.aiNavigation !== 'legacy' || !states.some(s => s.legacyPage || s.legacyType)) return null;
+        if (typeof originalBridge?.enter === 'function') return originalBridge;
+        let destroyed = false, timer = null, unwatch = null;
+        const hasDefault = states.some(s => s.id === 'default' && !s.legacyPage);
+        let defaultSelected = false;
+        let defaultTarget = null;
+
+        function vueInstance() {
+            const app = document.getElementById('app');
+            return app?._vnode?.component || app?.__vue_app__?._instance || app?.firstElementChild?.__vueParentComponent || null;
+        }
+        function router() {
+            const app = document.getElementById('app')?.__vue_app__;
+            return window.__vueRouter__ || app?.config?.globalProperties?.$router || vueInstance()?.proxy?.$router || null;
+        }
+        function pageSource() {
+            if (window.currentPage !== undefined) return { owner: window, key: 'currentPage' };
+            const instance = vueInstance();
+            for (const owner of [instance?.setupState, instance?.proxy, instance?.data, instance?.ctx]) {
+                if (owner && owner.currentPage !== undefined) return { owner, key: 'currentPage' };
+            }
+            return null;
+        }
+        function valueOf(source) {
+            const value = source?.owner[source.key];
+            return value && typeof value === 'object' && 'value' in value ? value.value : value;
+        }
+        function currentState() {
+            const route = router()?.currentRoute;
+            const routePath = route?.value?.path || route?.path || window.location.hash.replace(/^#/, '') || '/';
+            const routed = states.find(s => s.legacyType === 'router' && s.routePath === routePath);
+            if (routed) return routed;
+            const page = valueOf(pageSource());
+            return states.find(s => s.legacyPage === page) || null;
+        }
+        function sync() {
+            if (destroyed) return;
+            const state = currentState();
+            if (!state) return;
+            if (state.id !== defaultTarget?.id) defaultSelected = false;
+            if (config.pageId) root.dataset.protoPage = config.pageId;
+            const id = defaultSelected ? 'default' : state.id;
+            if (root.dataset.protoState !== id) root.dataset.protoState = id;
+        }
+        async function enter(stateId) {
+            const state = stateId === 'default' && hasDefault ? defaultTarget : states.find(s => s.id === stateId);
+            if (!state || !(state.legacyPage || state.legacyType)) return originalBridge?.enter?.(stateId);
+            if (state.legacyType === 'router' && state.routePath) {
+                const r = router();
+                if (r?.push) await r.push(state.routePath);
+                else window.location.hash = '#' + state.routePath;
+            } else {
+                const source = pageSource();
+                if (!source) return originalBridge?.enter?.(stateId);
+                const value = source.owner[source.key];
+                if (value && typeof value === 'object' && 'value' in value) value.value = state.legacyPage;
+                else source.owner[source.key] = state.legacyPage;
+            }
+            await Promise.resolve();
+            defaultSelected = stateId === 'default' && hasDefault;
+            sync();
+            return root.dataset.protoState === stateId;
+        }
+        defaultTarget = currentState() || states.find(s => s.legacyPage || s.legacyType) || null;
+        const bridge = { ...originalBridge, enter };
+        window.PrototypeBridge = bridge;
+        const onRouteChange = () => sync();
+        window.addEventListener('hashchange', onRouteChange);
+        const r = router();
+        if (r?.afterEach) unwatch = r.afterEach(onRouteChange);
+        timer = window.setInterval(sync, 100);
+        sync();
+        active = { enter, sync, destroy() {
+            destroyed = true;
+            window.clearInterval(timer);
+            window.removeEventListener('hashchange', onRouteChange);
+            if (typeof unwatch === 'function') unwatch();
+            if (window.PrototypeBridge === bridge) {
+                if (originalBridge) window.PrototypeBridge = originalBridge;
+                else delete window.PrototypeBridge;
+            }
+        } };
+        return active;
+    }
+    window.ProtoNavigation = { init };
+    if (window.__PROTO_NAVIGATION__) init(window.__PROTO_NAVIGATION__);
+})();
+
+</script>
+
 <script data-proto-review="appearance">
 /* PRD 内容色板与序号外观；编辑、导出和发布共用。 */
 (() => {

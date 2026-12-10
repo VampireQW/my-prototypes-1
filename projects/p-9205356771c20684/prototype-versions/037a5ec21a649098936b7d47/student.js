@@ -657,5 +657,60 @@
     if (e.key === 'Escape') $('sheetModalMask').hidden = true;
   });
 
+  function getProtoState() {
+    if (!$('sheetModalMask').hidden) return 'sheet-modal';
+    if (activeView === 'report') {
+      if (activeReportTab === 'correction') {
+        return viewer.mode === 'compare' ? 'report-compare' : 'report-correction';
+      }
+      return 'report-answers';
+    }
+    return 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set(['default', 'report-answers', 'report-correction', 'report-compare', 'sheet-modal']);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    $('sheetModalMask').hidden = true;
+    if (stateId === 'default') {
+      activeView = 'list';
+      renderAll();
+    } else if (stateId === 'report-answers') {
+      openReport('hw_live', 'answers');
+    } else if (stateId === 'report-correction') {
+      const curLive = getLiveStudent();
+      if (!curLive || !curLive.rounds || !curLive.rounds.length) {
+        currentStudentId = 's6';
+        $('demoStudentSelect').value = 's6';
+      }
+      openReport('hw_live', 'correction');
+      viewer.mode = 'corrected';
+      renderReportView();
+    } else if (stateId === 'report-compare') {
+      const curLive = getLiveStudent();
+      if (!curLive || !curLive.rounds || !curLive.rounds.length) {
+        currentStudentId = 's6';
+        $('demoStudentSelect').value = 's6';
+      }
+      openReport('hw_live', 'correction');
+      viewer.mode = 'compare';
+      renderReportView();
+    } else if (stateId === 'sheet-modal') {
+      activeView = 'list';
+      renderAll();
+      openSheetModal('hw_live');
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   renderAll();
+  syncProtoState();
 })();

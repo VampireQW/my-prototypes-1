@@ -1,818 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-proto-page="student" data-proto-state="default" data-proto-preview="web">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>作业二次扫描订正 · 最终版</title>
+<title>学生端 · 作业与订正报告（度学）</title>
 <link rel="stylesheet" href="styles.css">
-<style>
-  /* V2 专属轻量样式：订正进度可点态 + 新开页提示微调 */
-  .aw-corr-link {
-    border: 0; background: transparent; padding: 0; cursor: pointer;
-    font-size: 12px; color: #33415c; display: inline-flex; align-items: center; gap: 2px;
-  }
-  .aw-corr-link b { color: #6a4df4; }
-  .aw-corr-link:hover b { text-decoration: underline; }
-  .v2-tag {
-    padding: 1px 6px; border-radius: 4px; background: rgba(106, 77, 244, .28);
-    border: 1px solid rgba(167, 139, 250, .45); color: #ddd6fe; font-size: 10.5px; font-weight: 700;
-  }
-  /* 右侧「订正情况」单行 6 列统计卡（A/B/C/D + 未评 + 未交） + 按等级分组名单 */
-  .rp-corr-summary-card {
-    background: #fff; border: 1px solid #e5eaf5; border-radius: 9px;
-    overflow: hidden; margin-bottom: 12px;
-  }
-  .rp-corr-grades-row {
-    display: grid; grid-template-columns: repeat(6, 1fr); padding: 9px 2px;
-    background: #fafbfe;
-  }
-  .rp-cc-item {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; padding: 0 1px; min-width: 0;
-  }
-  .rp-cc-item + .rp-cc-item { border-left: 1px solid #eef1f6; }
-  .rp-g-val { font-size: 14.5px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .rp-g-val.ga { color: #15803d; }
-  .rp-g-val.gb { color: #1d4ed8; }
-  .rp-g-val.gc { color: #b45309; }
-  .rp-g-val.gd { color: #dc2626; }
-  .rp-g-val.gp { color: #d97706; }
-  .rp-g-val.gu { color: #64748b; }
-  .rp-g-lbl { font-size: 10px; font-weight: 700; color: #64748b; white-space: nowrap; }
-  .rp-section-sub {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 12px; font-weight: 700; color: #22315e; margin: 11px 0 6px;
-  }
-  .rp-sec-title { display: inline-flex; align-items: center; gap: 5px; }
-  .rp-section-sub > span:last-child { font-weight: 500; color: #8a94ab; font-size: 11px; }
-  .rp-stu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .rp-stu-chip {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 9px; border-radius: 6px; font-size: 12px;
-    background: #fff; border: 1px solid #e2e7f2; color: #33415c;
-    cursor: pointer; transition: border-color .12s, background .12s, color .12s;
-  }
-  .rp-stu-chip:hover { border-color: #6a4df4; color: #6a4df4; background: #f7f4ff; }
-  .rp-stu-chip.unsub { color: #64748b; background: #f8fafc; }
-  .rp-stu-chip.unsub:hover { border-color: #6a4df4; color: #6a4df4; background: #f7f4ff; }
-  .rp-stu-chip.grade-d { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
-  .rp-stu-chip.grade-d:hover { border-color: #ef4444; background: #fee2e2; color: #b91c1c; }
-  .rp-exempt-wrap {
-    margin-top: 14px; padding-top: 10px; border-top: 1px dashed #dce3f0;
-  }
-  .rp-exempt-hd {
-    margin-top: 0 !important; color: #64748b !important;
-  }
-  .rp-exempt-badge {
-    padding: 1px 5px; border-radius: 4px; background: #ecfdf5; border: 1px solid #a7f3d0;
-    color: #047857; font-size: 10px; font-weight: 700; line-height: 1.3;
-  }
-  .rp-stu-chip.exempt {
-    background: #f8fafc; border-style: dashed; border-color: #cbd5e1; color: #64748b;
-  }
-  .rp-stu-chip.exempt:hover {
-    border-style: solid; border-color: #10b981; color: #047857; background: #ecfdf5;
-  }
-  .rp-exempt-sc {
-    font-style: normal; font-size: 10px; font-weight: 700; color: #10b981;
-  }
-  .rp-chip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
-  .rp-chip-dot.unsub { background: #94a3b8; }
-  .rp-chip-dot.pending { background: #f59e0b; }
-  .rp-chip-dot.grade-d { background: #dc2626; }
-  .rp-chip-dot.grade-c { background: #d97706; }
-  .rp-chip-dot.grade-b { background: #2563eb; }
-  .rp-chip-dot.grade-a { background: #16a34a; }
-  .aw-anom-icon-btn.sm { width: 19px; height: 19px; margin-left: 2px; }
-  .aw-warn-pill {
-    height: 22px; padding: 0 7px; border-radius: 5px;
-    border: 1px solid #ffd59e; background: #fff7eb; color: #c25500;
-    font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
-  }
-  .aw-warn-pill:hover { background: #ffedd5; }
-  .aw-corr-total { color: #5a667d; font-weight: 400; }
-  .aw-anom-icon-btn {
-    width: 22px; height: 22px; border-radius: 50%;
-    border: 1px solid #ffd59e; background: #fff7eb; color: #d96b00;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-    padding: 0; margin-left: 3px; vertical-align: middle;
-    transition: background .12s, border-color .12s;
-  }
-  .aw-anom-icon-btn:hover { background: #ffedd5; border-color: #f59e0b; color: #b45309; }
-  .aw-float-tip {
-    position: fixed;
-    z-index: 9999;
-    padding: 5px 10px;
-    border-radius: 6px;
-    background: rgba(15, 23, 42, .92);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    pointer-events: none;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, .25);
-    transform: translate(-50%, -100%);
-  }
-  .aw-float-tip::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 100%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
-    border-top-color: rgba(15, 23, 42, .92);
-  }
-  .sch-filter-card-v2 {
-    align-items: flex-start !important; gap: 10px 16px !important;
-  }
-  .sch-filter-rows {
-    display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0;
-  }
-  .sch-filter-row {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 13px;
-  }
-  .sch-row-lbl {
-    color: #8a94ab; font-size: 12.5px; min-width: 42px; flex-shrink: 0;
-  }
-  .sch-year-select {
-    height: 30px; padding: 0 10px; border: 1px solid #dce2ee; border-radius: 6px;
-    background: #fff; color: #22315e; font-size: 12.5px; cursor: pointer;
-  }
-  .sch-flat-tabs {
-    display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px;
-  }
-  .sch-flat-btn {
-    border: 0; background: transparent; padding: 4px 8px; border-radius: 5px;
-    font-size: 13px; color: #33415c; cursor: pointer; transition: color .12s, background .12s;
-  }
-  .sch-flat-btn:hover { color: #6a4df4; background: #f5f3ff; }
-  .sch-flat-btn.active { color: #6a4df4; font-weight: 700; }
-  .sch-row-sep {
-    width: 1px; height: 14px; background: #e2e8f0; margin: 0 4px;
-  }
-  .sch-date-range {
-    display: inline-flex; align-items: center; gap: 4px;
-    height: 30px; padding: 0 8px; border: 1px solid #dce2ee; border-radius: 6px;
-    background: #fff; transition: border-color .15s, box-shadow .15s;
-  }
-  .sch-date-range:hover { border-color: #b8c4de; }
-  .sch-date-range:focus-within {
-    border-color: #6a4df4; box-shadow: 0 0 0 2px rgba(106, 77, 244, .12);
-  }
-  .sch-date-range input[type="date"] {
-    border: 0; outline: 0; background: transparent; height: 100%;
-    font-size: 12.5px; color: #22315e; font-variant-numeric: tabular-nums;
-    cursor: pointer; padding: 0;
-  }
-  .sch-date-range input[type="date"]::-webkit-calendar-picker-indicator {
-    cursor: pointer; opacity: .65; margin-left: 2px;
-  }
-  .sch-date-range input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
-  .sch-date-sep {
-    font-size: 12px; color: #94a3b8; padding: 0 2px; user-select: none;
-  }
-  .sch-filter-actions {
-    display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0;
-  }
-  .ssb-row.is-clickable { cursor: pointer; padding: 3px 6px; margin: 0 -6px; border-radius: 6px; transition: background .12s, opacity .12s; }
-  .ssb-row.is-clickable:hover { background: #f5f3ff; }
-  .ssb-row.is-active { background: #f5f3ff; }
-  .ssb-row.is-active .ssb-name { color: #6a4df4; }
-  .ssb-row.is-dimmed { opacity: .45; }
-  .sch-spot-cfg-btn {
-    display: inline-flex; align-items: center; gap: 5px;
-    border-color: #c4b5fd !important; background: #f5f3ff !important; color: #5b21b6 !important;
-    font-weight: 700;
-  }
-  .sch-spot-cfg-btn:hover { background: #ede9fe !important; border-color: #a78bfa !important; }
-  .sch-scope-cfg-btn {
-    display: inline-flex; align-items: center; gap: 5px;
-    border-color: #bfdbfe !important; background: #eff6ff !important; color: #1d4ed8 !important;
-    font-weight: 700;
-  }
-  .sch-scope-cfg-btn:hover { background: #dbeafe !important; border-color: #93c5fd !important; }
-  .sch-hd-title-wrap { display: inline-flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
-  .sch-legend i.lg-line-p {
-    width: 14px; height: 2.5px; border-radius: 2px; background: #6a4df4; vertical-align: 3px;
-  }
-  .sch-legend i.lg-line-g {
-    width: 14px; height: 0; border-top: 2.5px dashed #20b86a; background: transparent; vertical-align: 3px;
-  }
-  .sch-grade-link {
-    border: 0; background: transparent; padding: 2px 8px; border-radius: 6px;
-    font: inherit; font-weight: 700; color: inherit; cursor: pointer;
-    text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
-    transition: background .12s, transform .1s;
-  }
-  .sch-grade-link:hover { text-decoration-style: solid; }
-  .sch-grade-link.ga:hover { background: #ecfdf5; }
-  .sch-grade-link.gb:hover { background: #eff6ff; }
-  .sch-grade-link.gc:hover { background: #fffbeb; }
-  .sch-grade-link.gd:hover { background: #fef2f2; }
-  .sch-grade-zero { color: #cbd5e1; font-weight: 500; }
-
-  /* 考核范围设置弹窗（还原 P2） */
-  .scope-cfg-modal {
-    width: min(980px, 95vw); max-height: 88vh; background: #fff; border-radius: 10px;
-    box-shadow: 0 24px 68px rgba(15, 23, 42, .32); display: flex; flex-direction: column; overflow: hidden;
-  }
-  .scope-modal-hd {
-    padding: 13px 20px; background: #f5f7fb; border-bottom: 1px solid #ebeff5;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .scope-modal-hd h3 { font-size: 15px; font-weight: 700; color: #1e293b; }
-  .scope-modal-bd {
-    flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 10px;
-    display: flex; flex-direction: column; gap: 11px; font-size: 13px; color: #334155;
-  }
-  .scope-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-  }
-  .scope-row-left {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0;
-  }
-  .scope-lbl {
-    font-weight: 700; color: #1e293b; white-space: nowrap; flex-shrink: 0;
-  }
-  .scope-lbl.light { font-weight: 500; color: #475569; }
-  .scope-school-search {
-    width: 196px; height: 32px; padding: 0 11px; border: 1px solid #dce2ee; border-radius: 6px;
-    font-size: 12.5px; color: #334155; outline: 0; transition: border-color .15s;
-  }
-  .scope-school-search:focus { border-color: #1677ff; }
-  .scope-tabs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
-  .scope-tab-btn {
-    border: 0; background: transparent; padding: 3px 7px; border-radius: 4px;
-    font-size: 13px; color: #334155; cursor: pointer; transition: color .12s, background .12s;
-  }
-  .scope-tab-btn:hover { color: #1677ff; background: #eff6ff; }
-  .scope-tab-btn.active { color: #1677ff; font-weight: 700; }
-  .scope-date-box {
-    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
-    border: 1px solid #dce2ee; border-radius: 6px; background: #fff;
-  }
-  .scope-date-box input[type="date"] {
-    border: 0; outline: 0; background: transparent; font-size: 12.5px; color: #334155;
-    font-variant-numeric: tabular-nums; cursor: pointer;
-  }
-  .scope-rule-label {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: #334155;
-  }
-  .scope-rule-label input[type="checkbox"] { accent-color: #1677ff; width: 14px; height: 14px; }
-  .scope-pct-input {
-    width: 48px; height: 26px; padding: 0 6px; border: 1px solid #dce2ee; border-radius: 4px;
-    font-size: 12.5px; color: #1e293b; text-align: center; outline: 0;
-  }
-  .scope-pct-input:focus { border-color: #1677ff; }
-  .scope-summary-cnt { color: #475569; font-size: 13px; }
-  .scope-table-wrap {
-    border: 1px solid #ebeff5; border-radius: 8px; overflow: hidden;
-  }
-  .scope-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .scope-table th {
-    background: #f8fafd; color: #334155; font-weight: 600; text-align: left;
-    padding: 10px 12px; border-bottom: 1px solid #ebeff5; white-space: nowrap;
-  }
-  .scope-table td {
-    padding: 11px 12px; border-bottom: 1px solid #f1f4f9; color: #1e293b; vertical-align: middle;
-  }
-  .scope-table tr:last-child td { border-bottom: 0; }
-  .scope-table tr.is-excluded td { color: #94a3b8; }
-  .scope-link-btn {
-    border: 0; background: transparent; padding: 0; color: #1677ff; font-size: 12.5px;
-    cursor: pointer; text-decoration: none; margin-left: 6px;
-  }
-  .scope-link-btn:hover { text-decoration: underline; }
-  .scope-link-btn.op { margin-left: 0; }
-  .scope-table tr.is-excluded .scope-link-btn.muted-q { color: #94a3b8; cursor: default; pointer-events: none; }
-  .scope-q-editor {
-    padding: 10px 12px; background: #f8fbff; border: 1px solid #d6e4ff; border-radius: 8px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    font-size: 12px;
-  }
-  .scope-q-checks { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .scope-q-checks label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: #334155; }
-  .scope-q-checks input { accent-color: #1677ff; }
-  .scope-modal-ft {
-    padding: 12px 20px; border-top: 1px solid #ebeff5; background: #fff;
-    display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap;
-  }
-  .scope-apply-pages {
-    display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: #334155;
-  }
-  .scope-apply-pages label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-  .scope-apply-pages label.is-disabled { color: #94a3b8; cursor: not-allowed; }
-  .scope-apply-pages input { accent-color: #1677ff; width: 14px; height: 14px; }
-  .scope-confirm-btn {
-    height: 34px; padding: 0 22px; border-radius: 6px; border: 0;
-    background: #1677ff; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-  .scope-confirm-btn:hover { background: #0958d9; }
-
-  /* 校级 A/B/C/D 学生订正详情看卷弹窗（参考评阅页双页/对比画布） */
-  .sgv-modal {
-    width: min(1440px, 96vw); height: min(92vh, 880px); background: #fff; border-radius: 12px;
-    box-shadow: 0 24px 68px rgba(15, 23, 42, .42); display: flex; flex-direction: column; overflow: hidden;
-  }
-  .sgv-hd {
-    padding: 11px 18px; border-bottom: 1px solid #ebeff5; background: #fff;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
-  }
-  .sgv-hd-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
-  .sgv-hd h3 { font-size: 15px; color: #1e293b; font-weight: 700; }
-  .sgv-grade-pill {
-    padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap;
-  }
-  .sgv-grade-pill.ga { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
-  .sgv-grade-pill.gb { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-  .sgv-grade-pill.gc { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-  .sgv-grade-pill.gd { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-  .sgv-hd-meta { font-size: 12px; color: #64748b; }
-  .sgv-body {
-    flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 310px; overflow: hidden;
-  }
-  .sgv-canvas-col {
-    background: #1b2232; display: flex; flex-direction: column; min-height: 0; position: relative; overflow: hidden;
-  }
-  .sgv-top-float {
-    position: absolute; top: 10px; right: 14px; z-index: 12;
-  }
-  .sgv-seg {
-    display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px;
-    background: rgba(15, 23, 42, .82); border: 1px solid rgba(255, 255, 255, .14);
-    backdrop-filter: blur(6px); box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
-  }
-  .sgv-seg-btn {
-    border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 600;
-    padding: 4px 11px; border-radius: 5px; cursor: pointer; white-space: nowrap;
-    transition: background .14s, color .14s;
-  }
-  .sgv-seg-btn:hover { color: #fff; }
-  .sgv-seg-btn.active { background: #6a4df4; color: #fff; }
-  .sgv-viewport {
-    flex: 1; min-height: 0; overflow: auto; position: relative;
-    padding: 48px 54px 66px;
-  }
-  .sgv-page-arrow {
-    position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
-    width: 36px; height: 36px; border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, .2); background: rgba(15, 23, 42, .72); color: #f8fafc;
-    font-size: 22px; line-height: 1; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px); transition: background .14s, border-color .14s, opacity .14s;
-  }
-  .sgv-page-arrow.prev { left: 10px; }
-  .sgv-page-arrow.next { right: 10px; }
-  .sgv-page-arrow:hover:not(:disabled) { background: rgba(106, 77, 244, .92); border-color: rgba(167, 139, 250, .8); }
-  .sgv-page-arrow:disabled { opacity: .22; cursor: not-allowed; }
-  .sgv-stage {
-    width: 100%; min-height: 100%; display: flex; align-items: center; justify-content: center;
-  }
-  .sgv-stage.fit-page { height: 100%; }
-  .sgv-stage.fill-width { align-items: flex-start; }
-  .sgv-spread {
-    position: relative; display: inline-flex; align-items: stretch; gap: 0;
-    background: #fff; border-radius: 4px; overflow: hidden;
-    box-shadow: 0 14px 42px rgba(0, 0, 0, .52);
-    transform-origin: center center; transition: transform .15s ease;
-    max-width: 100%;
-  }
-  .sgv-spread.is-dual::after {
-    content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 22px; transform: translateX(-50%);
-    background: linear-gradient(90deg, transparent, rgba(15, 23, 42, .16) 48%, rgba(15, 23, 42, .24) 50%, rgba(15, 23, 42, .12) 54%, transparent);
-    pointer-events: none; z-index: 6;
-  }
-  .sgv-spread.is-compare {
-    gap: 12px; background: transparent; box-shadow: none; overflow: visible;
-  }
-  .sgv-spread.is-compare .sgv-sheet {
-    border: 0 !important; border-radius: 4px; overflow: hidden;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, .52);
-  }
-  .sgv-sheet {
-    position: relative; line-height: 0; background: #fff;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .sgv-spread.is-dual .sgv-sheet.left { border-right: 1px solid #d8dee9; }
-  .sgv-stage.fit-page .sgv-sheet img {
-    display: block; max-height: calc(min(92vh, 880px) - 172px); max-width: 100%;
-    width: auto; height: auto; object-fit: contain; pointer-events: none;
-  }
-  .sgv-stage.fit-page .sgv-spread.is-dual .sgv-sheet img,
-  .sgv-stage.fit-page .sgv-spread.is-compare .sgv-sheet img {
-    max-width: calc((min(1440px, 96vw) - 310px - 128px) / 2);
-  }
-  .sgv-stage.fill-width .sgv-spread { width: min(1100px, 100%); transform-origin: top center; }
-  .sgv-stage.fill-width .sgv-spread.is-single { width: min(820px, 100%); }
-  .sgv-stage.fill-width .sgv-sheet { flex: 1; }
-  .sgv-stage.fill-width .sgv-sheet img { display: block; width: 100%; height: auto; pointer-events: none; }
-  .sgv-marks-svg {
-    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4;
-  }
-  .sgv-pgno {
-    position: absolute; bottom: 8px; padding: 2px 9px; border-radius: 99px;
-    background: rgba(15, 23, 42, .68); color: #f8fafc; font-size: 10.5px; font-weight: 600;
-    line-height: 1.4; z-index: 7; pointer-events: none;
-  }
-  .sgv-sheet.left .sgv-pgno { left: 10px; }
-  .sgv-sheet.right .sgv-pgno { right: 10px; }
-  .sgv-spread.is-compare .sgv-sheet.left .sgv-pgno { background: rgba(30, 64, 175, .88); }
-  .sgv-spread.is-compare .sgv-sheet.right .sgv-pgno { background: rgba(106, 77, 244, .92); }
-  .sgv-bottom-dock {
-    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 12;
-    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px;
-    background: rgba(15, 23, 42, .88); border: 1px solid rgba(255, 255, 255, .16);
-    color: #f8fafc; backdrop-filter: blur(8px); box-shadow: 0 8px 26px rgba(0, 0, 0, .4); white-space: nowrap;
-  }
-  .sgv-dock-seg {
-    display: inline-flex; background: rgba(255, 255, 255, .1); padding: 2px; border-radius: 99px; gap: 2px;
-  }
-  .sgv-dock-seg.is-muted { opacity: .55; }
-  .sgv-dseg-btn {
-    border: 0; background: transparent; color: #cbd5e1; font-size: 11.5px; font-weight: 600;
-    padding: 3px 9px; border-radius: 99px; cursor: pointer;
-  }
-  .sgv-dseg-btn:hover { color: #fff; }
-  .sgv-dseg-btn.active { background: #6a4df4; color: #fff; }
-  .sgv-dock-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, .18); }
-  .sgv-marks-switch {
-    border: 0; background: transparent; color: #e2e8f0; font-size: 11.5px; font-weight: 600;
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 3px;
-  }
-  .sgv-sw-track {
-    width: 28px; height: 16px; border-radius: 99px; background: #475569;
-    position: relative; transition: background .16s ease; flex-shrink: 0;
-  }
-  .sgv-sw-knob {
-    position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
-    background: #fff; transition: left .16s ease; box-shadow: 0 1px 3px rgba(0, 0, 0, .28);
-  }
-  .sgv-marks-switch.on .sgv-sw-track { background: #6a4df4; }
-  .sgv-marks-switch.on .sgv-sw-knob { left: 14px; }
-  .sgv-dock-pg { font-size: 11.5px; color: #cbd5e1; font-variant-numeric: tabular-nums; padding: 0 2px; }
-  .sgv-tool-btn {
-    border: 0; background: rgba(255, 255, 255, .1); color: #e2e8f0; font-size: 11.5px; font-weight: 600;
-    height: 24px; padding: 0 8px; border-radius: 99px; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .sgv-tool-btn:hover { background: rgba(255, 255, 255, .2); color: #fff; }
-  .sgv-tool-btn.active { background: #6a4df4; color: #fff; }
-  .sgv-zoom-val { font-size: 11px; color: #cbd5e1; min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
-  .corr-paper-stamp {
-    position: absolute; top: 10px; left: 10px; z-index: 8; max-width: calc(100% - 20px);
-    display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 8px;
-    border-radius: 8px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(4px);
-    border: 1.5px solid #cbd5e1; box-shadow: 0 3px 12px rgba(15, 23, 42, .16);
-    line-height: 1.4; pointer-events: none; text-align: left;
-  }
-  .corr-paper-stamp[hidden] { display: none !important; }
-  .corr-paper-stamp .cps-grade {
-    font-size: 16px; font-weight: 900; line-height: 1; padding: 3px 7px;
-    border-radius: 5px; flex-shrink: 0;
-  }
-  .corr-paper-stamp .cps-text { font-size: 12.5px; font-weight: 600; color: #1e293b; word-break: break-word; }
-  .corr-paper-stamp.grade-a { border-color: #86efac; }
-  .corr-paper-stamp.grade-a .cps-grade { background: #16a34a; color: #fff; }
-  .corr-paper-stamp.grade-b { border-color: #93c5fd; }
-  .corr-paper-stamp.grade-b .cps-grade { background: #2563eb; color: #fff; }
-  .corr-paper-stamp.grade-c { border-color: #fcd34d; }
-  .corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
-  .corr-paper-stamp.grade-d { border-color: #fca5a5; }
-  .corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
-  .sgv-info-col {
-    border-left: 1px solid #ebeff5; background: #fafbfe; display: flex; flex-direction: column; min-height: 0;
-  }
-  .sgv-info-scroll {
-    flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px;
-  }
-  .sgv-stu-card {
-    background: #fff; border: 1px solid #e5eaf5; border-radius: 10px; padding: 12px 14px;
-  }
-  .sgv-stu-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-  .sgv-stu-name { font-size: 16px; font-weight: 800; color: #1e293b; }
-  .sgv-stu-score { font-size: 13px; font-weight: 700; color: #475569; }
-  .sgv-stu-meta { font-size: 12px; color: #64748b; line-height: 1.65; }
-  .sgv-live-pill {
-    display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
-    background: #ecfdf5; color: #15803d; font-size: 10.5px; font-weight: 700; vertical-align: 1px;
-  }
-  .sgv-eval-card {
-    background: #fff; border: 1px solid #e5eaf5; border-radius: 10px; padding: 12px 14px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .sgv-card-lbl { font-size: 12px; font-weight: 700; color: #64748b; }
-  .sgv-eval-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .sgv-eval-teacher { font-size: 12px; color: #64748b; }
-  .sgv-comment-box {
-    padding: 10px 12px; border-radius: 8px; background: #f8faff; border: 1px solid #e5ebf6;
-    font-size: 13px; color: #1e293b; line-height: 1.6;
-  }
-  .sgv-comment-box.empty { color: #94a3b8; font-style: italic; }
-  .sgv-wrong-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .sgv-wchip {
-    padding: 3px 8px; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca;
-    color: #dc2626; font-size: 11.5px; font-weight: 700;
-  }
-  .sgv-nav-ft {
-    padding: 12px 16px; border-top: 1px solid #ebeff5; background: #fff;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
-  }
-  .sgv-nav-pos { font-size: 12.5px; font-weight: 700; color: #475569; font-variant-numeric: tabular-nums; }
-  @media (max-width: 820px) {
-    .sgv-body { grid-template-columns: 1fr; }
-    .sgv-info-col { border-left: 0; border-top: 1px solid #ebeff5; max-height: 45%; }
-  }
-  .sch-kpi-grades {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
-    margin: 7px 0 6px;
-  }
-  .skg-item {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 4px 1px; border-radius: 6px; background: #f8fafc; border: 1px solid #edf1f8;
-    min-width: 0;
-  }
-  .skg-item.gd { background: #fef2f2; border-color: #fecaca; }
-  .skg-lbl { font-size: 10px; color: #64748b; font-weight: 600; white-space: nowrap; }
-  .skg-item.gd .skg-lbl { color: #b91c1c; }
-  .skg-pct { font-size: 13px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; margin-top: 1px; }
-  .skg-pct.ga { color: #15803d; }
-  .skg-pct.gb { color: #1d4ed8; }
-  .skg-pct.gc { color: #b45309; }
-  .skg-pct.gd { color: #dc2626; }
-  .skg-cnt { font-size: 10px; color: #8a94ab; font-variant-numeric: tabular-nums; }
-  .sch-th-grade, .sch-td-grade { text-align: center !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .sch-td-grade { font-weight: 700; }
-  .sch-th-grade.ga, .sch-td-grade.ga { color: #15803d; }
-  .sch-th-grade.gb, .sch-td-grade.gb { color: #1d4ed8; }
-  .sch-th-grade.gc, .sch-td-grade.gc { color: #b45309; }
-  .sch-th-grade.gd, .sch-td-grade.gd { color: #dc2626; }
-  .sch-table th { white-space: nowrap; }
-  .sch-th-sortable { cursor: pointer; user-select: none; transition: background .12s, color .12s; }
-  .sch-th-sortable:hover { background: #f3f1ff !important; }
-  .sch-th-sortable.is-sorted { background: #f6f4ff !important; }
-  .sch-sort-btn {
-    border: 0; background: transparent; padding: 0; color: inherit; font: inherit;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 4px; vertical-align: middle;
-  }
-  .sch-sort-carets {
-    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; line-height: 0; flex-shrink: 0;
-  }
-  .sch-sort-carets .c-up,
-  .sch-sort-carets .c-down {
-    width: 0; height: 0; display: block;
-    border-left: 3.5px solid transparent;
-    border-right: 3.5px solid transparent;
-  }
-  .sch-sort-carets .c-up { border-bottom: 4.5px solid #cbd5e1; }
-  .sch-sort-carets .c-down { border-top: 4.5px solid #cbd5e1; }
-  .sch-th-sortable.sort-asc .c-up { border-bottom-color: #6a4df4; }
-  .sch-th-sortable.sort-desc .c-down { border-top-color: #6a4df4; }
-  .spot-cfg-modal {
-    width: min(460px, 94vw); background: #fff; border-radius: 12px;
-    box-shadow: 0 22px 64px rgba(15, 23, 42, .32); overflow: hidden;
-  }
-  .spot-cfg-field { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-  .spot-cfg-field label { font-size: 13px; font-weight: 700; color: #1e293b; }
-  .spot-cfg-input-wrap {
-    display: inline-flex; align-items: center; gap: 8px;
-  }
-  .spot-cfg-input-box {
-    display: inline-flex; align-items: center; width: 144px; height: 38px;
-    border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; overflow: hidden;
-    transition: border-color .15s, box-shadow .15s;
-  }
-  .spot-cfg-input-box:focus-within {
-    border-color: #6a4df4; box-shadow: 0 0 0 3px rgba(106, 77, 244, .14);
-  }
-  .spot-cfg-input-box input {
-    width: 100%; height: 100%; border: 0; outline: 0; padding: 0 10px;
-    font-size: 16px; font-weight: 800; color: #1e293b; font-variant-numeric: tabular-nums;
-  }
-  .spot-cfg-unit {
-    padding: 0 11px; height: 100%; display: inline-flex; align-items: center;
-    background: #f8fafc; border-left: 1px solid #e2e8f0; color: #475569; font-weight: 700; font-size: 14px;
-  }
-  .spot-cfg-range-hint { font-size: 12px; color: #64748b; }
-  .spot-cfg-err { font-size: 12px; color: #dc2626; font-weight: 600; min-height: 16px; }
-  .spot-cfg-presets {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 14px;
-  }
-  .spot-cfg-presets span { font-size: 12px; color: #64748b; }
-  .spot-preset-btn {
-    height: 28px; padding: 0 11px; border-radius: 6px; border: 1px solid #dbe2ef;
-    background: #f8fafc; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer;
-    transition: all .12s;
-  }
-  .spot-preset-btn:hover { border-color: #6a4df4; color: #6a4df4; background: #f5f3ff; }
-  .spot-preset-btn.active { border-color: #6a4df4; background: #6a4df4; color: #fff; }
-  .spot-cfg-note {
-    padding: 10px 12px; border-radius: 8px; background: #f8faff; border: 1px solid #e5ebf6;
-    font-size: 12px; color: #475569; line-height: 1.65;
-  }
-  .spot-cfg-note b { color: #22315e; }
-  .rp-chip-legend {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: -2px 0 7px;
-    font-size: 10.5px; color: #8a94ab;
-  }
-  .rp-chip-legend span { display: inline-flex; align-items: center; gap: 4px; }
-  /* 右侧「作业本」Tab 二级切换 + 还原图 2 的紧凑多列姓名网格 */
-  .rp-switch { display: flex; gap: 16px; margin-bottom: 12px; border-bottom: 1px solid #edf0f6; padding-bottom: 6px; }
-  .rp-switch-item {
-    border: 0; background: transparent; padding: 2px 0 4px; font-size: 12.5px; color: #6b7690;
-    cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -7px;
-  }
-  .rp-switch-item:hover { color: #6a4df4; }
-  .rp-switch-item.active { color: #6a4df4; font-weight: 700; border-bottom-color: #6a4df4; }
-  .wb-grid-hd {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 12px; color: #4a5568; margin-bottom: 10px;
-  }
-  .wb-grid-hd .ok-ic { color: #20b86a; font-weight: 800; margin-right: 4px; }
-  .wb-grid-hd .miss-ic { color: #ef4444; font-weight: 800; margin-right: 4px; }
-  .wb-grid-hd .scan-dt { font-size: 11px; color: #8a94ab; }
-  .wb-name-grid {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 6px; margin-bottom: 16px;
-  }
-  .wb-stu-btn {
-    border: 0; background: transparent; padding: 2px 0; text-align: left;
-    font-size: 12.5px; color: #33415c; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
-  }
-  .wb-stu-btn:hover { color: #6a4df4; }
-  .wb-stu-btn.missing { color: #8a94ab; cursor: default; }
-  .wb-tag-mini {
-    width: 15px; height: 15px; border-radius: 3px; font-size: 10px; font-weight: 700;
-    color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .wb-tag-mini.err { background: #ef5350; }
-  .wb-tag-mini.good { background: #26c281; }
-  /* 还原原度学题目卡片样式 + 订正进度融入 meta 行 */
-  .q-flag { color: #ff9c40; font-size: 13px; }
-  .q-meta-left { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .q-meta-right { display: inline-flex; align-items: center; gap: 14px; color: #69758b; }
-  .q-meta-right span { cursor: pointer; }
-  .q-meta-right span:hover { color: #6a4df4; }
-  .q-meta-corr {
-    border: 0; background: transparent; padding: 0; font-size: 12px; color: #5a667d; cursor: pointer;
-  }
-  .q-meta-corr b { color: #6a4df4; font-weight: 700; }
-  .q-meta-corr:hover b { text-decoration: underline; }
-  .option-stats { margin-top: 12px; display: grid; grid-template-columns: 1fr 1.3fr; border: 1px solid #edf0f5; border-radius: 7px; overflow: hidden; font-size: 12px; }
-  .stat-lines { padding: 8px 10px; }
-  .stat-line { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: #5a667d; }
-  .opt { width: 28px; text-align: center; border-radius: 4px; background: #fff0f0; color: #ff6d70; font-weight: 600; flex-shrink: 0; }
-  .opt.correct { color: #20b86a; background: #e9f9f0; }
-  .mini-bar { flex: 1; height: 6px; background: #edf1f8; border-radius: 3px; overflow: hidden; }
-  .mini-bar i { display: block; height: 100%; background: #78df9c; }
-  .mini-bar.wrong i { background: #ff9b9d; }
-  .student-names { padding: 10px 12px; border-left: 1px solid #edf0f5; color: #65708a; line-height: 1.8; }
-  /* 左下角未加入课程作业卡片：单行融合班级/时间与订正进度，去掉多余「查看 →」 */
-  .upi-meta-inline {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin-top: 5px; font-size: 11.5px; color: #8a94ab;
-  }
-  .upi-meta-info {
-    display: inline-flex; align-items: center; gap: 8px; min-width: 0;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .upi-meta-corr {
-    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
-  }
-
-  /* 扫描仪端：方案 1 / 方案 2 顶部切换器 + 方案 2 左侧独立「作业订正」入口 */
-  #stageScanner .scanner-shell {
-    flex-direction: column;
-    justify-content: safe center;
-    gap: 14px;
-    padding: 16px 20px 20px;
-  }
-  #stageScanner .scanner-device { flex-shrink: 0; }
-  .sc-scheme-bar {
-    flex-shrink: 0;
-    width: min(1020px, 100%);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    background: rgba(255, 255, 255, .86);
-    border: 1px solid #cbd9f5;
-    border-radius: 12px;
-    padding: 6px 10px;
-    box-shadow: 0 4px 14px rgba(24, 58, 130, .06);
-  }
-  .sc-scheme-tabs {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .sc-scheme-btn {
-    border: 1px solid transparent;
-    background: transparent;
-    color: #475569;
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 6px 13px;
-    border-radius: 8px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
-  }
-  .sc-scheme-btn:hover { background: #f1f5fe; color: #1e3a8a; }
-  .sc-scheme-btn.active {
-    background: #0052ff;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(0, 82, 255, .24);
-  }
-  .sc-scheme-btn .sc-scheme-pill {
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 99px;
-    background: rgba(0, 82, 255, .1);
-    color: #0052ff;
-  }
-  .sc-scheme-btn.active .sc-scheme-pill {
-    background: rgba(255, 255, 255, .22);
-    color: #fff;
-  }
-  .sc-scheme-desc {
-    font-size: 12px;
-    color: #64748b;
-  }
-  /* 方案 1：隐藏左侧独立「作业订正」入口与范围标签 */
-  .scanner-device[data-layout="inline"] .sc-nav-corr { display: none; }
-  .scanner-device[data-layout="inline"] .sc-scope-badge { display: none; }
-  /* 方案 2：隐藏右上角模式切换，左侧展示 4 个触控大按钮 */
-  .scanner-device[data-layout="standalone"] .sc-mode-switch { display: none; }
-  .scanner-device[data-layout="standalone"] .sc-nav { gap: 13px; }
-  .scanner-device[data-layout="standalone"] .sc-nav-btn {
-    height: 70px;
-    font-size: 20px;
-    border-radius: 14px;
-    gap: 10px;
-  }
-  .scanner-device[data-layout="standalone"] .sc-nav-corr.active {
-    background: #0052ff;
-    border-color: #0052ff;
-    color: #ffffff;
-    box-shadow: 0 8px 20px rgba(0, 82, 255, .28);
-  }
-  .scanner-device[data-layout="standalone"] .sc-nav-corr:not(.active):hover {
-    border-color: #7da6ff;
-    color: #0052ff;
-    box-shadow: 0 8px 18px rgba(0, 82, 255, .12);
-  }
-  .sc-scope-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 99px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    color: #1d4ed8;
-    font-size: 12.5px;
-    font-weight: 700;
-  }
-  .sc-scope-badge::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #0052ff;
-  }
-  .sc-scope-badge[hidden] { display: none; }
-  .sc-demo-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  /* 页内嵌入子端舞台（学生端 / 移动端 App）与全屏子页层（评阅 / 电子作业本） */
-  .embedded-stage-frame {
-    width: 100%; height: 100%; border: 0; display: block; flex: 1; min-height: 0; background: #f5f7fb;
-  }
-  .subpage-overlay {
-    position: fixed; inset: 0; z-index: 120; background: #141923;
-    display: flex; flex-direction: column;
-  }
-  .subpage-overlay[hidden] { display: none !important; }
-  .subpage-frame { width: 100%; height: 100%; border: 0; display: block; flex: 1; min-height: 0; }
-  .subpage-float-close {
-    position: fixed; top: 8px; right: 14px; z-index: 125;
-    height: 28px; padding: 0 12px; border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, .28); background: rgba(15, 23, 42, .88);
-    color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
-  }
-  .subpage-float-close:hover { background: #6a4df4; border-color: #826bff; }
-</style>
+<link rel="stylesheet" href="student.css">
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -1122,801 +315,407 @@
 </script>
 </head>
 <body>
-
-  <!-- ================= 顶部演示角色切换条 ================= -->
-  <div class="demo-bar" role="navigation" aria-label="演示视角切换">
+  <!-- 顶部演示切换条（切换演示学生身份 & 联动教师端 V2） -->
+  <div class="demo-bar" role="navigation" aria-label="演示导航">
     <div class="demo-brand">
       <span class="demo-dot" aria-hidden="true"></span>
-      <span class="demo-title">作业二次扫描订正</span>
-      <span class="v2-tag">最终版 · A/B/C/D 抽查闭环</span>
+      <span class="demo-title">学生端 · 作业列表与新版作业报告</span>
     </div>
-    <div class="demo-tabs" role="tablist">
-      <button type="button" class="demo-tab" role="tab" aria-selected="false" data-role-view="scanner">
-        <span class="demo-step">1</span>扫描仪端 · 首页
-      </button>
-      <button type="button" class="demo-tab active" role="tab" aria-selected="true" data-role-view="teacher">
-        <span class="demo-step">2</span>教师端 · 作业详情
-        <span class="demo-badge" id="demoTeacherPendingBadge">订正 9/12</span>
-      </button>
-      <button type="button" class="demo-tab" role="tab" aria-selected="false" data-role-view="student">
-        <span class="demo-step">3</span>学生端 · 作业与报告
-      </button>
-      <button type="button" class="demo-tab" role="tab" aria-selected="false" data-role-view="mobile">
-        <span class="demo-step">4</span>移动端 App（师/生）
-      </button>
-      <button type="button" class="demo-tab" role="tab" aria-selected="false" data-role-view="school">
-        <span class="demo-step">5</span>校级端 · 订正情况统计
-      </button>
+    <div class="demo-tabs">
+      <label style="color:#cbd5e1;font-size:12px;">体验学生身份：</label>
+      <select id="demoStudentSelect" class="stu-switcher" aria-label="切换体验学生身份">
+        <option value="s6" selected>陈思远（演示：订正 D · 未订正）</option>
+        <option value="s1">张子轩（演示：已交订正 · 未评）</option>
+        <option value="s7">刘思琪（演示：订正 A · 全部订正）</option>
+        <option value="s9">吴雨欣（演示：订正 B · 大部分订正）</option>
+        <option value="s5">孙佳怡（演示：订正 C · 小部分订正）</option>
+        <option value="s10">林嘉豪（演示：未交订正）</option>
+      </select>
     </div>
     <div class="demo-actions">
-      <a class="demo-btn" id="btnCompareV1" href="index.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">对照 V1（页内版）</a>
-      <button type="button" class="demo-btn" id="btnOpenGuide">V2 方案说明</button>
-      <button type="button" class="demo-btn ghost" id="btnResetDemo" title="恢复初始演示数据">重置数据</button>
+      <a class="demo-btn" id="stuBackV2Link" href="v2.html" style="text-decoration:none;display:inline-flex;align-items:center;">← 返回教师端 V2</a>
+      <button type="button" class="demo-btn ghost" id="stuResetBtn">重置数据</button>
     </div>
   </div>
 
-  <!-- ================= 视角 1：扫描仪客户端 ================= -->
-  <main class="role-stage" id="stageScanner">
-    <div class="scanner-shell">
-      <div class="sc-scheme-bar" role="region" aria-label="扫描仪入口方案对比">
-        <div class="sc-scheme-tabs" role="tablist" aria-label="扫描仪交互方案">
-          <button type="button" class="sc-scheme-btn" role="tab" aria-selected="false" data-sc-layout="inline">
-            <span>方案 1：一键扫描内切模式</span>
-          </button>
-          <button type="button" class="sc-scheme-btn active" role="tab" aria-selected="true" data-sc-layout="standalone">
-            <span>方案 2：左侧独立「作业订正」入口</span>
-            <span class="sc-scheme-pill">仅支持作业</span>
-          </button>
-        </div>
-        <span class="sc-scheme-desc" id="scSchemeDesc">独立一级入口直观醒目，支持带二维码或数字串的作业答卷订正留痕</span>
+  <div class="stu-app">
+    <!-- 学生端顶部栏 -->
+    <header class="stu-topbar">
+      <div class="stu-logo">
+        <span class="dx-logo-mark">度</span>
+        <span class="dx-word"><b>度学</b><small>duxue.cn</small></span>
+        <span class="dx-dot">|</span>
+        <span class="stu-school">度学高中演示学校</span>
       </div>
+      <div class="stu-page-name">作业</div>
+      <div class="stu-top-right">
+        <span id="stuHeaderName">陈思远 · 高二(6)班</span>
+        <span class="stu-avatar" id="stuHeaderAvatar">陈</span>
+      </div>
+    </header>
 
-      <div class="scanner-device" id="scannerDevice" data-mode="correction" data-layout="standalone">
-        <header class="sc-topbar">
-          <div class="sc-school">
-            <svg class="sc-ic-school" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/><path d="M9 21v-5h6v5"/>
-              <path d="M9 11h1M14 11h1M9 14h1M14 14h1"/><path d="M12 5V2.5M12 2.5h3v1.8h-3"/>
-            </svg>
-            <span>怀仁市第一中学</span>
-          </div>
-          <div class="sc-status-right">
-            <span class="sc-wifi">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>
-              </svg>
-              <span>已连接</span>
-            </span>
-            <button type="button" class="sc-settings-btn" id="scSettingsBtn">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
-              </svg>
-              <span>设置</span>
-            </button>
-          </div>
-        </header>
+    <div class="stu-body">
+      <!-- 左侧导航（完整还原学生端蓝紫淡底） -->
+      <aside class="stu-sidenav" aria-label="学生端导航">
+        <div class="stu-nav-item" data-demo-toast="学生首页（演示入口）"><span class="stu-nav-ic">⌂</span><span>学生首页</span></div>
+        <div class="stu-nav-item active" id="stuNavHw"><span class="stu-nav-ic">▤</span><span>作业</span></div>
+        <div class="stu-nav-item" data-demo-toast="考试（演示入口）"><span class="stu-nav-ic">▣</span><span>考试</span></div>
+        <div class="stu-nav-item" data-demo-toast="错题本（演示入口）"><span class="stu-nav-ic">☰</span><span>错题本</span></div>
+        <div class="stu-nav-item" data-demo-toast="试卷库（演示入口）"><span class="stu-nav-ic">❐</span><span>试卷库</span></div>
+        <div class="stu-nav-item" data-demo-toast="微课视频（演示入口）"><span class="stu-nav-ic">▷</span><span>微课视频</span></div>
+        <div class="stu-nav-item" data-demo-toast="资源库（演示入口）"><span class="stu-nav-ic">◇</span><span>资源库</span></div>
+      </aside>
 
-        <div class="sc-body">
-          <nav class="sc-nav" aria-label="扫描仪功能导航">
-            <button type="button" class="sc-nav-btn active" data-sc-nav="quick">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="4" width="13" height="16" rx="2.5"/><path d="M8 9h5M8 13h5M8 17h3"/>
-                <path d="M17 7h1.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5H17"/>
-              </svg>
-              <span>一键扫描</span>
-            </button>
-            <button type="button" class="sc-nav-btn sc-nav-corr" id="scNavCorrection" data-sc-nav="correction">
-              <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
-              </svg>
-              <span>作业订正</span>
-            </button>
-            <button type="button" class="sc-nav-btn" data-sc-nav="exam">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 14v3M12 11v6M16 8v9"/>
-              </svg>
-              <span>考试管理</span>
-            </button>
-            <button type="button" class="sc-nav-btn" data-sc-nav="research">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="9.5" cy="9.5" r="3.5"/><path d="M4 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 7h4M16 11h3"/>
-              </svg>
-              <span>数字教研</span>
-            </button>
-          </nav>
-
-          <section class="sc-card" aria-label="一键扫描工作区">
-            <div class="sc-card-head">
-              <div class="sc-state-pill" id="scStatePill">
-                <span class="sc-state-dot"></span>
-                <span id="scStateText">待扫描…</span>
+      <!-- 主工作区：作业列表 <-> 新版作业报告 -->
+      <main class="stu-main">
+        <!-- 视图 1：作业列表页（订正等级列 + C·D 关注筛选） -->
+        <section class="stu-list-view" id="stuListView">
+          <div class="stu-filter-panel">
+            <div class="stu-filter-rows">
+              <div class="stu-frow">
+                <span class="stu-flabel">年级：</span>
+                <span class="stu-fopt active">高二</span>
               </div>
-              <div class="sc-scope-badge" id="scScopeBadge" hidden>仅支持作业</div>
-              <div class="sc-mode-switch" role="radiogroup" aria-label="扫描用途切换">
-                <button type="button" class="sc-mode-opt active" role="radio" aria-checked="true" data-scan-mode="normal">
-                  <span class="sc-mode-main">常规扫描</span>
-                  <span class="sc-mode-sub">批改出分</span>
-                </button>
-                <button type="button" class="sc-mode-opt" role="radio" aria-checked="false" data-scan-mode="correction">
-                  <span class="sc-mode-main">订正扫描</span>
-                  <span class="sc-mode-sub">留痕不批改</span>
+              <div class="stu-frow">
+                <span class="stu-flabel">学科：</span>
+                <span class="stu-fopt active">全部</span>
+                <span class="stu-fopt">化学</span>
+              </div>
+            </div>
+            <div class="stu-date-box">2026/09/01 ~ 2026/12/08</div>
+          </div>
+
+          <div class="stu-table-card">
+            <div class="stu-list-bar">
+              <div class="stu-list-tabs" id="stuListTabs">
+                <button type="button" class="stu-ltab active" data-list-tab="all">全部</button>
+                <button type="button" class="stu-ltab" id="stuReworkTab" data-list-tab="attention" hidden>
+                  C·D需关注 <span class="stu-ltab-dot" id="stuReworkCount">1</span>
                 </button>
               </div>
-            </div>
-
-            <div class="sc-stage-visual">
-              <div class="sc-illustration" id="scIllustration">
-                <svg viewBox="0 0 320 238" width="290" height="216" aria-hidden="true">
-                  <rect x="64" y="34" width="192" height="72" rx="10" fill="#5e92ff"/>
-                  <rect x="74" y="40" width="172" height="62" rx="6" fill="#92b7ff"/>
-                  <g fill="#6b9bff" opacity="0.6">
-                    <rect x="82" y="46" width="5" height="48" rx="2"/><rect x="94" y="46" width="5" height="48" rx="2"/>
-                    <rect x="221" y="46" width="5" height="48" rx="2"/><rect x="233" y="46" width="5" height="48" rx="2"/>
-                  </g>
-                  <g class="sc-paper-sheet" id="scPaperSheet">
-                    <rect x="92" y="4" width="136" height="106" rx="4" fill="#ffffff" stroke="#dce6fb" stroke-width="1.5"/>
-                    <rect x="102" y="14" width="44" height="5" rx="2" fill="#cdd7ec"/>
-                    <rect x="102" y="23" width="32" height="4" rx="2" fill="#e2e9f7"/>
-                    <g fill="#b8c6e0">
-                      <rect x="158" y="14" width="8" height="4" rx="1"/><rect x="169" y="14" width="8" height="4" rx="1"/><rect x="180" y="14" width="8" height="4" rx="1"/>
-                      <rect x="158" y="21" width="8" height="4" rx="1"/><rect x="169" y="21" width="8" height="4" rx="1"/><rect x="180" y="21" width="8" height="4" rx="1"/>
-                      <rect x="158" y="28" width="8" height="4" rx="1"/><rect x="169" y="28" width="8" height="4" rx="1"/><rect x="180" y="28" width="8" height="4" rx="1"/>
-                    </g>
-                    <g transform="translate(194,13)">
-                      <rect width="22" height="22" rx="2" fill="#1e293b"/>
-                      <rect x="2" y="2" width="6" height="6" fill="#fff"/><rect x="3.5" y="3.5" width="3" height="3" fill="#1e293b"/>
-                      <rect x="14" y="2" width="6" height="6" fill="#fff"/><rect x="15.5" y="3.5" width="3" height="3" fill="#1e293b"/>
-                      <rect x="2" y="14" width="6" height="6" fill="#fff"/><rect x="3.5" y="15.5" width="3" height="3" fill="#1e293b"/>
-                      <rect x="11" y="11" width="4" height="4" fill="#fff"/><rect x="16" y="16" width="4" height="4" fill="#fff"/>
-                    </g>
-                    <line x1="102" y1="42" x2="218" y2="42" stroke="#e4eaf7" stroke-width="1.5"/>
-                    <rect x="102" y="50" width="22" height="4" rx="2" fill="#cfd8ea"/>
-                    <rect x="102" y="68" width="114" height="1.5" fill="#edf1fa"/>
-                    <rect x="102" y="84" width="28" height="4" rx="2" fill="#cfd8ea"/>
-                    <g class="sc-red-marks" id="scRedMarks" opacity="0">
-                      <path d="M132 52 l14 -5 l8 6 l18 -8" stroke="#ef4444" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                      <path d="M138 78 l12 4 l22 -9" stroke="#ef4444" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-                      <circle cx="195" cy="76" r="6" stroke="#ef4444" stroke-width="2" fill="none"/>
-                    </g>
-                    <rect x="151" y="99" width="4" height="4" rx="1" fill="#334155"/><rect x="158" y="99" width="4" height="4" rx="1" fill="#334155"/><rect x="165" y="99" width="4" height="4" rx="1" fill="#334155"/>
-                  </g>
-                  <path d="M52 104 Q52 94 64 94 H256 Q268 94 268 104 L274 156 Q276 172 258 172 H62 Q44 172 46 156 Z" class="sc-body-fill" fill="#2f6bff"/>
-                  <path d="M60 98 H260 Q266 98 267 106 L270 148 Q271 156 260 156 H60 Q49 156 50 148 L53 106 Q54 98 60 98 Z" class="sc-body-top" fill="#3e7bff"/>
-                  <rect x="112" y="108" width="96" height="42" rx="6" fill="#edf4ff" stroke="#85b0ff" stroke-width="2"/>
-                  <text x="160" y="134" text-anchor="middle" font-size="13" font-weight="700" class="sc-mini-screen-txt" id="scMiniScreenTxt" fill="#5e92ff">开始扫描</text>
-                  <rect x="228" y="124" width="12" height="12" rx="3" fill="#2054d8" stroke="#9ec0ff" stroke-width="1.2"/>
-                  <circle cx="234" cy="130" r="2.2" fill="#e0ecff"/>
-                  <rect x="74" y="102" width="172" height="3.5" rx="2" fill="#38bdf8" class="sc-laser" id="scLaser" opacity="0"/>
-                  <path d="M68 172 H252 L268 224 Q270 232 260 232 H60 Q50 232 52 224 Z" fill="#dbe8ff" stroke="#91b5ff" stroke-width="2"/>
-                  <g stroke="#b8d0ff" stroke-width="1.6">
-                    <line x1="90" y1="178" x2="80" y2="225"/><line x1="125" y1="178" x2="120" y2="225"/><line x1="160" y1="178" x2="160" y2="225"/><line x1="195" y1="178" x2="200" y2="225"/><line x1="230" y1="178" x2="240" y2="225"/>
-                  </g>
-                </svg>
+              <div class="stu-list-tools">
+                <input type="search" id="stuSearchInput" class="stu-search" placeholder="请输入作业名称">
+                <a class="stu-book-btn" id="stuOpenWorkbookBtn" href="workbook.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">电子作业本</a>
               </div>
             </div>
 
-            <p class="sc-hint" id="scHint">可扫描作业、学案以及新教育平台制作带二维码的考试答卷</p>
-            <div class="sc-cta-group">
-              <button type="button" class="sc-primary-btn" id="scStartBtn">开始扫描</button>
-            </div>
-            <div class="sc-footer-row">
-              <button type="button" class="sc-stat-link" id="scStatLink">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="4" y="3" width="14" height="18" rx="2"/><path d="M8 8h6M8 12h6M8 16h3"/>
-                </svg>
-                <span>扫描统计</span><span class="sc-tri">▶</span><span class="sc-pending-num" id="scPendingUpload">52张待上传</span>
-              </button>
-            </div>
-          </section>
-        </div>
-
-        <!-- 防错拦截弹窗 -->
-        <div class="sc-modal-mask" id="scDetectMask" hidden>
-          <div class="sc-modal" role="dialog" aria-modal="true" aria-labelledby="scDetectTitle">
-            <div class="sc-modal-icon warn">!</div>
-            <h3 id="scDetectTitle">检测到重复扫描的已批改答卷</h3>
-            <p class="sc-modal-desc">本批扫描的 <b>5 份</b>答题卡（《第一章 作业4 化学反应的热效应》· 高二6班）已在 <b>2026-12-07 18:40</b> 完成批改。是否作为<strong>「学生订正留痕」</strong>上传？</p>
-            <div class="sc-modal-box">
-              <div>✓ 转为订正留痕：保留原卷与成绩，不重新批改，归档供教师按需评阅</div>
-              <div>· 仍按常规覆盖：重新识别并覆盖原批改结果（仅限初扫模糊/卡纸重扫）</div>
-            </div>
-            <div class="sc-modal-actions">
-              <button type="button" class="sc-mbtn ghost" id="scDetectCancel">取消本次上传</button>
-              <button type="button" class="sc-mbtn outline" id="scDetectOverwrite">仍按常规重扫</button>
-              <button type="button" class="sc-mbtn primary" id="scDetectConvert">转为订正留痕上传（推荐）</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 防错拦截弹窗：仅支持作业（误放学案/考试卡） -->
-        <div class="sc-modal-mask" id="scNonHwMask" hidden>
-          <div class="sc-modal" role="dialog" aria-modal="true" aria-labelledby="scNonHwTitle">
-            <div class="sc-modal-icon warn">!</div>
-            <h3 id="scNonHwTitle">仅支持扫描带二维码或数字串的作业答卷</h3>
-            <p class="sc-modal-desc">当前处于<strong>「作业订正」</strong>，仅支持带二维码或数字串的作业二次扫描留痕，不支持学案与考试答卷。系统检测到进纸为《高二化学期中考试答题卡》（考试答卷），已暂停上传。</p>
-            <div class="sc-modal-box">
-              <div>· 作业订正范围：仅支持带二维码或数字串的作业答卷，不重新批改、不覆盖原成绩</div>
-              <div id="scNonHwGuideLine">· 如需扫描学案或考试答卷，请返回左侧「一键扫描」</div>
-            </div>
-            <div class="sc-modal-actions">
-              <button type="button" class="sc-mbtn ghost" id="scNonHwCancel">取出纸张</button>
-              <button type="button" class="sc-mbtn primary" id="scNonHwSwitchNormal">切回「一键扫描」</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 扫描统计弹窗 -->
-        <div class="sc-modal-mask" id="scStatMask" hidden>
-          <div class="sc-modal wide" role="dialog" aria-modal="true" aria-labelledby="scStatTitle">
-            <div class="sc-stat-hd">
-              <h3 id="scStatTitle">今日扫描上传统计</h3>
-              <button type="button" class="sc-close-x" id="scStatClose" aria-label="关闭">×</button>
-            </div>
-            <div class="sc-stat-tabs">
-              <span class="sc-stab active">全部批次</span>
-              <span class="sc-stab-meta">区分「常规批改」与「订正留痕」，避免混淆</span>
-            </div>
-            <table class="sc-stat-table">
-              <thead><tr><th>时间</th><th>用途</th><th>识别作业 / 班级</th><th>张数</th><th>状态</th></tr></thead>
-              <tbody id="scStatTbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- ================= 视角 2：教师端 · 作业详情（纯净题目分析 + 评阅新开独立页） ================= -->
-  <main class="role-stage active" id="stageTeacher">
-    <div class="duxue-app">
-      <header class="dx-topbar">
-        <div class="dx-logo">
-          <span class="dx-logo-mark">度</span>
-          <span class="dx-word"><b>度学</b><small>duxue.cn</small></span>
-          <span class="dx-dot">·</span>
-          <span class="dx-school">怀仁市第一中学</span>
-        </div>
-        <div class="dx-page-title">徐老师备课工作室</div>
-        <div class="dx-top-actions">
-          <button type="button" class="dx-link-btn" id="dxGoSchoolBtn">校级订正统计</button>
-          <button type="button" class="dx-bell" id="dxBellBtn" title="消息与异常提醒" aria-label="消息与异常提醒">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
-            <span class="dx-bell-badge" id="dxBellBadge">4</span>
-          </button>
-          <span class="dx-user-chip" title="徐老师">徐</span>
-        </div>
-      </header>
-
-      <div class="dx-main">
-        <!-- 左侧课程树 -->
-        <aside class="studio-left">
-          <div class="sl-block course-block">
-            <div class="sl-block-title active">
-              <span>当前课程</span><span class="sl-help">切换 ⇄</span>
-            </div>
-            <div class="sl-course">
-              <span class="sl-course-name">化学_选择性必修1</span>
-              <span class="tag-ai">智能校本</span>
-            </div>
-            <div class="sl-tree">
-              <div class="tree-node open">
-                <div class="tree-row chapter"><span class="tw">▾</span><span class="tr-txt">第一章 化学反应的热效应</span></div>
-                <div class="tree-kids">
-                  <div class="tree-node open">
-                    <div class="tree-row section"><span class="tw">▾</span><span class="tr-txt">第一节 反应热与盖斯定律</span></div>
-                    <div class="tree-kids">
-                      <div class="tree-row lesson active"><span class="tr-txt">课时1 化学反应的热效应</span><span class="tag-corr-prog" id="treeLessonCorrTag">9/12</span></div>
-                      <div class="tree-row lesson"><span class="tr-txt">课时2 燃烧热与中和热测定</span></div>
-                      <div class="tree-row lesson"><span class="tr-txt">课时3 盖斯定律与键能计算</span></div>
-                    </div>
-                  </div>
-                  <div class="tree-row plain"><span class="tr-txt">章末综合检测</span></div>
-                </div>
-              </div>
-              <div class="tree-node">
-                <div class="tree-row chapter"><span class="tw">▸</span><span class="tr-txt">第二章 化学反应速率与化学平衡</span></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 左下角：其他未加入课程作业（恢复原样，订正进度仅在浮窗列表条目内提示） -->
-          <div class="sl-dock" id="unlinkedDock">
-            <button type="button" class="unlinked-dock-btn has-pending" id="unlinkedDockBtn" aria-haspopup="dialog" aria-expanded="false">
-              <span class="udb-ic" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 13l3-8h12l3 8v6H3v-6z"/><path d="M3 13h6a3 3 0 0 0 6 0h6"/>
-                </svg>
-              </span>
-              <span class="udb-main">
-                <span class="udb-line">
-                  <span class="udb-label">其他未加入课程作业</span>
-                  <span class="udb-count" id="unlinkedDockCount">4</span>
-                </span>
-                <span class="udb-pending" id="unlinkedDockPending">
-                  <span class="udb-pending-dot" aria-hidden="true"></span>
-                  <span class="udb-pending-txt" id="unlinkedDockPendingTxt">2 张通用题卡待设置</span>
-                </span>
-              </span>
-            </button>
-            <div class="unlinked-pop" id="unlinkedPop" role="dialog" aria-label="其他未加入课程作业">
-              <div class="unlinked-pop-head">
-                <span class="uph-title">其他未加入课程作业</span>
-                <span class="uph-count" id="unlinkedPopCount">4</span>
-              </div>
-              <div class="unlinked-pending" id="unlinkedCardRemind">
-                <div class="upd-head">
-                  <span class="upd-tag">通用题卡</span>
-                  <span class="upd-remind-txt"><b>2</b> 张待设置</span>
-                  <span class="upd-note">设置后才会进入下方列表</span>
-                  <button type="button" class="upd-setup" data-demo-toast="打开通用题卡设置页（沿用原流程）">去设置</button>
-                </div>
-              </div>
-              <div class="unlinked-pop-list" id="unlinkedList"></div>
-            </div>
-          </div>
-        </aside>
-
-        <!-- 中间主工作区（永远保持纯净题目分析，彻底无“返回题目分析”） -->
-        <section class="studio-main">
-          <div class="assignment-workspace">
-            <div class="aw-main">
-              <div class="sm-tabs">
-                <span class="sm-tab">PPT课件</span>
-                <span class="sm-tab">PDF课件</span>
-                <span class="sm-tab">备课文档</span>
-                <span class="sm-tab active">配套作业</span>
-                <span class="sm-tab">一日一背</span>
-                <span class="sm-tab">电子书架</span>
-                <span class="sm-tab">课堂回顾</span>
-              </div>
-
-              <div class="aw-head">
-                <div class="aw-title-row">
-                  <div class="aw-title" id="awTitleText">第一章　作业4　化学反应的热效应　【配套作业】</div>
-                  <button type="button" class="btn sm outline-purple" id="btnBackToCourseHw" hidden>返回课时1 配套作业</button>
-                  <button type="button" class="btn primary sm" data-demo-toast="进入授课讲评模式">授课</button>
-                  <button type="button" class="btn sm" data-demo-toast="展示参考答案">对答案</button>
-                  <button type="button" class="btn sm" data-demo-toast="已导出作业报告">下载</button>
-                </div>
-                <div class="aw-unlinked-tip" id="awUnlinkedTip" hidden>
-                  <span>当前正在查看「未加入课程作业」，点击「评阅」可直接新开页查看学生订正卷，也可先</span>
-                  <button type="button" class="link-inline-btn" data-demo-toast="已打开加入课程弹窗（沿用原流程）">加入课程</button>
-                </div>
-              </div>
-
-              <!-- 工具条：完全对齐原版 [批阅] 新开页逻辑 -->
-              <div class="aw-toolbar">
-                <select class="class-select" id="teacherClassSelect" aria-label="选择班级">
-                  <option value="高二(6)班" selected>高二(6)班</option>
-                  <option value="高二(7)班">高二(7)班</option>
-                </select>
-                <span class="aw-unlinked-cls" id="awUnlinkedCls" hidden></span>
-                <span>已交：<b id="tbSubmitted">14</b></span>
-                <span>未交：<b class="red" id="tbMissing">1</b></span>
-                <span class="aw-sep"></span>
-                <span>平均分：<b id="tbAvgScore">76.4</b> / 100</span>
-                <span class="aw-sep"></span>
-                <span>批阅进度：<b>100%</b></span>
-                <button type="button" class="btn sm outline-purple" data-demo-toast="原系统动作：新开「主观题批阅页」">批阅</button>
-                <span class="aw-sep"></span>
-                <span class="aw-corr-summary">
-                  <button type="button" class="aw-corr-link" id="tbCorrLink" title="在右侧栏查看整体订正情况与未交名单">订正：<b id="tbCorrDone">9</b><span class="aw-corr-total"> / <span id="tbCorrNeed">12</span></span></button>
-                  <button type="button" class="aw-anom-icon-btn" id="tbAnomalyIcon" data-tip="处理异常题卡" aria-label="处理异常题卡" hidden>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                      <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                  </button>
-                </span>
-                <button type="button" class="btn sm outline-purple" id="btnOpenReviewTab" title="新开独立全屏评阅工作台（支持随机抽查与一键 A/B/C/D 评级）">评阅</button>
-              </div>
-
-              <!-- 题目分析列表（永不被覆盖） -->
-              <div class="aw-scroll" id="viewAnalysis">
-                <div id="questionCardList"></div>
-              </div>
-            </div>
-
-            <!-- 右侧辅助面板（还原原版 Tab 数量；「订正情况」收进「作业本」Tab 二级切换） -->
-            <aside class="report-panel">
-              <div class="rp-tabs">
-                <span class="rp-tab active" data-rp-tab="report">报表</span>
-                <span class="rp-tab" data-rp-tab="workbook">作业本</span>
-                <span class="rp-tab" data-rp-tab="scores">成绩</span>
-                <span class="rp-tab" data-rp-tab="compare">对比</span>
-                <span class="rp-tab" data-rp-tab="micro">微课</span>
-              </div>
-              <div class="rp-body" id="rpBody"></div>
-            </aside>
-          </div>
-        </section>
-
-        <aside class="railnav">
-          <div class="rail-item active"><span class="rail-ic">▣</span><span>备课资源</span></div>
-          <div class="rail-item" data-demo-toast="题库卷库（演示入口）"><span class="rail-ic">▤</span><span>题库卷库</span></div>
-          <div class="rail-item" data-demo-toast="AI助教（演示入口）"><span class="rail-ic">✦</span><span>AI助教</span></div>
-          <div class="rail-sep"></div>
-          <div class="rail-item" id="railGoSchool"><span class="rail-ic">▦</span><span>校级统计</span></div>
-          <div class="rail-item" id="railGoScanner"><span class="rail-ic">⎙</span><span>扫描仪端</span></div>
-        </aside>
-      </div>
-    </div>
-
-    <!-- 订正异常卷处理弹窗（当前页就地处理） -->
-    <div class="modal-mask" id="anomalyMask" hidden>
-      <div class="anomaly-modal" role="dialog" aria-modal="true" aria-labelledby="anomModalTitle">
-        <div class="sm-modal-hd">
-          <div class="anom-hd-left">
-            <h3 id="anomModalTitle">订正异常卷处理</h3>
-            <span class="anom-hd-count" id="anomModalProgress">1 / 1</span>
-          </div>
-          <button type="button" class="sc-close-x" id="anomModalClose" aria-label="关闭">×</button>
-        </div>
-        <div class="anom-body">
-          <div class="anom-list" id="anomList"></div>
-          <div class="anom-detail" id="anomDetail"></div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- ================= 视角 3：学生端 · 作业与报告（页内无缝切换） ================= -->
-  <main class="role-stage" id="stageStudent">
-    <iframe class="embedded-stage-frame" id="studentFrame" title="学生端 · 作业与报告"></iframe>
-  </main>
-
-  <!-- ================= 视角 4：移动端 App（师/生，页内无缝切换） ================= -->
-  <main class="role-stage" id="stageMobile">
-    <iframe class="embedded-stage-frame" id="mobileFrame" title="移动端 App（师/生）"></iframe>
-  </main>
-
-  <!-- ================= 视角 5：校级端 · 订正情况统计 ================= -->
-  <main class="role-stage" id="stageSchool">
-    <div class="duxue-app">
-      <header class="dx-topbar">
-        <div class="dx-logo">
-          <span class="dx-logo-mark">度</span>
-          <span class="dx-word"><b>度学</b><small>duxue.cn</small></span>
-          <span class="dx-dot">·</span>
-          <span class="dx-school">怀仁市第一中学 · 校级管理</span>
-        </div>
-        <div class="dx-page-title">作业订正情况统计</div>
-        <div class="dx-top-actions">
-          <button type="button" class="dx-link-btn" id="schBackTeacherBtn">返回备课工作室</button>
-          <span class="dx-user-chip">教</span>
-        </div>
-      </header>
-      <div class="dx-main">
-        <aside class="school-sidenav">
-          <div class="snav-group">教务教学监管</div>
-          <div class="snav-item" data-demo-toast="作业扫描总览（演示入口）">作业扫描总览</div>
-          <div class="snav-item" data-demo-toast="主观题批阅监管（演示入口）">主观题批阅监管</div>
-          <div class="snav-item active">作业订正统计</div>
-          <div class="snav-item" data-demo-toast="学情质量分析（演示入口）">学情质量分析</div>
-          <div class="snav-group">学校管理</div>
-          <div class="snav-item" id="snavSpotCfg">订正抽查设置</div>
-          <div class="snav-item" data-demo-toast="扫描仪设备监控（演示入口）">扫描仪设备监控</div>
-          <div class="snav-item" data-demo-toast="年级与班级配置（演示入口）">年级与班级配置</div>
-        </aside>
-        <section class="school-content">
-          <div class="sch-filter-card sch-filter-card-v2">
-            <div class="sch-filter-rows">
-              <div class="sch-filter-row">
-                <span class="sch-row-lbl">年级：</span>
-                <select class="sch-year-select" id="schYear" aria-label="学年">
-                  <option value="2025-2026" selected>2025-2026学年</option>
-                  <option value="2026-2027">2026-2027学年</option>
-                </select>
-                <div class="sch-flat-tabs" id="schGradeTabs" role="tablist" aria-label="年级切换">
-                  <button type="button" class="sch-flat-btn" data-sch-grade="高一">高一</button>
-                  <button type="button" class="sch-flat-btn active" data-sch-grade="高二">高二</button>
-                  <button type="button" class="sch-flat-btn" data-sch-grade="高三">高三</button>
-                </div>
-                <span class="sch-row-sep"></span>
-                <div class="sch-fitem">
-                  <label for="schStartDate">时间范围：</label>
-                  <div class="sch-date-range" role="group" aria-label="自定义时间范围">
-                    <input type="date" id="schStartDate" value="2026-11-08" aria-label="开始日期">
-                    <span class="sch-date-sep">至</span>
-                    <input type="date" id="schEndDate" value="2026-12-08" aria-label="截止日期">
-                  </div>
-                </div>
-              </div>
-              <div class="sch-filter-row">
-                <span class="sch-row-lbl">学科：</span>
-                <div class="sch-flat-tabs" id="schSubjectTabs" role="tablist" aria-label="学科筛选">
-                  <button type="button" class="sch-flat-btn active" data-sch-subject="all">全部</button>
-                  <button type="button" class="sch-flat-btn" data-sch-subject="化学">化学</button>
-                  <button type="button" class="sch-flat-btn" data-sch-subject="数学">数学</button>
-                  <button type="button" class="sch-flat-btn" data-sch-subject="物理">物理</button>
-                  <button type="button" class="sch-flat-btn" data-sch-subject="英语">英语</button>
-                  <button type="button" class="sch-flat-btn" data-sch-subject="语文">语文</button>
-                </div>
-              </div>
-            </div>
-            <div class="sch-filter-actions">
-              <button type="button" class="btn sm sch-scope-cfg-btn" id="schScopeCfgBtn" title="设置参与校级统计考核的作业范围与过滤规则">考核范围设置</button>
-              <button type="button" class="btn outline-purple sm sch-spot-cfg-btn" id="schSpotCfgBtn" title="管理员统一设置全校抽查比例，实时同步至教师评阅页与移动端">⚙ 抽查比例设置（当前 <span id="schSpotCfgVal">30</span>%）</button>
-              <button type="button" class="btn primary sm" data-demo-toast="已导出《怀仁市第一中学作业订正情况统计表.xlsx》">导出统计报表</button>
-            </div>
-          </div>
-          <div class="sch-kpi-grid" id="schKpiGrid"></div>
-          <div class="sch-charts-row">
-            <div class="sch-card">
-              <div class="sch-card-hd">
-                <span id="schSubjectChartTitle">高二各学科学生订正率 &amp; 教师抽查达标率</span>
-                <div class="sch-legend"><span><i class="lg-p"></i>学生订正率</span><span><i class="lg-g"></i>抽查达标率</span></div>
-              </div>
-              <div class="sch-subject-bars" id="schSubjectBars"></div>
-            </div>
-            <div class="sch-card">
-              <div class="sch-card-hd">
-                <div class="sch-hd-title-wrap">
-                  <span id="schTrendChartTitle">近 6 周高二订正闭环趋势</span>
-                  <span class="sch-card-sub">排除满分无需订正学生</span>
-                </div>
-                <div class="sch-legend"><span><i class="lg-line-p"></i>学生订正率</span><span><i class="lg-line-g"></i>抽查达标率</span></div>
-              </div>
-              <div class="sch-trend-wrap" id="schTrendWrap"></div>
-            </div>
-          </div>
-          <div class="sch-card">
-            <div class="sch-table-hd">
-              <div class="sch-subtabs" role="tablist">
-                <button type="button" class="sch-subtab active" data-sch-tab="teacher">按教师评阅统计</button>
-                <button type="button" class="sch-subtab" data-sch-tab="subject">按学科统计</button>
-              </div>
-            </div>
-            <div class="sch-table-wrap"><table class="corr-table sch-table"><thead id="schTableHead"></thead><tbody id="schTableBody"></tbody></table></div>
-          </div>
-        </section>
-      </div>
-    </div>
-
-    <!-- 全校抽查比例设置弹窗 -->
-    <div class="modal-mask" id="spotCfgMask" hidden>
-      <div class="spot-cfg-modal" role="dialog" aria-modal="true" aria-labelledby="spotCfgTitle">
-        <div class="sm-modal-hd">
-          <h3 id="spotCfgTitle">全校订正抽查比例设置</h3>
-          <button type="button" class="sc-close-x" id="spotCfgClose" aria-label="关闭">×</button>
-        </div>
-        <div class="sm-modal-bd">
-          <div class="spot-cfg-field">
-            <label for="spotRatioInput">教师抽查比例（管理员手动设置）</label>
-            <div class="spot-cfg-input-wrap">
-              <div class="spot-cfg-input-box">
-                <input type="number" id="spotRatioInput" min="1" max="100" step="1" inputmode="numeric" value="30" autocomplete="off">
-                <span class="spot-cfg-unit">%</span>
-              </div>
-              <span class="spot-cfg-range-hint">支持输入 1 – 100 的任意整数</span>
-            </div>
-            <div class="spot-cfg-err" id="spotRatioErr"></div>
-          </div>
-          <div class="spot-cfg-presets">
-            <span>常用快捷：</span>
-            <button type="button" class="spot-preset-btn" data-spot-preset="20">20%</button>
-            <button type="button" class="spot-preset-btn" data-spot-preset="30">30%（默认）</button>
-            <button type="button" class="spot-preset-btn" data-spot-preset="50">50%</button>
-            <button type="button" class="spot-preset-btn" data-spot-preset="100">100%（全量）</button>
-          </div>
-          <div class="spot-cfg-note">
-            <div>· <b>达标计算：</b>各班应抽查份数 = 实订正人次 × 抽查比例（向上取整，至少 1 份）。</div>
-            <div>· <b>实时同步：</b>保存后立即同步至教师评阅工作台与移动端 App，随机抽查与逐份检查按学生去重累加，教师端不可自行修改比例。</div>
-          </div>
-        </div>
-        <div class="sm-modal-ft">
-          <button type="button" class="btn" id="spotCfgCancel">取消</button>
-          <button type="button" class="btn primary" id="spotCfgSaveBtn">保存设置</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 考核范围设置弹窗（P2） -->
-    <div class="modal-mask" id="scopeCfgMask" hidden>
-      <div class="scope-cfg-modal" role="dialog" aria-modal="true" aria-labelledby="scopeCfgTitle">
-        <div class="scope-modal-hd">
-          <h3 id="scopeCfgTitle">考核范围设置</h3>
-          <button type="button" class="sc-close-x" id="scopeCfgClose" aria-label="关闭">×</button>
-        </div>
-        <div class="scope-modal-bd">
-          <div class="scope-row">
-            <div class="scope-row-left">
-              <span class="scope-lbl light">学校：</span>
-              <span id="scopeSchoolName">怀仁市第一中学</span>
-            </div>
-            <input type="text" class="scope-school-search" id="scopeSchoolSearch" placeholder="请输入学校名字" autocomplete="off">
-          </div>
-          <div class="scope-row">
-            <div class="scope-row-left">
-              <span class="scope-lbl">年级：</span>
-              <div class="scope-tabs" id="scopeGradeTabs">
-                <button type="button" class="scope-tab-btn" data-scope-grade="高一">高一</button>
-                <button type="button" class="scope-tab-btn active" data-scope-grade="高二">高二</button>
-                <button type="button" class="scope-tab-btn" data-scope-grade="高三">高三</button>
-              </div>
-            </div>
-            <div class="scope-date-box">
-              <input type="date" id="scopeStartDate" value="2026-11-08" aria-label="考核开始日期">
-              <span style="color:#94a3b8;">~</span>
-              <input type="date" id="scopeEndDate" value="2026-12-08" aria-label="考核截止日期">
-            </div>
-          </div>
-          <div class="scope-row">
-            <div class="scope-row-left">
-              <span class="scope-lbl">学科：</span>
-              <div class="scope-tabs" id="scopeSubjectTabs"></div>
-            </div>
-          </div>
-          <div class="scope-row">
-            <div class="scope-row-left">
-              <span class="scope-lbl">默认规则：</span>
-              <label class="scope-rule-label">
-                <input type="checkbox" id="scopeLowScanRule">
-                <span>年级扫描率低于</span>
-                <input type="number" class="scope-pct-input" id="scopeLowScanPct" min="0" max="100" value="10">
-                <span>%的作业不参与考核</span>
-              </label>
-            </div>
-          </div>
-          <div class="scope-row">
-            <div class="scope-row-left">
-              <span class="scope-lbl">设置作业范围：</span>
-              <span class="scope-summary-cnt" id="scopeCountSummary">共 2 份作业参与考核</span>
-            </div>
-          </div>
-          <div class="scope-table-wrap">
-            <table class="scope-table">
+            <table class="stu-table">
               <thead>
                 <tr>
+                  <th style="width:60px;">序号</th>
+                  <th style="width:76px;">学科</th>
                   <th>作业名称</th>
-                  <th>年级</th>
-                  <th>学科</th>
-                  <th>题卡来源</th>
-                  <th>年级已扫描数量</th>
-                  <th>年级扫描率</th>
-                  <th>题目范围</th>
-                  <th>操作</th>
+                  <th style="width:155px;">时间</th>
+                  <th style="width:78px;">满分</th>
+                  <th style="width:92px;">得分率</th>
+                  <th style="width:118px;">订正状态</th>
+                  <th style="width:155px;">操作</th>
                 </tr>
               </thead>
-              <tbody id="scopeTableBody"></tbody>
+              <tbody id="stuHwTbody"></tbody>
             </table>
-          </div>
-          <div class="scope-q-editor" id="scopeQEditor" hidden>
-            <div class="scope-q-checks" id="scopeQChecks"></div>
-            <div style="display:inline-flex;gap:8px;">
-              <button type="button" class="btn sm" id="scopeQCancelBtn">取消</button>
-              <button type="button" class="btn primary sm" id="scopeQSaveBtn">保存题目范围</button>
+
+            <div class="stu-pager">
+              <span id="stuPagerInfo">第1-6项，共6项</span>
+              <span class="stu-page-num">1</span>
             </div>
           </div>
-        </div>
-        <div class="scope-modal-ft">
-          <button type="button" class="scope-confirm-btn" id="scopeCfgConfirmBtn">确定</button>
-        </div>
-      </div>
-    </div>
+        </section>
 
-    <!-- 校级 A/B/C/D 等级学生订正卷与教师评价详情弹窗 -->
-    <div class="modal-mask" id="schGradeViewerMask" hidden>
-      <div class="sgv-modal" role="dialog" aria-modal="true" aria-labelledby="sgvTitle">
-        <div class="sgv-hd">
-          <div class="sgv-hd-left">
-            <h3 id="sgvTitle">徐老师 · 高二(6)班</h3>
-            <span class="sgv-grade-pill ga" id="sgvGradePill">A · 全部订正了</span>
-            <span class="sgv-hd-meta" id="sgvHdMeta">共 150 人次 · 展示最近 8 份</span>
+        <!-- 视图 2：新版作业报告页（像素级还原新截图 + 订正情况 Tab） -->
+        <section class="stu-report-view" id="stuReportView" hidden>
+          <div class="sr-subbar">
+            <div class="sr-back-wrap">
+              <button type="button" class="sr-back" id="srBackBtn">&lt; 返回</button>
+              <span class="sr-sep"></span>
+              <span class="sr-title" id="srHwTitle">第一章 作业4 化学反应的热效应</span>
+            </div>
+            <div class="sr-tabs" role="tablist">
+              <button type="button" class="sr-tab active" data-sr-tab="answers">我的答题情况</button>
+              <button type="button" class="sr-tab" data-sr-tab="repractice">错题重练</button>
+              <button type="button" class="sr-tab" data-sr-tab="micro">对点微课</button>
+              <button type="button" class="sr-tab" id="srCorrTabBtn" data-sr-tab="correction">
+                订正情况<i class="sr-tab-dot" id="srCorrTabDot" hidden></i>
+              </button>
+            </div>
+            <div class="sr-subbar-right"></div>
           </div>
-          <button type="button" class="sc-close-x" id="sgvCloseBtn" aria-label="关闭">×</button>
-        </div>
-        <div class="sgv-body">
-          <div class="sgv-canvas-col">
-            <div class="sgv-top-float">
-              <div class="sgv-seg" role="radiogroup" aria-label="卷面版本">
-                <button type="button" class="sgv-seg-btn active" data-sgv-ver="corrected">订正卷</button>
-                <button type="button" class="sgv-seg-btn" data-sgv-ver="initial">原卷</button>
-                <button type="button" class="sgv-seg-btn" data-sgv-ver="compare">对比</button>
+
+          <!-- 子 Tab 1：我的答题情况 -->
+          <div class="sr-body" id="srTabAnswers">
+            <div class="sr-summary-row">
+              <div class="sr-summary-stats" id="srSummaryStats"></div>
+              <button type="button" class="stu-book-btn" data-demo-toast="进入针对错题的类题强化练">类题强化练</button>
+            </div>
+
+            <!-- 轻反馈条（仅打回 / 有评语 / 重订时出现） -->
+            <div class="sr-corr-banner" id="srCorrBanner" hidden>
+              <div class="sr-banner-left" id="srCorrBannerText"></div>
+              <button type="button" class="sr-banner-go" id="srBannerGoBtn">查看订正卷 →</button>
+            </div>
+
+            <!-- 13 题横向红/蓝圆角题号导航条 -->
+            <div class="sr-qstrip">
+              <div class="sr-qgrid" id="srQGrid"></div>
+            </div>
+
+            <!-- 题目卡片列表 -->
+            <div id="srQCards"></div>
+          </div>
+
+          <!-- 子 Tab 2：错题重练 / 对点微课（轻量占位） -->
+          <div class="sr-body" id="srTabPlaceholder" hidden>
+            <div class="rw-empty-notice" style="max-width:520px;margin:40px auto;">
+              该页签保持学生端原有「错题重练 / 对点微课」能力不变，与线下纸质二次扫描的「订正情况」清晰区分。
+            </div>
+          </div>
+
+          <!-- 子 Tab 3：订正情况（订正反馈 + 双栏整卷留痕查看） -->
+          <div class="sr-corr-view" id="srTabCorrection" hidden>
+            <div class="sr-corr-header">
+              <div class="sr-ch-left">
+                <div class="sr-ch-top">
+                  <span class="stu-corr-badge" id="srCorrStatusBadge">订正 D</span>
+                  <span class="sr-ch-time" id="srCorrTime">订正提交：2026-12-07 21:05</span>
+                </div>
+                <div class="sr-ch-comment" id="srCorrComment"></div>
+              </div>
+              <div class="sr-ch-right">
+                <button type="button" class="sr-marks-switch on" id="srMarksToggle" role="switch" aria-checked="true">
+                  <span>批阅痕迹</span>
+                  <span class="sr-sw-track" aria-hidden="true"><i class="sr-sw-knob"></i></span>
+                </button>
               </div>
             </div>
-            <button type="button" class="sgv-page-arrow prev" id="sgvPrevPageBtn" title="上一页" aria-label="上一页" hidden>‹</button>
-            <button type="button" class="sgv-page-arrow next" id="sgvNextPageBtn" title="下一页" aria-label="下一页" hidden>›</button>
-            <div class="sgv-viewport" id="sgvViewport">
-              <div class="sgv-stage fit-page" id="sgvStage">
-                <div class="sgv-spread is-dual" id="sgvSpread">
-                  <div class="sgv-sheet left" id="sgvSheetLeft">
-                    <img id="sgvPaperImgLeft" src="assets/sheet-full-page-1.jpg" alt="左页卷面">
-                    <svg class="sgv-marks-svg" id="sgvMarksLeft" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                    <div class="corr-paper-stamp" id="sgvCorrStampLeft" hidden></div>
-                    <span class="sgv-pgno" id="sgvPgnoLeft">订正卷 · 第 1 页</span>
+
+            <!-- 无白边留痕查看器（含左右翻页与对比模式） -->
+            <div class="sr-viewer-box">
+              <div class="sr-viewer-bar">
+                <div class="rv-view-modes" role="radiogroup" aria-label="卷面查看切换">
+                  <button type="button" class="rv-mode-btn active" data-stu-img="corrected">订正卷</button>
+                  <button type="button" class="rv-mode-btn" data-stu-img="initial">原卷</button>
+                  <button type="button" class="rv-mode-btn" data-stu-img="compare">对比</button>
+                </div>
+                <span class="sr-page-pill" id="srPageTxt">第 1 / 2 页</span>
+                <div class="rv-zoom-group">
+                  <button type="button" class="rv-tool-btn active" id="srFitBtn">适应整页</button>
+                  <button type="button" class="rv-tool-btn" id="srFillBtn">撑满宽度</button>
+                  <button type="button" class="rv-tool-btn" id="srZoomOut">−</button>
+                  <span class="rv-zoom-val" id="srZoomVal">整页</span>
+                  <button type="button" class="rv-tool-btn" id="srZoomIn">+</button>
+                  <button type="button" class="rv-tool-btn" id="srRotate">↻</button>
+                  <button type="button" class="rv-tool-btn" id="srReset">复位</button>
+                </div>
+              </div>
+
+              <div class="sr-viewer-body">
+                <button type="button" class="sr-page-arrow prev" id="srPrevPageBtn" title="上一页" aria-label="上一页">‹</button>
+                <button type="button" class="sr-page-arrow next" id="srNextPageBtn" title="下一页" aria-label="下一页">›</button>
+                <div class="sr-viewer-stage fit-page" id="srViewerStage">
+                  <div class="sr-viewer-img-wrap" id="srViewerImgWrap">
+                    <img id="srViewerImg" src="" alt="学生卷面扫描图">
+                    <svg class="sr-marks-svg" id="srMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <div class="corr-paper-stamp" id="srCorrStamp" hidden></div>
                   </div>
-                  <div class="sgv-sheet right" id="sgvSheetRight">
-                    <img id="sgvPaperImgRight" src="assets/sheet-full-page-2.jpg" alt="右页卷面">
-                    <svg class="sgv-marks-svg" id="sgvMarksRight" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
-                    <div class="corr-paper-stamp" id="sgvCorrStampRight" hidden></div>
-                    <span class="sgv-pgno" id="sgvPgnoRight">订正卷 · 第 2 页</span>
+                  <div class="sr-compare-pair" id="srComparePair" hidden>
+                    <div class="sr-compare-col">
+                      <img id="srCmpInitImg" src="" alt="原卷">
+                      <svg class="sr-marks-svg" id="srCmpInitMarks" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                      <span class="sr-cmp-badge" id="srCmpInitTag">原卷 · 第 1 页</span>
+                    </div>
+                    <div class="sr-compare-col">
+                      <img id="srCmpCorrImg" src="" alt="订正卷">
+                      <svg class="sr-marks-svg" id="srCmpCorrMarks" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                      <div class="corr-paper-stamp" id="srCmpCorrStamp" hidden></div>
+                      <span class="sr-cmp-badge corr" id="srCmpCorrTag">订正卷 · 第 1 页</span>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div class="sgv-bottom-dock">
-              <div class="sgv-dock-seg" id="sgvLayoutSeg" role="radiogroup" aria-label="单双页切换">
-                <button type="button" class="sgv-dseg-btn" data-sgv-layout="single">单页</button>
-                <button type="button" class="sgv-dseg-btn active" data-sgv-layout="dual">双页</button>
-              </div>
-              <span class="sgv-dock-sep"></span>
-              <button type="button" class="sgv-marks-switch on" id="sgvMarksToggle" role="switch" aria-checked="true">
-                <span>批阅痕迹</span>
-                <span class="sgv-sw-track" aria-hidden="true"><i class="sgv-sw-knob"></i></span>
-              </button>
-              <span class="sgv-dock-sep"></span>
-              <span class="sgv-dock-pg" id="sgvDockPg">双页 1-2/2</span>
-              <span class="sgv-dock-sep"></span>
-              <button type="button" class="sgv-tool-btn active" id="sgvFitBtn">适应</button>
-              <button type="button" class="sgv-tool-btn" id="sgvFillBtn">撑满</button>
-              <button type="button" class="sgv-tool-btn" id="sgvZoomOut">−</button>
-              <span class="sgv-zoom-val" id="sgvZoomVal">适应</span>
-              <button type="button" class="sgv-tool-btn" id="sgvZoomIn">+</button>
-              <button type="button" class="sgv-tool-btn" id="sgvRotateBtn" title="旋转 90°">↻</button>
-              <button type="button" class="sgv-tool-btn" id="sgvResetViewBtn">复位</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 列表「查看原卷」 / 题目「我的作答」整卷弹层 -->
+  <div class="modal-mask" id="sheetModalMask" hidden>
+    <div class="stu-sheet-modal" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+      <div class="stu-sheet-hd">
+        <div class="stu-sheet-hd-left">
+          <h3 id="sheetModalTitle">原卷查看</h3>
+          <span class="stu-corr-badge" id="sheetModalBadge" hidden></span>
+        </div>
+        <button type="button" class="sc-close-x" id="sheetModalClose" aria-label="关闭">×</button>
+      </div>
+      <div class="stu-sheet-banner" id="sheetModalBanner" hidden></div>
+      <div class="sr-viewer-box" style="border-radius:0;flex:1;">
+        <div class="sr-viewer-bar">
+          <div class="rv-view-modes" id="sheetModalModes">
+            <button type="button" class="rv-mode-btn active" data-modal-img="corrected">订正卷</button>
+            <button type="button" class="rv-mode-btn" data-modal-img="initial">原卷</button>
+          </div>
+          <span class="sr-page-pill" id="modalPageTxt">第 1 / 2 页</span>
+          <div style="display:inline-flex;align-items:center;gap:10px;">
+            <span style="color:#94a3b8;font-size:11.5px;">支持切换原卷与订正卷，复习时可直接查看红笔订正痕迹</span>
+            <button type="button" class="sr-marks-switch dark on" id="sheetModalMarksToggle" role="switch" aria-checked="true">
+              <span>批阅痕迹</span>
+              <span class="sr-sw-track" aria-hidden="true"><i class="sr-sw-knob"></i></span>
+            </button>
+          </div>
+        </div>
+        <div class="sr-viewer-body">
+          <button type="button" class="sr-page-arrow prev" id="modalPrevPageBtn" title="上一页" aria-label="上一页">‹</button>
+          <button type="button" class="sr-page-arrow next" id="modalNextPageBtn" title="下一页" aria-label="下一页">›</button>
+          <div class="sr-viewer-stage fit-page" style="padding:10px 62px;">
+            <div class="sr-viewer-img-wrap">
+              <img id="sheetModalImg" src="" alt="作业卷面" style="max-height:calc(90vh - 180px);">
+              <svg class="sr-marks-svg" id="sheetModalMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="corr-paper-stamp" id="sheetModalCorrStamp" hidden></div>
             </div>
           </div>
-          <aside class="sgv-info-col">
-            <div class="sgv-info-scroll" id="sgvInfoBody"></div>
-            <div class="sgv-nav-ft">
-              <button type="button" class="btn sm" id="sgvPrevBtn">← 上一份</button>
-              <span class="sgv-nav-pos" id="sgvNavPos">1 / 8</span>
-              <button type="button" class="btn sm" id="sgvNextBtn">下一份 →</button>
-            </div>
-          </aside>
         </div>
       </div>
     </div>
-  </main>
-
-  <!-- 页内全屏子页层（用于原型生成器等拦截弹窗环境中打开评阅页 / 电子作业本） -->
-  <div class="subpage-overlay" id="subpageMask" hidden>
-    <button type="button" class="subpage-float-close" id="subpageFloatClose" hidden>← 返回工作台</button>
-    <iframe class="subpage-frame" id="subpageFrame" title="子页面视图"></iframe>
-  </div>
-
-  <!-- V2 对比说明抽屉 -->
-  <div class="guide-mask" id="guideMask" hidden>
-    <aside class="guide-drawer" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
-      <div class="guide-hd">
-        <h3 id="guideTitle">最终版核心设计说明</h3>
-        <button type="button" class="sc-close-x" id="guideClose" aria-label="关闭">×</button>
-      </div>
-      <div class="guide-body">
-        <div class="guide-step-card">
-          <h4>1. 一键 A / B / C / D 评级（极简轻闭环）</h4>
-          <ul>
-            <li>评阅工作台与教师 App 统一采用 <b>A（全部订正了）/ B（大部分订正了）/ C（小部分订正了）/ D（未订正）</b> 四档评级，点击即保存并自动切下一位。</li>
-            <li>内置 8 条正/负向快捷评语（选填，点击不触发翻页），评语与等级同步至学生/家长端。</li>
-          </ul>
-        </div>
-        <div class="guide-step-card">
-          <h4>2. 学校统一配置抽查比例 + 评阅页双版式 + 批阅痕迹</h4>
-          <ul>
-            <li><b>校级端</b>提供独立「抽查比例设置」入口（支持管理员手动输入 1%–100%），教师评阅可在「随机抽查 / 逐份检查」间切换并去重累加，但不可修改抽查比例。</li>
-            <li>评阅页直接展示<b>叠加批阅痕迹的订正卷</b>（可开关），支持 <b>双页对开</b>与 <b>单页翻页</b>，逐份检查时学生名单可一键收起，顶栏可一键查看未交名单与异常题卡。</li>
-          </ul>
-        </div>
-        <div class="guide-step-card">
-          <h4>3. 扫描仪仅支持作业（二维码 + 数字串）</h4>
-          <ul>
-            <li>扫描仪「作业订正」入口支持<b>带二维码或数字串的作业答卷</b>，留痕不重新批改、不覆盖原成绩，扫完自动返回「一键扫描」防误扫。</li>
-          </ul>
-        </div>
-      </div>
-    </aside>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script src="v2.js"></script>
+  <script src="student.js"></script>
 <!-- proto-review-bundle -->
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "student", "aiNavigation": null, "states": [{"id": "default", "title": "作业列表（默认）", "kind": "default"}, {"id": "report-answers", "title": "作业报告 · 我的答题情况", "kind": "adapter"}, {"id": "report-correction", "title": "作业报告 · 订正情况", "kind": "adapter"}, {"id": "report-compare", "title": "作业报告 · 原卷/订正卷对比", "kind": "adapter"}, {"id": "sheet-modal", "title": "查看原卷 / 订正卷弹层", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation">
+/* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
+(() => {
+    'use strict';
+    if (window.ProtoNavigation) return;
+    let active = null;
+
+    function init(config = {}) {
+        active?.destroy();
+        active = null;
+        const states = Array.isArray(config.states) ? config.states : [];
+        const root = document.documentElement;
+        const originalBridge = window.PrototypeBridge;
+        if (typeof originalBridge?.getState === 'function') {
+            const known = new Set(states.map(state => state.id));
+            let destroyed = false;
+            function sync() {
+                if (destroyed) return;
+                try {
+                    const id = window.PrototypeBridge?.getState?.();
+                    if (typeof id !== 'string' || !known.has(id)) return;
+                    if (config.pageId) root.dataset.protoPage = config.pageId;
+                    if (root.dataset.protoState !== id) root.dataset.protoState = id;
+                } catch (_) { /* 页面加载 / 切换中，保留最后一个已确认状态。 */ }
+            }
+            const refresh = () => { Promise.resolve().then(sync); };
+            for (const type of ['click', 'input', 'change']) document.addEventListener(type, refresh);
+            for (const type of ['hashchange', 'popstate']) window.addEventListener(type, refresh);
+            // 兼容异步流程及代码切换；只读取已声明状态，不调用 enter 或猜测业务状态。
+            const timer = window.setInterval(sync, 100);
+            active = { sync, destroy() {
+                destroyed = true;
+                window.clearInterval(timer);
+                for (const type of ['click', 'input', 'change']) document.removeEventListener(type, refresh);
+                for (const type of ['hashchange', 'popstate']) window.removeEventListener(type, refresh);
+            } };
+            sync();
+            return active;
+        }
+        if (config.aiNavigation !== 'legacy' || !states.some(s => s.legacyPage || s.legacyType)) return null;
+        if (typeof originalBridge?.enter === 'function') return originalBridge;
+        let destroyed = false, timer = null, unwatch = null;
+        const hasDefault = states.some(s => s.id === 'default' && !s.legacyPage);
+        let defaultSelected = false;
+        let defaultTarget = null;
+
+        function vueInstance() {
+            const app = document.getElementById('app');
+            return app?._vnode?.component || app?.__vue_app__?._instance || app?.firstElementChild?.__vueParentComponent || null;
+        }
+        function router() {
+            const app = document.getElementById('app')?.__vue_app__;
+            return window.__vueRouter__ || app?.config?.globalProperties?.$router || vueInstance()?.proxy?.$router || null;
+        }
+        function pageSource() {
+            if (window.currentPage !== undefined) return { owner: window, key: 'currentPage' };
+            const instance = vueInstance();
+            for (const owner of [instance?.setupState, instance?.proxy, instance?.data, instance?.ctx]) {
+                if (owner && owner.currentPage !== undefined) return { owner, key: 'currentPage' };
+            }
+            return null;
+        }
+        function valueOf(source) {
+            const value = source?.owner[source.key];
+            return value && typeof value === 'object' && 'value' in value ? value.value : value;
+        }
+        function currentState() {
+            const route = router()?.currentRoute;
+            const routePath = route?.value?.path || route?.path || window.location.hash.replace(/^#/, '') || '/';
+            const routed = states.find(s => s.legacyType === 'router' && s.routePath === routePath);
+            if (routed) return routed;
+            const page = valueOf(pageSource());
+            return states.find(s => s.legacyPage === page) || null;
+        }
+        function sync() {
+            if (destroyed) return;
+            const state = currentState();
+            if (!state) return;
+            if (state.id !== defaultTarget?.id) defaultSelected = false;
+            if (config.pageId) root.dataset.protoPage = config.pageId;
+            const id = defaultSelected ? 'default' : state.id;
+            if (root.dataset.protoState !== id) root.dataset.protoState = id;
+        }
+        async function enter(stateId) {
+            const state = stateId === 'default' && hasDefault ? defaultTarget : states.find(s => s.id === stateId);
+            if (!state || !(state.legacyPage || state.legacyType)) return originalBridge?.enter?.(stateId);
+            if (state.legacyType === 'router' && state.routePath) {
+                const r = router();
+                if (r?.push) await r.push(state.routePath);
+                else window.location.hash = '#' + state.routePath;
+            } else {
+                const source = pageSource();
+                if (!source) return originalBridge?.enter?.(stateId);
+                const value = source.owner[source.key];
+                if (value && typeof value === 'object' && 'value' in value) value.value = state.legacyPage;
+                else source.owner[source.key] = state.legacyPage;
+            }
+            await Promise.resolve();
+            defaultSelected = stateId === 'default' && hasDefault;
+            sync();
+            return root.dataset.protoState === stateId;
+        }
+        defaultTarget = currentState() || states.find(s => s.legacyPage || s.legacyType) || null;
+        const bridge = { ...originalBridge, enter };
+        window.PrototypeBridge = bridge;
+        const onRouteChange = () => sync();
+        window.addEventListener('hashchange', onRouteChange);
+        const r = router();
+        if (r?.afterEach) unwatch = r.afterEach(onRouteChange);
+        timer = window.setInterval(sync, 100);
+        sync();
+        active = { enter, sync, destroy() {
+            destroyed = true;
+            window.clearInterval(timer);
+            window.removeEventListener('hashchange', onRouteChange);
+            if (typeof unwatch === 'function') unwatch();
+            if (window.PrototypeBridge === bridge) {
+                if (originalBridge) window.PrototypeBridge = originalBridge;
+                else delete window.PrototypeBridge;
+            }
+        } };
+        return active;
+    }
+    window.ProtoNavigation = { init };
+    if (window.__PROTO_NAVIGATION__) init(window.__PROTO_NAVIGATION__);
+})();
+
+</script>
+
 <script data-proto-review="appearance">
 /* PRD 内容色板与序号外观；编辑、导出和发布共用。 */
 (() => {

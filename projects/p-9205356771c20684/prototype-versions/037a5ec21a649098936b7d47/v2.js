@@ -49,6 +49,7 @@
   }
 
   function closeSubpageOverlay() {
+    if ($('subpageMask').hidden) return;
     $('subpageMask').hidden = true;
     $('subpageFloatClose').hidden = true;
     $('subpageFrame').src = 'about:blank';
@@ -1897,10 +1898,82 @@
   });
 
   // 初始化（默认展示教师端；扫描仪端默认预置方案 2「左侧独立作业订正入口」，可随时切回方案 1 对比）
+  function getProtoState() {
+    if (!$('anomalyMask').hidden) return 'teacher-anomaly';
+    if (!$('scopeCfgMask').hidden) return 'school-scope';
+    if (!$('spotCfgMask').hidden) return 'school-spot';
+    if (!$('schGradeViewerMask').hidden) return 'school-viewer';
+    if (state.activeRole === 'school') return 'school';
+    if (state.activeRole === 'teacher' && state.teacherRpTab === 'workbook' && workbookSubTab === 'correction') {
+      return 'teacher-correction';
+    }
+    return 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set([
+      'default', 'teacher-correction', 'teacher-anomaly',
+      'school', 'school-scope', 'school-spot', 'school-viewer'
+    ]);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    closeSubpageOverlay();
+    closeAnomalyModal();
+    closeSpotCfgModal();
+    closeScopeCfgModal();
+    closeSchoolGradeViewer();
+    hideUnlinkedPop();
+    $('guideMask').hidden = true;
+    $('scStatMask').hidden = true;
+    $('scDetectMask').hidden = true;
+    $('scNonHwMask').hidden = true;
+
+    if (stateId === 'default') {
+      state.teacherRpTab = 'report';
+      switchRole('teacher');
+    } else if (stateId === 'teacher-correction') {
+      state.teacherRpTab = 'workbook';
+      workbookSubTab = 'correction';
+      switchRole('teacher');
+    } else if (stateId === 'teacher-anomaly') {
+      state.activeAssignmentScope = 'course';
+      state.teacherClass = '高二(6)班';
+      switchRole('teacher');
+      openAnomalyModal();
+    } else if (stateId === 'school') {
+      switchRole('school');
+    } else if (stateId === 'school-scope') {
+      switchRole('school');
+      openScopeCfgModal();
+    } else if (stateId === 'school-spot') {
+      switchRole('school');
+      openSpotCfgModal();
+    } else if (stateId === 'school-viewer') {
+      schoolActiveGrade = '高二';
+      schoolActiveSubject = 'all';
+      switchRole('school');
+      openSchoolGradeViewer('teacher', '高二(6)班', 'A', 150);
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   initSchoolDateRange();
   state.scannerMode = 'correction';
   setScannerLayout('standalone');
-  renderTeacherAll();
-  renderSchoolAll();
-  updateGlobalBadges();
+  const initRoleParam = new URLSearchParams(window.location.search).get('role');
+  if (['scanner', 'teacher', 'student', 'mobile', 'school'].includes(initRoleParam)) {
+    switchRole(initRoleParam);
+  } else {
+    renderTeacherAll();
+    renderSchoolAll();
+    updateGlobalBadges();
+  }
+  syncProtoState();
 })();
