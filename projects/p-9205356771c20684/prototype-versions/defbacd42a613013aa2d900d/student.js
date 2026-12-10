@@ -1,29 +1,30 @@
 /* =========================================================
-   学生端 · 作业列表与新版作业报告逻辑（与 V2 教师端实时共享数据）
+   学生端 · 作业列表与新版作业报告逻辑 — 最终版（A/B/C/D + 批阅痕迹）
    ========================================================= */
 (function () {
   const S = window.V2Store;
   const $ = (id) => document.getElementById(id);
 
   let state = S.loadState();
-  let currentStudentId = 's6'; // 默认陈思远（已打回需重订），顶部可自由切 5 种状态
-  let activeView = 'list'; // list | report
-  let listTab = 'all'; // all | rework
+  let currentStudentId = 's6'; // 默认陈思远（订正 D · 未订正）
+  let activeView = 'list';     // list | report
+  let listTab = 'all';         // all | attention
   let searchKw = '';
   let activeHwId = 'hw_live';
   let activeReportTab = 'answers'; // answers | repractice | micro | correction
 
-  // 整卷查看器控制状态
   const viewer = {
     mode: 'corrected', // corrected | initial | compare
+    pageIndex: 0,      // 0 | 1
+    showMarks: true,
     fit: 'fit',        // fit | fill
     zoom: 1,
-    rotate: 0,
-    roundIndex: 0
+    rotate: 0
   };
   let modalHw = null;
   let modalImgMode = 'corrected';
-  let explainFlags = {}; // 题目“讲解情况”开关状态
+  let modalPageIndex = 0;
+  let explainFlags = {};
 
   let toastTimer = null;
   function toast(msg) {
@@ -34,12 +35,11 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
   }
 
-  // 监听教师端/审阅页的实时修改同步
   window.addEventListener('storage', (e) => {
     if (e.key === S.STORE_KEY) {
       state = S.loadState();
       renderAll();
-      toast('教师端订正状态已实时同步');
+      toast('教师端订正等级与评语已实时同步');
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -54,34 +54,32 @@
     return cls6.find((s) => s.id === currentStudentId) || cls6[0];
   }
 
-  // 组装学生端作业列表（第 1 条实时联动 V2Store，其余 5 条覆盖笔记/通过/打回/已订正全场景）
   function buildStudentHomeworkList() {
     const stu = getLiveStudent();
     const latest = stu.rounds && stu.rounds[stu.rounds.length - 1];
-    // 推断规则演示：高二(6)班已有 ≥30% 同学提交该作业订正卷，因此未订正学生（如林嘉豪）可温和显示“待订正”
-    const clsStats = S.computeClassStats(state.classes['高二(6)班'] || []);
-    const classActiveCorr = clsStats.submitRate >= 30;
 
     let liveStatus = 'none';
-    if (stu.status === 'rejected') liveStatus = 'rejected';
-    else if (stu.status === 'passed') liveStatus = 'passed';
-    else if (stu.status === 'resubmit') liveStatus = 'resubmit';
-    else if (stu.status === 'pending') liveStatus = 'submitted';
-    else if (stu.status === 'unsubmitted' && classActiveCorr) liveStatus = 'wait';
+    let liveGrade = null;
+    if (stu.status === 'graded' && stu.gradeLevel) {
+      liveGrade = stu.gradeLevel;
+      liveStatus = 'grade-' + stu.gradeLevel.toLowerCase();
+    } else if (stu.status === 'pending') {
+      liveStatus = 'submitted';
+    }
 
     return [
       {
         id: 'hw_live',
         subject: '化学',
         title: '第一章 作业4 化学反应的热效应',
-        time: '2026-12-01 18:40',
+        time: '2026-12-07 18:40',
         fullScore: 100,
+        scoreVal: typeof stu.score === 'number' ? stu.score : 80,
         scoreRate: typeof stu.score === 'number' ? stu.score + '%' : '-',
         classAvgRate: '76.4%',
         corrStatus: liveStatus,
-        grade: stu.grade || (latest && latest.grade) || '',
+        gradeLevel: liveGrade,
         comment: (latest && latest.comment) || '',
-        rejectQuestions: (latest && latest.rejectQuestions) || [],
         initialImg: stu.initialImg || 'assets/sheet-full-page-1-initial.jpg',
         rounds: stu.rounds || [],
         wrongNos: stu.wrongQuestions.map((w) => parseInt(w.q.replace(/^第/, ''), 10)).filter((n) => !Number.isNaN(n)),
@@ -93,14 +91,14 @@
         title: '第五章 作业3 不同价态含硫物质的转化',
         time: '2026-11-26 08:25',
         fullScore: 100,
+        scoreVal: 84,
         scoreRate: '84%',
         classAvgRate: '78.2%',
-        corrStatus: 'passed',
-        grade: '优秀订正',
-        comment: '红笔订正步骤清晰，氧化还原配平已掌握。',
-        rejectQuestions: [],
+        corrStatus: 'grade-a',
+        gradeLevel: 'A',
+        comment: '订正认真，过程完整；红笔留痕清晰。',
         initialImg: 'assets/sheet-full-page-1-initial.jpg',
-        rounds: [{ round: 1, time: '2026-11-27 09:10', img: 'assets/sheet-full-page-1.jpg', status: 'passed', grade: '优秀订正', comment: '红笔订正步骤清晰，氧化还原配平已掌握。' }],
+        rounds: [{ round: 1, time: '2026-11-27 09:10', img: 'assets/sheet-full-page-1.jpg', gradeLevel: 'A', comment: '订正认真，过程完整；红笔留痕清晰。' }],
         wrongNos: [4, 12]
       },
       {
@@ -109,11 +107,12 @@
         title: '第五章 笔记2 第一节 课时2 硫酸 硫酸根离子的检验',
         time: '2026-11-22 11:07',
         fullScore: '-',
+        scoreVal: 78,
         scoreRate: '77.78%',
         classAvgRate: '81.5%',
         corrStatus: 'none',
+        gradeLevel: null,
         comment: '',
-        rejectQuestions: [],
         initialImg: 'assets/sheet-full-page-1-initial.jpg',
         rounds: [],
         wrongNos: [5, 7]
@@ -124,13 +123,14 @@
         title: '第五章 作业2 硫酸 硫酸根离子的检验',
         time: '2026-11-20 10:23',
         fullScore: 93,
+        scoreVal: 47,
         scoreRate: '50.54%',
         classAvgRate: '68.4%',
-        corrStatus: 'rejected',
-        comment: '第13题实验除杂步骤未订正，请听回放补全后重新交扫描。',
-        rejectQuestions: ['第13题(1)'],
+        corrStatus: 'grade-c',
+        gradeLevel: 'C',
+        comment: '漏订部分错题；订正过程缺失。',
         initialImg: 'assets/sheet-full-page-1-initial.jpg',
-        rounds: [{ round: 1, time: '2026-11-21 17:30', img: 'assets/sheet-full-page-1-initial.jpg', status: 'rejected', comment: '第13题实验除杂步骤未订正，请听回放补全后重新交扫描。' }],
+        rounds: [{ round: 1, time: '2026-11-21 17:30', img: 'assets/sheet-full-page-1.jpg', gradeLevel: 'C', comment: '漏订部分错题；订正过程缺失。' }],
         wrongNos: [2, 4, 5, 7, 12, 13]
       },
       {
@@ -139,11 +139,12 @@
         title: '第五章 笔记1 第一节 课时1 硫和二氧化硫',
         time: '2026-11-15 16:44',
         fullScore: '-',
+        scoreVal: 90,
         scoreRate: '90%',
         classAvgRate: '88.1%',
         corrStatus: 'none',
+        gradeLevel: null,
         comment: '',
-        rejectQuestions: [],
         initialImg: 'assets/sheet-full-page-1-initial.jpg',
         rounds: [],
         wrongNos: [9]
@@ -154,26 +155,77 @@
         title: '第五章 作业1 硫和二氧化硫',
         time: '2026-11-12 08:47',
         fullScore: 100,
+        scoreVal: 54,
         scoreRate: '54%',
         classAvgRate: '76.15%',
         corrStatus: 'submitted',
+        gradeLevel: null,
         comment: '',
-        rejectQuestions: [],
         initialImg: 'assets/sheet-full-page-1-initial.jpg',
-        rounds: [{ round: 1, time: '2026-11-13 18:10', img: 'assets/sheet-full-page-1.jpg', status: 'pending', comment: '' }],
+        rounds: [{ round: 1, time: '2026-11-13 18:10', img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }],
         wrongNos: [2, 4, 5, 7, 12, 13]
       }
     ];
   }
 
-  function corrBadgeInfo(st) {
-    const map = {
-      rejected: { label: '订正打回', cls: 'rejected' },
-      passed: { label: '订正通过', cls: 'passed' },
-      resubmit: { label: '已订正', cls: 'submitted' },
-      submitted: { label: '已订正', cls: 'submitted' }
-    };
-    return map[st] || null;
+  function corrBadgeInfo(hw) {
+    if (hw.gradeLevel && S.GRADE_META[hw.gradeLevel]) {
+      const gm = S.GRADE_META[hw.gradeLevel];
+      return {
+        label: '订正 ' + gm.level,
+        fullLabel: '订正等级：' + gm.fullLabel,
+        cls: 'grade-' + gm.level.toLowerCase()
+      };
+    }
+    if (hw.corrStatus === 'submitted') {
+      return { label: '已订正', fullLabel: '已订正', cls: 'submitted' };
+    }
+    return null;
+  }
+
+  function isAttention(hw) {
+    return hw.gradeLevel === 'C' || hw.gradeLevel === 'D';
+  }
+
+  function getHwPages(hw) {
+    const latest = hw.rounds && hw.rounds[hw.rounds.length - 1];
+    return [
+      { no: 1, initial: hw.initialImg || 'assets/sheet-full-page-1-initial.jpg', corrected: latest ? latest.img : '', markType: 1 },
+      { no: 2, initial: 'assets/sheet-full-page-2-initial.jpg', corrected: latest ? 'assets/sheet-full-page-2.jpg' : '', markType: 2 }
+    ];
+  }
+
+  function buildMarksSvg(hw, show, markType) {
+    const enabled = typeof show === 'boolean' ? show : viewer.showMarks;
+    if (!enabled) return '';
+    if (markType === 2) {
+      return (
+        '<g fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7">' +
+          '<path d="M565 180 L576 192 L598 164"/>' +
+          '<path d="M565 480 L576 492 L598 464"/>' +
+          '<path d="M565 770 L576 782 L598 754"/>' +
+        '</g>'
+      );
+    }
+    const wrongSet = new Set(hw.wrongNos || []);
+    const marks = [
+      { no: 9, x: 258, y: 205 },
+      { no: 10, x: 258, y: 392 },
+      { no: 11, x: 258, y: 632 },
+      { no: 12, x: 258, y: 805 },
+      { no: 13, x: 598, y: 128 },
+      { no: 14, x: 598, y: 545 }
+    ];
+    return (
+      '<g opacity="0.88">' +
+        '<text x="546" y="64" fill="#ef4444" font-size="40" font-weight="800" font-family="Georgia,serif">' + hw.scoreVal + '</text>' +
+        '<path d="M538 74 L612 72 M542 82 L606 80" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>' +
+      '</g>' +
+      marks.map((m) => wrongSet.has(m.no)
+        ? '<g stroke="#ef4444" stroke-width="5.5" stroke-linecap="round" opacity="0.82"><line x1="' + (m.x - 13) + '" y1="' + (m.y - 13) + '" x2="' + (m.x + 13) + '" y2="' + (m.y + 13) + '"/><line x1="' + (m.x + 13) + '" y1="' + (m.y - 13) + '" x2="' + (m.x - 13) + '" y2="' + (m.y + 13) + '"/></g>'
+        : '<path d="M' + (m.x - 14) + ' ' + (m.y + 2) + ' L' + (m.x - 4) + ' ' + (m.y + 13) + ' L' + (m.x + 16) + ' ' + (m.y - 12) + '" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>'
+      ).join('')
+    );
   }
 
   function getActiveHw() {
@@ -196,11 +248,11 @@
   /* ================= 视图 1：作业列表 ================= */
   function renderListView() {
     const all = buildStudentHomeworkList();
-    const reworkList = all.filter((h) => h.corrStatus === 'rejected');
+    const attList = all.filter(isAttention);
 
-    $('stuReworkTab').hidden = reworkList.length === 0;
-    $('stuReworkCount').textContent = String(reworkList.length);
-    if (listTab === 'rework' && reworkList.length === 0) listTab = 'all';
+    $('stuReworkTab').hidden = attList.length === 0;
+    $('stuReworkCount').textContent = String(attList.length);
+    if (listTab === 'attention' && attList.length === 0) listTab = 'all';
 
     document.querySelectorAll('.stu-ltab').forEach((t) => {
       t.classList.toggle('active', t.getAttribute('data-list-tab') === listTab);
@@ -208,21 +260,18 @@
 
     const kw = searchKw.trim();
     const rows = all.filter((h) => {
-      if (listTab === 'rework' && h.corrStatus !== 'rejected') return false;
+      if (listTab === 'attention' && !isAttention(h)) return false;
       if (kw && !h.title.includes(kw)) return false;
       return true;
     });
 
     $('stuPagerInfo').textContent = '第1-' + rows.length + '项，共' + rows.length + '项';
     $('stuHwTbody').innerHTML = rows.length ? rows.map((h, i) => {
-      const badge = corrBadgeInfo(h.corrStatus);
+      const badge = corrBadgeInfo(h);
       let statusCell = '<span class="stu-corr-dash">-</span>';
       if (badge) {
-        const tip = h.comment
-          ? (h.corrStatus === 'rejected' ? '打回原因：' + h.comment : (h.grade ? '[' + h.grade + '] ' : '') + h.comment)
-          : (h.corrStatus === 'wait' ? '班级已开展本次作业纸质订正，请尽快完成红笔订正并交扫描' : '已扫描归档订正整卷');
-        statusCell = '<span class="stu-corr-badge ' + badge.cls + '" title="' + S.escHtml(tip) + '" ' +
-          (h.corrStatus === 'rejected' ? 'data-open-corr-report="' + h.id + '"' : '') + '>' + badge.label + '</span>';
+        const tip = h.comment ? (badge.fullLabel + '：' + h.comment) : badge.fullLabel;
+        statusCell = '<span class="stu-corr-badge ' + badge.cls + '" title="' + S.escHtml(tip) + '" data-open-corr-report="' + h.id + '">' + badge.label + '</span>';
       }
 
       return (
@@ -249,8 +298,8 @@
     const hw = getActiveHw();
     const hasCorr = hw.rounds && hw.rounds.length > 0;
     activeReportTab = (tab === 'correction' && hasCorr) ? 'correction' : (tab || 'answers');
-    viewer.roundIndex = Math.max(0, (hw.rounds?.length || 1) - 1);
     viewer.mode = 'corrected';
+    viewer.pageIndex = 0;
     viewer.fit = 'fit';
     viewer.zoom = 1;
     viewer.rotate = 0;
@@ -264,7 +313,7 @@
 
     $('srHwTitle').textContent = hw.title;
     $('srCorrTabBtn').hidden = !hasCorr;
-    $('srCorrTabDot').hidden = hw.corrStatus !== 'rejected';
+    $('srCorrTabDot').hidden = !isAttention(hw);
 
     if (activeReportTab === 'correction' && !hasCorr) activeReportTab = 'answers';
 
@@ -286,37 +335,26 @@
       '<span>得分率：<b class="purple">' + hw.scoreRate + '</b></span>' +
       '<span>班级平均得分率：<b class="purple">' + hw.classAvgRate + '</b></span>';
 
-    // 轻反馈条（仅打回、已通过有评语、或重订时出现，去冗余说明）
     const banner = $('srCorrBanner');
-    if (hasCorr && hw.corrStatus === 'rejected') {
+    const badge = corrBadgeInfo(hw);
+    if (hasCorr && badge && (hw.gradeLevel || hw.comment)) {
       banner.hidden = false;
-      banner.className = 'sr-corr-banner rejected';
-      const qStr = hw.rejectQuestions.length ? (hw.rejectQuestions.join('、') + ' · ') : '';
-      $('srCorrBannerText').innerHTML = '<b>订正已打回</b>' + (qStr || hw.comment ? '<span>' + S.escHtml(qStr + (hw.comment || '')) + '</span>' : '');
-    } else if (hasCorr && hw.corrStatus === 'passed' && hw.comment) {
-      banner.hidden = false;
-      banner.className = 'sr-corr-banner passed';
-      $('srCorrBannerText').innerHTML = '<b>订正已通过' + (hw.grade ? ' · ' + S.escHtml(hw.grade) : '') + '</b><span>' + S.escHtml(hw.comment) + '</span>';
-    } else if (hasCorr && hw.corrStatus === 'resubmit') {
-      banner.hidden = false;
-      banner.className = 'sr-corr-banner resubmit';
-      $('srCorrBannerText').innerHTML = '<b>已重新提交订正</b>';
+      banner.className = 'sr-corr-banner ' + badge.cls;
+      $('srCorrBannerText').innerHTML =
+        '<b>' + S.escHtml(badge.fullLabel) + '</b>' +
+        (hw.comment ? '<span>老师评语：' + S.escHtml(hw.comment) + '</span>' : '');
     } else {
       banner.hidden = true;
     }
 
-    // 14 题蓝/红圆角题号块
-    const reworkNos = hw.rejectQuestions.map((q) => parseInt(q.replace(/^第/, ''), 10)).filter((n) => !Number.isNaN(n));
     const totalQ = 14;
     let qGridHtml = '';
     for (let n = 1; n <= totalQ; n++) {
       const isWrong = hw.wrongNos.includes(n);
-      const isRework = reworkNos.includes(n);
-      qGridHtml += '<button type="button" class="sr-qbox ' + (isWrong ? 'wrong' : '') + ' ' + (isRework ? 'need-rework' : '') + '" data-scroll-q="' + n + '">' + n + '</button>';
+      qGridHtml += '<button type="button" class="sr-qbox ' + (isWrong ? 'wrong' : '') + '" data-scroll-q="' + n + '">' + n + '</button>';
     }
     $('srQGrid').innerHTML = qGridHtml;
 
-    // 题目卡片（100% 还原新报告截图结构）
     const demoQuestions = [
       {
         no: 1, type: '选择题', full: 6, classRate: '96.97%', gradeRate: '94.74%', similar: 6,
@@ -342,15 +380,11 @@
 
     $('srQCards').innerHTML = demoQuestions.map((q) => {
       const isWrong = hw.wrongNos.includes(q.no);
-      const isRework = reworkNos.includes(q.no);
       const myRate = isWrong ? '0%' : '100%';
       const needExplain = Boolean(explainFlags[hw.id + '_' + q.no]);
       return (
         '<article class="sr-qcard" id="srQCard_' + q.no + '">' +
-          '<div class="sr-qcard-hd">' +
-            '<span class="sr-qpill">第' + q.no + '题（' + q.type + '）</span>' +
-            (isRework ? '<span class="sr-qcard-rework">老师打回需重订</span>' : '') +
-          '</div>' +
+          '<div class="sr-qcard-hd"><span class="sr-qpill">第' + q.no + '题（' + q.type + '）</span></div>' +
           '<div class="sr-qcard-bd">' +
             '<div>' + q.stem + '</div>' +
             (q.options.length ? '<div class="sr-qopts">' + q.options.map((o) => '<span>' + o + '</span>').join('') + '</div>' : '') +
@@ -376,60 +410,42 @@
   }
 
   function renderCorrectionTab(hw) {
-    const round = hw.rounds[viewer.roundIndex] || hw.rounds[hw.rounds.length - 1];
-    const badge = corrBadgeInfo(hw.corrStatus) || { label: '已订正', cls: 'submitted' };
+    const latest = hw.rounds[hw.rounds.length - 1];
+    const badge = corrBadgeInfo(hw) || { label: '已订正', fullLabel: '已订正', cls: 'submitted' };
 
-    $('srCorrStatusBadge').textContent = badge.label + (hw.grade && hw.corrStatus === 'passed' ? ' · ' + hw.grade : '');
+    $('srCorrStatusBadge').textContent = badge.fullLabel;
     $('srCorrStatusBadge').className = 'stu-corr-badge ' + badge.cls;
-    $('srCorrTime').textContent = '最新提交：' + round.time + (hw.rounds.length > 1 ? '（第 ' + round.round + ' 轮）' : '');
+    $('srCorrTime').textContent = '订正提交：' + S.normalizeTime(latest.time);
 
     const cmtEl = $('srCorrComment');
-    if (round.status === 'rejected' && round.comment) {
+    if (latest.comment) {
       cmtEl.hidden = false;
-      cmtEl.className = 'sr-ch-comment rejected';
-      cmtEl.textContent = round.comment;
-    } else if (round.status === 'passed' && round.comment) {
-      cmtEl.hidden = false;
-      cmtEl.className = 'sr-ch-comment';
-      cmtEl.textContent = round.comment;
+      cmtEl.className = 'sr-ch-comment ' + (hw.gradeLevel === 'D' ? 'rejected' : '');
+      cmtEl.textContent = '老师评语：' + latest.comment;
     } else {
       cmtEl.hidden = true;
     }
 
-    // 需重订题号快捷跳转原题解析
-    const rejQs = round.rejectQuestions || hw.rejectQuestions || [];
-    $('srReworkRow').hidden = rejQs.length === 0 || round.status !== 'rejected';
-    $('srReworkChips').innerHTML = rejQs.map((q) => {
-      const no = parseInt(q.replace(/^第/, ''), 10) || 13;
-      return '<button type="button" class="sr-ch-qjump" data-jump-q="' + no + '">' + S.escHtml(q) + ' →</button>';
-    }).join('');
-    $('srOfflineTip').hidden = hw.corrStatus !== 'rejected';
+    const mBtn = $('srMarksToggle');
+    mBtn.classList.toggle('on', viewer.showMarks);
+    mBtn.setAttribute('aria-checked', String(viewer.showMarks));
 
-    // 多轮历史悬浮按钮
-    $('srHistWrap').hidden = hw.rounds.length <= 1;
-    $('srHistBtn').textContent = '历史 (' + hw.rounds.length + ')';
-    $('srHistList').innerHTML = hw.rounds.slice().reverse().map((r) => {
-      const idx = hw.rounds.indexOf(r);
-      const stTxt = r.status === 'passed' ? '已通过' : r.status === 'rejected' ? '已打回' : '已订正';
-      const stCls = r.status === 'passed' ? 'st-passed' : r.status === 'rejected' ? 'st-rejected' : 'st-pending';
-      return (
-        '<div class="rv-tl-item ' + (idx === viewer.roundIndex ? 'active' : '') + '" data-stu-round="' + idx + '">' +
-          '<div class="rv-tl-top"><span>第 ' + r.round + ' 轮 · ' + S.escHtml(r.time) + '</span><span class="st-tag ' + stCls + '">' + stTxt + '</span></div>' +
-          '<div class="rv-tl-note">' + S.escHtml(r.comment || '已归档订正整卷') + '</div>' +
-        '</div>'
-      );
-    }).join('');
-
-    renderViewerCanvas(hw, round);
+    renderViewerCanvas(hw, latest);
   }
 
-  function renderViewerCanvas(hw, round) {
+  function renderViewerCanvas(hw, latest) {
     document.querySelectorAll('[data-stu-img]').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-stu-img') === viewer.mode);
     });
-    const isCmp = viewer.mode === 'compare';
-    $('srViewerImgWrap').hidden = isCmp;
-    $('srCompareGrid').hidden = !isCmp;
+
+    const pages = getHwPages(hw);
+    viewer.pageIndex = Math.max(0, Math.min(viewer.pageIndex, pages.length - 1));
+    const curPg = pages[viewer.pageIndex];
+    const vb = curPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
+
+    $('srPageTxt').textContent = '第 ' + curPg.no + ' / ' + pages.length + ' 页';
+    $('srPrevPageBtn').disabled = viewer.pageIndex <= 0;
+    $('srNextPageBtn').disabled = viewer.pageIndex >= pages.length - 1;
 
     const stage = $('srViewerStage');
     stage.classList.toggle('fit-page', viewer.fit === 'fit');
@@ -437,12 +453,32 @@
     $('srFitBtn').classList.toggle('active', viewer.fit === 'fit' && viewer.zoom === 1);
     $('srFillBtn').classList.toggle('active', viewer.fit === 'fill' && viewer.zoom === 1);
 
-    $('srViewerImg').src = viewer.mode === 'initial' ? hw.initialImg : round.img;
-    $('srViewerImgWrap').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
-    $('srZoomVal').textContent = viewer.zoom === 1 ? (viewer.fit === 'fit' ? '整页' : '撑满') : Math.round(viewer.zoom * 100) + '%';
+    const isCompare = viewer.mode === 'compare';
+    $('srViewerImgWrap').hidden = isCompare;
+    $('srComparePair').hidden = !isCompare;
 
-    $('srCmpInit').src = hw.initialImg;
-    $('srCmpCorr').src = round.img;
+    if (isCompare) {
+      $('srCmpInitImg').src = curPg.initial;
+      $('srCmpCorrImg').src = curPg.corrected || curPg.initial;
+      $('srCmpInitMarks').setAttribute('viewBox', vb);
+      $('srCmpCorrMarks').setAttribute('viewBox', vb);
+      const svgHtml = buildMarksSvg(hw, viewer.showMarks, curPg.markType);
+      $('srCmpInitMarks').innerHTML = svgHtml;
+      $('srCmpCorrMarks').innerHTML = svgHtml;
+      $('srCmpInitTag').textContent = '原卷 · 第 ' + curPg.no + ' 页';
+      $('srCmpCorrTag').textContent = curPg.corrected ? ('订正卷 · 第 ' + curPg.no + ' 页') : ('第 ' + curPg.no + ' 页（原卷）');
+      S.applyCorrStamp($('srCmpCorrStamp'), viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel), hw.gradeLevel, latest && latest.comment);
+      S.applyCorrStamp($('srCorrStamp'), false);
+      $('srComparePair').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
+    } else {
+      $('srViewerImg').src = viewer.mode === 'initial' ? curPg.initial : (curPg.corrected || curPg.initial);
+      $('srMarksSvg').setAttribute('viewBox', vb);
+      $('srMarksSvg').innerHTML = buildMarksSvg(hw, viewer.showMarks, curPg.markType);
+      S.applyCorrStamp($('srCorrStamp'), viewer.mode === 'corrected' && viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel), hw.gradeLevel, latest && latest.comment);
+      S.applyCorrStamp($('srCmpCorrStamp'), false);
+      $('srViewerImgWrap').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
+    }
+    $('srZoomVal').textContent = viewer.zoom === 1 ? (viewer.fit === 'fit' ? '整页' : '撑满') : Math.round(viewer.zoom * 100) + '%';
   }
 
   /* ================= 原卷弹层（列表「查看原卷」 / 题目「我的作答」） ================= */
@@ -451,9 +487,10 @@
     if (!modalHw) return;
     const hasCorr = modalHw.rounds && modalHw.rounds.length > 0;
     modalImgMode = hasCorr ? 'corrected' : 'initial';
+    modalPageIndex = 0;
 
     $('sheetModalTitle').textContent = modalHw.title;
-    const badge = corrBadgeInfo(modalHw.corrStatus);
+    const badge = corrBadgeInfo(modalHw);
     $('sheetModalBadge').hidden = !badge;
     if (badge) {
       $('sheetModalBadge').textContent = badge.label;
@@ -463,8 +500,8 @@
     const banner = $('sheetModalBanner');
     if (hasCorr && modalHw.comment) {
       banner.hidden = false;
-      banner.className = 'stu-sheet-banner ' + (modalHw.corrStatus === 'rejected' ? 'rejected' : modalHw.corrStatus === 'passed' ? 'passed' : 'submitted');
-      banner.textContent = (modalHw.corrStatus === 'rejected' ? '老师打回说明：' : '老师评价：') + modalHw.comment;
+      banner.className = 'stu-sheet-banner ' + (modalHw.gradeLevel === 'D' ? 'rejected' : 'passed');
+      banner.textContent = '老师评语：' + modalHw.comment;
     } else {
       banner.hidden = true;
     }
@@ -474,22 +511,33 @@
     $('sheetModalMask').hidden = false;
   }
 
+  let modalShowMarks = true;
   function renderSheetModalImg() {
     if (!modalHw) return;
     document.querySelectorAll('[data-modal-img]').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-modal-img') === modalImgMode);
     });
-    const latest = modalHw.rounds && modalHw.rounds[modalHw.rounds.length - 1];
-    $('sheetModalImg').src = (modalImgMode === 'corrected' && latest) ? latest.img : modalHw.initialImg;
+    const pages = getHwPages(modalHw);
+    modalPageIndex = Math.max(0, Math.min(modalPageIndex, pages.length - 1));
+    const curPg = pages[modalPageIndex];
+    const vb = curPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
+
+    $('modalPageTxt').textContent = '第 ' + curPg.no + ' / ' + pages.length + ' 页';
+    $('modalPrevPageBtn').disabled = modalPageIndex <= 0;
+    $('modalNextPageBtn').disabled = modalPageIndex >= pages.length - 1;
+
+    $('sheetModalImg').src = (modalImgMode === 'corrected' && curPg.corrected) ? curPg.corrected : curPg.initial;
+    $('sheetModalMarksSvg').setAttribute('viewBox', vb);
+    $('sheetModalMarksSvg').innerHTML = buildMarksSvg(modalHw, modalShowMarks, curPg.markType);
+    S.applyCorrStamp($('sheetModalCorrStamp'), modalImgMode === 'corrected' && modalPageIndex === 0 && Boolean(curPg.corrected) && Boolean(modalHw.gradeLevel), modalHw.gradeLevel, modalHw.comment);
+    const mBtn = $('sheetModalMarksToggle');
+    mBtn.classList.toggle('on', modalShowMarks);
+    mBtn.setAttribute('aria-checked', String(modalShowMarks));
   }
 
   /* ================= 事件绑定 ================= */
   $('demoStudentSelect').addEventListener('change', (e) => {
     currentStudentId = e.target.value;
-    if (activeView === 'report' && activeHwId === 'hw_live') {
-      const hw = getActiveHw();
-      viewer.roundIndex = Math.max(0, (hw.rounds?.length || 1) - 1);
-    }
     renderAll();
   });
 
@@ -515,6 +563,11 @@
     renderReportView();
   });
 
+  $('srMarksToggle').addEventListener('click', () => {
+    viewer.showMarks = !viewer.showMarks;
+    renderReportView();
+  });
+
   document.querySelectorAll('.sr-tab').forEach((t) => {
     t.addEventListener('click', () => {
       activeReportTab = t.getAttribute('data-sr-tab');
@@ -522,10 +575,11 @@
     });
   });
 
-  // 整卷控制按钮
   document.querySelectorAll('[data-stu-img]').forEach((b) => {
-    b.addEventListener('click', () => { viewer.mode = b.getAttribute('data-stu-img'); renderReportView(); });
+    b.addEventListener('click', () => { viewer.mode = b.getAttribute('data-stu-img'); viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
   });
+  $('srPrevPageBtn').addEventListener('click', () => { if (viewer.pageIndex > 0) { viewer.pageIndex -= 1; renderReportView(); } });
+  $('srNextPageBtn').addEventListener('click', () => { if (viewer.pageIndex < 1) { viewer.pageIndex += 1; renderReportView(); } });
   $('srFitBtn').addEventListener('click', () => { viewer.fit = 'fit'; viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
   $('srFillBtn').addEventListener('click', () => { viewer.fit = 'fill'; viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
   $('srZoomIn').addEventListener('click', () => { viewer.fit = 'fill'; viewer.zoom = Math.min(1.8, +(viewer.zoom + 0.15).toFixed(2)); renderReportView(); });
@@ -533,15 +587,19 @@
   $('srRotate').addEventListener('click', () => { viewer.rotate = (viewer.rotate + 90) % 360; renderReportView(); });
   $('srReset').addEventListener('click', () => { viewer.fit = 'fit'; viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
 
-  // 原卷弹层关闭与切换
   $('sheetModalClose').addEventListener('click', () => { $('sheetModalMask').hidden = true; });
+  $('modalPrevPageBtn').addEventListener('click', () => { if (modalPageIndex > 0) { modalPageIndex -= 1; renderSheetModalImg(); } });
+  $('modalNextPageBtn').addEventListener('click', () => { if (modalPageIndex < 1) { modalPageIndex += 1; renderSheetModalImg(); } });
+  $('sheetModalMarksToggle').addEventListener('click', () => {
+    modalShowMarks = !modalShowMarks;
+    renderSheetModalImg();
+  });
   $('sheetModalMask').addEventListener('click', (e) => {
     if (e.target === $('sheetModalMask')) { $('sheetModalMask').hidden = true; return; }
     const m = e.target.closest('[data-modal-img]');
     if (m) { modalImgMode = m.getAttribute('data-modal-img'); renderSheetModalImg(); }
   });
 
-  // 委托点击
   document.addEventListener('click', (e) => {
     const openRep = e.target.closest('[data-open-report]');
     if (openRep) { openReport(openRep.getAttribute('data-open-report'), 'answers'); return; }
@@ -567,33 +625,11 @@
       return;
     }
 
-    const jumpQ = e.target.closest('[data-jump-q]');
-    if (jumpQ) {
-      const no = jumpQ.getAttribute('data-jump-q');
-      activeReportTab = 'answers';
-      renderReportView();
-      setTimeout(() => {
-        const card = document.getElementById('srQCard_' + no);
-        if (card) {
-          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          card.classList.add('flash');
-        }
-      }, 60);
-      return;
-    }
-
     const exp = e.target.closest('[data-toggle-explain]');
     if (exp) {
       const no = exp.getAttribute('data-toggle-explain');
       const k = activeHwId + '_' + no;
       explainFlags[k] = !explainFlags[k];
-      renderReportView();
-      return;
-    }
-
-    const stuRound = e.target.closest('[data-stu-round]');
-    if (stuRound) {
-      viewer.roundIndex = Number(stuRound.getAttribute('data-stu-round'));
       renderReportView();
       return;
     }
