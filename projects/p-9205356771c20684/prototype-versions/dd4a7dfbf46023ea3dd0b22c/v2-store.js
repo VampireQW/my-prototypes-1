@@ -111,6 +111,11 @@
           window.opener.postMessage({ type: 'duxue-corr-v2-sync', state: state }, '*');
         }
       } catch (e) { /* ignore cross-origin */ }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'duxue-corr-v2-sync', state: state }, '*');
+        }
+      } catch (e) { /* ignore cross-origin */ }
     }
   }
 

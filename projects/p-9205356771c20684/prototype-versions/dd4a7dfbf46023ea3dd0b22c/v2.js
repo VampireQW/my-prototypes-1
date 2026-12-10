@@ -23,6 +23,37 @@
 
   function persist() {
     S.saveState(state);
+    broadcastToEmbeddedFrames();
+  }
+
+  function broadcastToEmbeddedFrames() {
+    ['studentFrame', 'mobileFrame'].forEach((id) => {
+      const f = $(id);
+      if (f && f.src && f.contentWindow) {
+        try {
+          f.contentWindow.postMessage({ type: 'duxue-corr-v2-sync', state }, '*');
+        } catch (e) { /* ignore */ }
+      }
+    });
+  }
+
+  function isHostedInIframe() {
+    try { return window.self !== window.top; } catch (e) { return true; }
+  }
+
+  function openSubpageOverlay(url, showFloatClose) {
+    const sep = url.includes('?') ? '&' : '?';
+    $('subpageFrame').src = url + sep + 'embed=1';
+    $('subpageFloatClose').hidden = !showFloatClose;
+    $('subpageMask').hidden = false;
+  }
+
+  function closeSubpageOverlay() {
+    if ($('subpageMask').hidden) return;
+    $('subpageMask').hidden = true;
+    $('subpageFloatClose').hidden = true;
+    $('subpageFrame').src = 'about:blank';
+    reloadFromStorage();
   }
 
   function reloadFromStorage() {
@@ -46,7 +77,16 @@
     if (e.key === S.STORE_KEY) reloadFromStorage();
   });
   window.addEventListener('message', (e) => {
-    if (e.data && e.data.type === 'duxue-corr-v2-sync') {
+    if (!e.data) return;
+    if (e.data.type === 'duxue-subpage-close') {
+      closeSubpageOverlay();
+      return;
+    }
+    if (e.data.type === 'duxue-open-subpage' && e.data.url) {
+      openSubpageOverlay(e.data.url, false);
+      return;
+    }
+    if (e.data.type === 'duxue-corr-v2-sync') {
       if (e.data.state && e.data.state.classes) {
         const prevRole = state.activeRole;
         const prevRpTab = state.teacherRpTab;
@@ -62,6 +102,7 @@
         S.saveState(state, true);
         renderTeacherAll();
         renderSchoolAll();
+        updateGlobalBadges();
       } else {
         reloadFromStorage();
       }
@@ -79,11 +120,15 @@
     params.set('cls', S.getActiveClassForScope(state));
     if (studentId) params.set('student', studentId);
     const url = 'review.html?' + params.toString();
+    if (isHostedInIframe()) {
+      openSubpageOverlay(url, false);
+      return;
+    }
     const win = window.open(url, 'duxue_correction_review');
     if (win) {
       try { win.focus(); } catch (e) {}
     } else {
-      toast('浏览器拦截了新标签页，请允许弹出窗口后重试');
+      openSubpageOverlay(url, false);
     }
   }
 
@@ -96,11 +141,15 @@
     if (studentId) params.set('student', studentId);
     if (ver) params.set('ver', ver);
     const url = 'workbook.html?' + params.toString();
+    if (isHostedInIframe()) {
+      openSubpageOverlay(url, false);
+      return;
+    }
     const win = window.open(url, 'duxue_class_workbook');
     if (win) {
       try { win.focus(); } catch (e) {}
     } else {
-      toast('浏览器拦截了新标签页，请允许弹出窗口后重试');
+      openSubpageOverlay(url, false);
     }
   }
 
@@ -116,10 +165,22 @@
     });
     $('stageScanner').classList.toggle('active', role === 'scanner');
     $('stageTeacher').classList.toggle('active', role === 'teacher');
+    $('stageStudent').classList.toggle('active', role === 'student');
+    $('stageMobile').classList.toggle('active', role === 'mobile');
     $('stageSchool').classList.toggle('active', role === 'school');
 
     if (role === 'teacher') renderTeacherAll();
     if (role === 'school') renderSchoolAll();
+    if (role === 'student') {
+      const f = $('studentFrame');
+      if (!f.getAttribute('src')) f.setAttribute('src', 'student.html?embed=1');
+      else broadcastToEmbeddedFrames();
+    }
+    if (role === 'mobile') {
+      const f = $('mobileFrame');
+      if (!f.getAttribute('src')) f.setAttribute('src', 'mobile.html?embed=1');
+      else broadcastToEmbeddedFrames();
+    }
     updateGlobalBadges();
   }
 
@@ -1400,6 +1461,13 @@
 
   /* ================= 事件绑定 ================= */
   document.querySelectorAll('.demo-tab[data-role-view]').forEach((btn) => btn.addEventListener('click', () => switchRole(btn.getAttribute('data-role-view'))));
+  $('subpageFloatClose').addEventListener('click', closeSubpageOverlay);
+  $('btnCompareV1').addEventListener('click', (e) => {
+    if (isHostedInIframe()) {
+      e.preventDefault();
+      openSubpageOverlay('index.html', true);
+    }
+  });
   $('btnOpenGuide').addEventListener('click', () => { $('guideMask').hidden = false; });
   $('guideClose').addEventListener('click', () => { $('guideMask').hidden = true; });
   $('guideMask').addEventListener('click', (e) => { if (e.target === $('guideMask')) $('guideMask').hidden = true; });
@@ -1433,6 +1501,7 @@
     hideUnlinkedPop();
     renderTeacherAll();
     renderSchoolAll();
+    broadcastToEmbeddedFrames();
     toast('已重置全部 V2 演示数据（含独立评阅页）');
   });
 
@@ -1805,6 +1874,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (!$('subpageMask').hidden) { closeSubpageOverlay(); return; }
       closeAnomalyModal();
       closeSpotCfgModal();
       closeScopeCfgModal();
@@ -1828,10 +1898,89 @@
   });
 
   // 初始化（默认展示教师端；扫描仪端默认预置方案 2「左侧独立作业订正入口」，可随时切回方案 1 对比）
+  function getProtoState() {
+    if (!$('anomalyMask').hidden) return 'teacher-anomaly';
+    if (!$('scopeCfgMask').hidden) return 'school-scope';
+    if (!$('spotCfgMask').hidden) return 'school-spot';
+    if (!$('schGradeViewerMask').hidden) return 'school-viewer';
+    if (state.activeRole === 'scanner') {
+      return scannerLayout === 'inline' ? 'scanner-inline' : 'scanner';
+    }
+    if (state.activeRole === 'school') return 'school';
+    if (state.activeRole === 'teacher' && state.teacherRpTab === 'workbook' && workbookSubTab === 'correction') {
+      return 'teacher-correction';
+    }
+    return 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set([
+      'default', 'teacher-correction', 'teacher-anomaly',
+      'scanner', 'scanner-inline',
+      'school', 'school-scope', 'school-spot', 'school-viewer'
+    ]);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    closeSubpageOverlay();
+    closeAnomalyModal();
+    closeSpotCfgModal();
+    closeScopeCfgModal();
+    closeSchoolGradeViewer();
+    hideUnlinkedPop();
+    $('guideMask').hidden = true;
+    $('scStatMask').hidden = true;
+    $('scDetectMask').hidden = true;
+    $('scNonHwMask').hidden = true;
+
+    if (stateId === 'default') {
+      state.teacherRpTab = 'report';
+      switchRole('teacher');
+    } else if (stateId === 'teacher-correction') {
+      state.teacherRpTab = 'workbook';
+      workbookSubTab = 'correction';
+      switchRole('teacher');
+    } else if (stateId === 'teacher-anomaly') {
+      state.activeAssignmentScope = 'course';
+      state.teacherClass = '高二(6)班';
+      switchRole('teacher');
+      openAnomalyModal();
+    } else if (stateId === 'scanner') {
+      switchRole('scanner');
+      state.scannerMode = 'correction';
+      setScannerLayout('standalone');
+    } else if (stateId === 'scanner-inline') {
+      switchRole('scanner');
+      state.scannerMode = 'correction';
+      setScannerLayout('inline');
+    } else if (stateId === 'school') {
+      switchRole('school');
+    } else if (stateId === 'school-scope') {
+      switchRole('school');
+      openScopeCfgModal();
+    } else if (stateId === 'school-spot') {
+      switchRole('school');
+      openSpotCfgModal();
+    } else if (stateId === 'school-viewer') {
+      schoolActiveGrade = '高二';
+      schoolActiveSubject = 'all';
+      switchRole('school');
+      openSchoolGradeViewer('teacher', '高二(6)班', 'A', 150);
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   initSchoolDateRange();
   state.scannerMode = 'correction';
   setScannerLayout('standalone');
   renderTeacherAll();
   renderSchoolAll();
   updateGlobalBadges();
+  syncProtoState();
 })();

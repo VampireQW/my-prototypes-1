@@ -4,6 +4,9 @@
 (function () {
   const S = window.V2Store;
   const $ = (id) => document.getElementById(id);
+  const qs = new URLSearchParams(window.location.search);
+  const isEmbed = qs.get('embed') === '1' || (window.self !== window.top);
+  if (isEmbed) document.body.classList.add('is-embed');
 
   let state = S.loadState();
   let currentStudentId = 's6'; // 默认陈思远（订正 D · 未订正）
@@ -40,6 +43,12 @@
       state = S.loadState();
       renderAll();
       toast('教师端订正等级与评语已实时同步');
+    }
+  });
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'duxue-corr-v2-sync') {
+      state = (e.data.state && e.data.state.classes) ? e.data.state : S.loadState();
+      renderAll();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -546,6 +555,12 @@
     renderAll();
     toast('已重置演示数据');
   });
+  $('stuOpenWorkbookBtn').addEventListener('click', (e) => {
+    if (isEmbed && window.parent && window.parent !== window) {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'duxue-open-subpage', url: 'workbook.html' }, '*');
+    }
+  });
 
   $('stuNavHw').addEventListener('click', () => { activeView = 'list'; renderAll(); });
   $('srBackBtn').addEventListener('click', () => { activeView = 'list'; renderAll(); });
@@ -642,5 +657,60 @@
     if (e.key === 'Escape') $('sheetModalMask').hidden = true;
   });
 
+  function getProtoState() {
+    if (!$('sheetModalMask').hidden) return 'sheet-modal';
+    if (activeView === 'report') {
+      if (activeReportTab === 'correction') {
+        return viewer.mode === 'compare' ? 'report-compare' : 'report-correction';
+      }
+      return 'report-answers';
+    }
+    return 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set(['default', 'report-answers', 'report-correction', 'report-compare', 'sheet-modal']);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    $('sheetModalMask').hidden = true;
+    if (stateId === 'default') {
+      activeView = 'list';
+      renderAll();
+    } else if (stateId === 'report-answers') {
+      openReport('hw_live', 'answers');
+    } else if (stateId === 'report-correction') {
+      const curLive = getLiveStudent();
+      if (!curLive || !curLive.rounds || !curLive.rounds.length) {
+        currentStudentId = 's6';
+        $('demoStudentSelect').value = 's6';
+      }
+      openReport('hw_live', 'correction');
+      viewer.mode = 'corrected';
+      renderReportView();
+    } else if (stateId === 'report-compare') {
+      const curLive = getLiveStudent();
+      if (!curLive || !curLive.rounds || !curLive.rounds.length) {
+        currentStudentId = 's6';
+        $('demoStudentSelect').value = 's6';
+      }
+      openReport('hw_live', 'correction');
+      viewer.mode = 'compare';
+      renderReportView();
+    } else if (stateId === 'sheet-modal') {
+      activeView = 'list';
+      renderAll();
+      openSheetModal('hw_live');
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   renderAll();
+  syncProtoState();
 })();

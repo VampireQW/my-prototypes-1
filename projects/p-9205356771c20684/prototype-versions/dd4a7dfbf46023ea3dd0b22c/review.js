@@ -827,8 +827,13 @@
   $('rvPrevPageBtn').addEventListener('click', () => stepPage(-1));
   $('rvNextPageBtn').addEventListener('click', () => stepPage(1));
   $('rwClosePageBtn').addEventListener('click', () => {
-    if (window.opener && !window.opener.closed) window.close();
-    else window.location.href = 'v2.html';
+    if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'duxue-subpage-close' }, '*');
+    } else if (window.opener && !window.opener.closed) {
+      window.close();
+    } else {
+      window.location.href = 'v2.html';
+    }
   });
 
   document.querySelectorAll('.rw-pseg-btn[data-paper-mode]').forEach((b) => {
@@ -1002,5 +1007,70 @@
     }
   });
 
+  function getProtoState() {
+    if (!$('anomalyMask').hidden) return 'anomaly';
+    if (ui.unsubPopOpen) return 'unsubmitted';
+    if (ui.managingComments) return 'comment-mgr';
+    if (ui.paperMode === 'compare') return 'compare';
+    if (ui.layoutMode === 'dual') return 'dual';
+    if (!ui.rosterCollapsed) return 'roster';
+    return 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    const valid = new Set(['default', 'dual', 'compare', 'roster', 'unsubmitted', 'anomaly', 'comment-mgr']);
+    if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    closeAnomalyModal();
+    ui.unsubPopOpen = false;
+    ui.managingComments = false;
+    ui.activeWrongIdx = -1;
+    if (stateId === 'default') {
+      ui.paperMode = 'corrected';
+      ui.layoutMode = 'single';
+      ui.rosterCollapsed = true;
+      checkMode = 'spot';
+      renderAll();
+    } else if (stateId === 'dual') {
+      ui.paperMode = 'corrected';
+      ui.layoutMode = 'dual';
+      ui.rosterCollapsed = true;
+      renderAll();
+    } else if (stateId === 'compare') {
+      ui.paperMode = 'compare';
+      ui.rosterCollapsed = true;
+      renderAll();
+    } else if (stateId === 'roster') {
+      ui.paperMode = 'corrected';
+      ui.layoutMode = 'single';
+      checkMode = 'all';
+      ui.rosterCollapsed = false;
+      renderAll();
+    } else if (stateId === 'unsubmitted') {
+      ui.paperMode = 'corrected';
+      ui.rosterCollapsed = true;
+      ui.unsubPopOpen = true;
+      renderAll();
+    } else if (stateId === 'anomaly') {
+      ui.paperMode = 'corrected';
+      renderAll();
+      openAnomalyModal();
+    } else if (stateId === 'comment-mgr') {
+      ui.paperMode = 'corrected';
+      ui.rosterCollapsed = true;
+      ui.managingComments = true;
+      renderAll();
+    }
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
   renderAll();
+  syncProtoState();
 })();

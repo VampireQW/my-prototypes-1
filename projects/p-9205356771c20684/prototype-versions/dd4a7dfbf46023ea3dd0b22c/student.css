@@ -536,6 +536,18 @@
 .corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
 .corr-paper-stamp.grade-d { border-color: #fca5a5; }
 .corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
+body.is-embed .demo-bar {
+  height: 36px; background: #f3f5fc; color: #334155;
+  border-bottom: 1px solid #e2e8f5; padding: 0 16px;
+}
+body.is-embed .demo-brand,
+body.is-embed #stuBackV2Link { display: none !important; }
+body.is-embed .demo-tabs label { color: #475569 !important; font-weight: 600; }
+body.is-embed .stu-switcher {
+  background: #fff; color: #1e293b; border-color: #cbd5e1;
+}
+body.is-embed .demo-btn.ghost { color: #64748b; }
+body.is-embed .demo-btn.ghost:hover { color: #1e293b; background: #e2e8f0; }
 .sr-viewer-stage.fill-width { align-items: flex-start; }
 .sr-viewer-img-wrap {
   position: relative;

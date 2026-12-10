@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-proto-page="workbook" data-proto-state="default" data-proto-preview="web">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1208,8 +1208,13 @@
 
       /* ===== 事件绑定 ===== */
       $('wbBackBtn').addEventListener('click', () => {
-        if (window.opener && !window.opener.closed) window.close();
-        else window.location.href = isTeacher ? 'v2.html' : 'student.html';
+        if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'duxue-subpage-close' }, '*');
+        } else if (window.opener && !window.opener.closed) {
+          window.close();
+        } else {
+          window.location.href = isTeacher ? 'v2.html' : 'student.html';
+        }
       });
 
       function stepBook(delta) {
@@ -1258,8 +1263,14 @@
         params.set('scope', v2State.activeAssignmentScope);
         params.set('cls', v2State.teacherClass);
         if (teacherStuId) params.set('student', teacherStuId);
-        const win = window.open('review.html?' + params.toString(), 'duxue_correction_review');
+        const url = 'review.html?' + params.toString();
+        if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'duxue-open-subpage', url }, '*');
+          return;
+        }
+        const win = window.open(url, 'duxue_correction_review');
         if (win) { try { win.focus(); } catch (e) {} }
+        else window.location.href = url;
       });
 
       $('wbDirBtn').addEventListener('click', openDirDrawer);
@@ -1331,10 +1342,183 @@
         if (e.key === 'Escape') { $('expMask').hidden = true; closeDirDrawer(); $('wbStuPop').classList.remove('show'); }
       });
 
+      function getProtoState() {
+        if (!$('expMask').hidden) return 'export';
+        if (version === 'corrected') return 'corrected';
+        return 'default';
+      }
+
+      function syncProtoState() {
+        document.documentElement.dataset.protoState = getProtoState();
+      }
+
+      function enterProtoState(stateId) {
+        const valid = new Set(['default', 'corrected', 'export']);
+        if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+        $('expMask').hidden = true;
+        closeDirDrawer();
+        $('wbStuPop').classList.remove('show');
+        if (stateId === 'default') {
+          version = 'initial';
+          layout = 'double';
+          renderBook();
+        } else if (stateId === 'corrected') {
+          if (isTeacher) {
+            const list = getTeacherSubmittedList();
+            const withCorr = list.find((s) => s.rounds && s.rounds.length > 0 && s.gradeLevel) || list.find((s) => s.rounds && s.rounds.length > 0);
+            if (withCorr) teacherStuId = withCorr.id;
+          } else {
+            curIdx = 0;
+          }
+          version = 'corrected';
+          layout = 'double';
+          renderBook();
+        } else if (stateId === 'export') {
+          renderBook();
+          openExportModal();
+        }
+        syncProtoState();
+      }
+
+      window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+      document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+      document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
       renderBook();
+      syncProtoState();
     })();
   </script>
 <!-- proto-review-bundle -->
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "workbook", "aiNavigation": null, "states": [{"id": "default", "title": "原卷 · 双页（默认）", "kind": "default"}, {"id": "corrected", "title": "订正卷 · 双页", "kind": "adapter"}, {"id": "export", "title": "导出设置弹窗", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation">
+/* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
+(() => {
+    'use strict';
+    if (window.ProtoNavigation) return;
+    let active = null;
+
+    function init(config = {}) {
+        active?.destroy();
+        active = null;
+        const states = Array.isArray(config.states) ? config.states : [];
+        const root = document.documentElement;
+        const originalBridge = window.PrototypeBridge;
+        if (typeof originalBridge?.getState === 'function') {
+            const known = new Set(states.map(state => state.id));
+            let destroyed = false;
+            function sync() {
+                if (destroyed) return;
+                try {
+                    const id = window.PrototypeBridge?.getState?.();
+                    if (typeof id !== 'string' || !known.has(id)) return;
+                    if (config.pageId) root.dataset.protoPage = config.pageId;
+                    if (root.dataset.protoState !== id) root.dataset.protoState = id;
+                } catch (_) { /* 页面加载 / 切换中，保留最后一个已确认状态。 */ }
+            }
+            const refresh = () => { Promise.resolve().then(sync); };
+            for (const type of ['click', 'input', 'change']) document.addEventListener(type, refresh);
+            for (const type of ['hashchange', 'popstate']) window.addEventListener(type, refresh);
+            // 兼容异步流程及代码切换；只读取已声明状态，不调用 enter 或猜测业务状态。
+            const timer = window.setInterval(sync, 100);
+            active = { sync, destroy() {
+                destroyed = true;
+                window.clearInterval(timer);
+                for (const type of ['click', 'input', 'change']) document.removeEventListener(type, refresh);
+                for (const type of ['hashchange', 'popstate']) window.removeEventListener(type, refresh);
+            } };
+            sync();
+            return active;
+        }
+        if (config.aiNavigation !== 'legacy' || !states.some(s => s.legacyPage || s.legacyType)) return null;
+        if (typeof originalBridge?.enter === 'function') return originalBridge;
+        let destroyed = false, timer = null, unwatch = null;
+        const hasDefault = states.some(s => s.id === 'default' && !s.legacyPage);
+        let defaultSelected = false;
+        let defaultTarget = null;
+
+        function vueInstance() {
+            const app = document.getElementById('app');
+            return app?._vnode?.component || app?.__vue_app__?._instance || app?.firstElementChild?.__vueParentComponent || null;
+        }
+        function router() {
+            const app = document.getElementById('app')?.__vue_app__;
+            return window.__vueRouter__ || app?.config?.globalProperties?.$router || vueInstance()?.proxy?.$router || null;
+        }
+        function pageSource() {
+            if (window.currentPage !== undefined) return { owner: window, key: 'currentPage' };
+            const instance = vueInstance();
+            for (const owner of [instance?.setupState, instance?.proxy, instance?.data, instance?.ctx]) {
+                if (owner && owner.currentPage !== undefined) return { owner, key: 'currentPage' };
+            }
+            return null;
+        }
+        function valueOf(source) {
+            const value = source?.owner[source.key];
+            return value && typeof value === 'object' && 'value' in value ? value.value : value;
+        }
+        function currentState() {
+            const route = router()?.currentRoute;
+            const routePath = route?.value?.path || route?.path || window.location.hash.replace(/^#/, '') || '/';
+            const routed = states.find(s => s.legacyType === 'router' && s.routePath === routePath);
+            if (routed) return routed;
+            const page = valueOf(pageSource());
+            return states.find(s => s.legacyPage === page) || null;
+        }
+        function sync() {
+            if (destroyed) return;
+            const state = currentState();
+            if (!state) return;
+            if (state.id !== defaultTarget?.id) defaultSelected = false;
+            if (config.pageId) root.dataset.protoPage = config.pageId;
+            const id = defaultSelected ? 'default' : state.id;
+            if (root.dataset.protoState !== id) root.dataset.protoState = id;
+        }
+        async function enter(stateId) {
+            const state = stateId === 'default' && hasDefault ? defaultTarget : states.find(s => s.id === stateId);
+            if (!state || !(state.legacyPage || state.legacyType)) return originalBridge?.enter?.(stateId);
+            if (state.legacyType === 'router' && state.routePath) {
+                const r = router();
+                if (r?.push) await r.push(state.routePath);
+                else window.location.hash = '#' + state.routePath;
+            } else {
+                const source = pageSource();
+                if (!source) return originalBridge?.enter?.(stateId);
+                const value = source.owner[source.key];
+                if (value && typeof value === 'object' && 'value' in value) value.value = state.legacyPage;
+                else source.owner[source.key] = state.legacyPage;
+            }
+            await Promise.resolve();
+            defaultSelected = stateId === 'default' && hasDefault;
+            sync();
+            return root.dataset.protoState === stateId;
+        }
+        defaultTarget = currentState() || states.find(s => s.legacyPage || s.legacyType) || null;
+        const bridge = { ...originalBridge, enter };
+        window.PrototypeBridge = bridge;
+        const onRouteChange = () => sync();
+        window.addEventListener('hashchange', onRouteChange);
+        const r = router();
+        if (r?.afterEach) unwatch = r.afterEach(onRouteChange);
+        timer = window.setInterval(sync, 100);
+        sync();
+        active = { enter, sync, destroy() {
+            destroyed = true;
+            window.clearInterval(timer);
+            window.removeEventListener('hashchange', onRouteChange);
+            if (typeof unwatch === 'function') unwatch();
+            if (window.PrototypeBridge === bridge) {
+                if (originalBridge) window.PrototypeBridge = originalBridge;
+                else delete window.PrototypeBridge;
+            }
+        } };
+        return active;
+    }
+    window.ProtoNavigation = { init };
+    if (window.__PROTO_NAVIGATION__) init(window.__PROTO_NAVIGATION__);
+})();
+
+</script>
+
 <script data-proto-review="appearance">
 /* PRD 内容色板与序号外观；编辑、导出和发布共用。 */
 (() => {
