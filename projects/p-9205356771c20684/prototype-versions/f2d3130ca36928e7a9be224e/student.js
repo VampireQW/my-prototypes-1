@@ -4,6 +4,9 @@
 (function () {
   const S = window.V2Store;
   const $ = (id) => document.getElementById(id);
+  const qs = new URLSearchParams(window.location.search);
+  const isEmbed = qs.get('embed') === '1' || (window.self !== window.top);
+  if (isEmbed) document.body.classList.add('is-embed');
 
   let state = S.loadState();
   let currentStudentId = 's6'; // 默认陈思远（订正 D · 未订正）
@@ -40,6 +43,12 @@
       state = S.loadState();
       renderAll();
       toast('教师端订正等级与评语已实时同步');
+    }
+  });
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'duxue-corr-v2-sync') {
+      state = (e.data.state && e.data.state.classes) ? e.data.state : S.loadState();
+      renderAll();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -467,11 +476,15 @@
       $('srCmpCorrMarks').innerHTML = svgHtml;
       $('srCmpInitTag').textContent = '原卷 · 第 ' + curPg.no + ' 页';
       $('srCmpCorrTag').textContent = curPg.corrected ? ('订正卷 · 第 ' + curPg.no + ' 页') : ('第 ' + curPg.no + ' 页（原卷）');
+      S.applyCorrStamp($('srCmpCorrStamp'), viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel), hw.gradeLevel, latest && latest.comment);
+      S.applyCorrStamp($('srCorrStamp'), false);
       $('srComparePair').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
     } else {
       $('srViewerImg').src = viewer.mode === 'initial' ? curPg.initial : (curPg.corrected || curPg.initial);
       $('srMarksSvg').setAttribute('viewBox', vb);
       $('srMarksSvg').innerHTML = buildMarksSvg(hw, viewer.showMarks, curPg.markType);
+      S.applyCorrStamp($('srCorrStamp'), viewer.mode === 'corrected' && viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel), hw.gradeLevel, latest && latest.comment);
+      S.applyCorrStamp($('srCmpCorrStamp'), false);
       $('srViewerImgWrap').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
     }
     $('srZoomVal').textContent = viewer.zoom === 1 ? (viewer.fit === 'fit' ? '整页' : '撑满') : Math.round(viewer.zoom * 100) + '%';
@@ -525,6 +538,7 @@
     $('sheetModalImg').src = (modalImgMode === 'corrected' && curPg.corrected) ? curPg.corrected : curPg.initial;
     $('sheetModalMarksSvg').setAttribute('viewBox', vb);
     $('sheetModalMarksSvg').innerHTML = buildMarksSvg(modalHw, modalShowMarks, curPg.markType);
+    S.applyCorrStamp($('sheetModalCorrStamp'), modalImgMode === 'corrected' && modalPageIndex === 0 && Boolean(curPg.corrected) && Boolean(modalHw.gradeLevel), modalHw.gradeLevel, modalHw.comment);
     const mBtn = $('sheetModalMarksToggle');
     mBtn.classList.toggle('on', modalShowMarks);
     mBtn.setAttribute('aria-checked', String(modalShowMarks));
@@ -540,6 +554,12 @@
     state = S.resetState();
     renderAll();
     toast('已重置演示数据');
+  });
+  $('stuOpenWorkbookBtn').addEventListener('click', (e) => {
+    if (isEmbed && window.parent && window.parent !== window) {
+      e.preventDefault();
+      window.parent.postMessage({ type: 'duxue-open-subpage', url: 'workbook.html' }, '*');
+    }
   });
 
   $('stuNavHw').addEventListener('click', () => { activeView = 'list'; renderAll(); });

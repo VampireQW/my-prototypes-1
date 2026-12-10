@@ -515,6 +515,39 @@
   color: #fff; background: rgba(30, 64, 175, .86); pointer-events: none; line-height: 1.4;
 }
 .sr-cmp-badge.corr { left: auto; right: 10px; background: rgba(106, 77, 244, .9); }
+.corr-paper-stamp {
+  position: absolute; top: 10px; left: 10px; z-index: 8; max-width: calc(100% - 20px);
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 8px;
+  border-radius: 8px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(4px);
+  border: 1.5px solid #cbd5e1; box-shadow: 0 3px 12px rgba(15, 23, 42, .16);
+  line-height: 1.4; pointer-events: none; text-align: left;
+}
+.corr-paper-stamp[hidden] { display: none !important; }
+.corr-paper-stamp .cps-grade {
+  font-size: 16px; font-weight: 900; line-height: 1; padding: 3px 7px;
+  border-radius: 5px; flex-shrink: 0;
+}
+.corr-paper-stamp .cps-text { font-size: 12.5px; font-weight: 600; color: #1e293b; word-break: break-word; }
+.corr-paper-stamp.grade-a { border-color: #86efac; }
+.corr-paper-stamp.grade-a .cps-grade { background: #16a34a; color: #fff; }
+.corr-paper-stamp.grade-b { border-color: #93c5fd; }
+.corr-paper-stamp.grade-b .cps-grade { background: #2563eb; color: #fff; }
+.corr-paper-stamp.grade-c { border-color: #fcd34d; }
+.corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
+.corr-paper-stamp.grade-d { border-color: #fca5a5; }
+.corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
+body.is-embed .demo-bar {
+  height: 36px; background: #f3f5fc; color: #334155;
+  border-bottom: 1px solid #e2e8f5; padding: 0 16px;
+}
+body.is-embed .demo-brand,
+body.is-embed #stuBackV2Link { display: none !important; }
+body.is-embed .demo-tabs label { color: #475569 !important; font-weight: 600; }
+body.is-embed .stu-switcher {
+  background: #fff; color: #1e293b; border-color: #cbd5e1;
+}
+body.is-embed .demo-btn.ghost { color: #64748b; }
+body.is-embed .demo-btn.ghost:hover { color: #1e293b; background: #e2e8f0; }
 .sr-viewer-stage.fill-width { align-items: flex-start; }
 .sr-viewer-img-wrap {
   position: relative;

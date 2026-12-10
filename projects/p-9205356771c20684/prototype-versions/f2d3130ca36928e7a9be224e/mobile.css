@@ -393,6 +393,24 @@ button, input, select, textarea { font-family: inherit; }
 .t3-rdot.grade-c { background: #d97706; }
 .t3-rdot.grade-d { background: #dc2626; }
 .t3-rchip.grade-d { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
+.t3-exempt-wrap {
+  margin-top: 6px; padding-top: 10px; border-top: 1px dashed #dce3f0;
+}
+.t3-exempt-hd { color: #64748b; }
+.t3-exempt-title { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: #64748b; }
+.t3-exempt-badge {
+  font-style: normal; padding: 1px 5px; border-radius: 4px;
+  background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 10px; font-weight: 700;
+}
+.t3-rchip.exempt {
+  background: #f8fafc; border-style: dashed; border-color: #cbd5e1; color: #64748b; font-weight: 500;
+}
+.t3-rchip.exempt:hover {
+  border-style: solid; border-color: #10b981; color: #047857; background: #ecfdf5;
+}
+.t3-exempt-sc {
+  font-style: normal; font-size: 10.5px; font-weight: 700; color: #10b981;
+}
 
 /* ================= 教师/学生「查看原卷」通用页（还原新 p1 & 新 p2） ================= */
 .paper-topbar {
@@ -476,9 +494,45 @@ button, input, select, textarea { font-family: inherit; }
   display: flex; align-items: center; justify-content: center; padding: 10px; overflow: auto;
 }
 .paper-img-wrap {
+  position: relative;
   max-width: 100%; max-height: 100%; display: inline-flex; align-items: center; justify-content: center;
   background: #fff; box-shadow: 0 4px 18px rgba(15,23,42,.12); border-radius: 2px; overflow: hidden;
 }
+.corr-paper-stamp {
+  position: absolute; top: 6px; left: 6px; z-index: 8; max-width: calc(100% - 12px);
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 5px;
+  border-radius: 6px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(4px);
+  border: 1.5px solid #cbd5e1; box-shadow: 0 2px 8px rgba(15, 23, 42, .16);
+  line-height: 1.35; pointer-events: none; text-align: left;
+}
+.corr-paper-stamp[hidden] { display: none !important; }
+.corr-paper-stamp .cps-grade {
+  font-size: 12px; font-weight: 900; line-height: 1; padding: 2px 5px;
+  border-radius: 4px; flex-shrink: 0;
+}
+.corr-paper-stamp .cps-text { font-size: 10.5px; font-weight: 600; color: #1e293b; word-break: break-word; }
+.corr-paper-stamp.grade-a { border-color: #86efac; }
+.corr-paper-stamp.grade-a .cps-grade { background: #16a34a; color: #fff; }
+.corr-paper-stamp.grade-b { border-color: #93c5fd; }
+.corr-paper-stamp.grade-b .cps-grade { background: #2563eb; color: #fff; }
+.corr-paper-stamp.grade-c { border-color: #fcd34d; }
+.corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
+.corr-paper-stamp.grade-d { border-color: #fca5a5; }
+.corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
+body.is-embed .mob-demo-bar {
+  height: 38px; background: #f3f5fc; color: #334155;
+  border-bottom: 1px solid #e2e8f5;
+}
+body.is-embed .mob-back-web,
+body.is-embed .mob-demo-title { display: none !important; }
+body.is-embed .mob-role-switch { background: #e2e8f5; }
+body.is-embed .mob-role-btn { color: #475569; }
+body.is-embed .mob-role-btn:hover { color: #1e293b; background: rgba(34, 85, 255, .08); }
+body.is-embed .mob-role-btn.active { color: #fff; }
+body.is-embed .mob-stu-picker { color: #475569; font-weight: 600; }
+body.is-embed .mob-stu-picker select { background: #fff; color: #1e293b; border-color: #cbd5e1; }
+body.is-embed .mob-demo-btn { color: #475569; border-color: #cbd5e1; }
+body.is-embed .mob-demo-btn:hover { color: #1e293b; background: #e2e8f0; }
 .paper-img-wrap img {
   display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain;
 }
@@ -724,7 +778,6 @@ button, input, select, textarea { font-family: inherit; }
 }
 .t2-wrong-box {
   display: flex; flex-direction: column; gap: 4px;
-  padding-bottom: 6px; border-bottom: 1px solid #eef1f6;
 }
 .t2-wrong-hd {
   display: flex; align-items: center; justify-content: space-between;
@@ -792,8 +845,8 @@ button, input, select, textarea { font-family: inherit; }
 .t2-stu-meta .rd { font-size: 10.5px; font-weight: 700; color: #64748b; }
 .t2-grade-dock {
   margin-top: auto;
-  display: flex; flex-direction: column; gap: 5px;
-  padding-top: 6px; border-top: 1px solid #eef1f6;
+  display: flex; flex-direction: column; gap: 6px;
+  padding-top: 7px; border-top: 1px solid #eef1f6;
 }
 .t2-abcd-col {
   display: flex; flex-direction: column; gap: 5px;

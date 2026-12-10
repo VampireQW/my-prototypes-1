@@ -111,6 +111,11 @@
           window.opener.postMessage({ type: 'duxue-corr-v2-sync', state: state }, '*');
         }
       } catch (e) { /* ignore cross-origin */ }
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'duxue-corr-v2-sync', state: state }, '*');
+        }
+      } catch (e) { /* ignore cross-origin */ }
     }
   }
 
@@ -292,6 +297,27 @@
     return copy;
   }
 
+  function buildCorrStampHtml(gradeLevel, comment) {
+    if (!gradeLevel || !GRADE_META[gradeLevel]) return '';
+    const cmt = String(comment || '').trim();
+    const detail = cmt ? ('订正评语：' + escHtml(cmt)) : escHtml(GRADE_META[gradeLevel].desc);
+    return '<span class="cps-grade">' + escHtml(gradeLevel) + '</span>' +
+      '<span class="cps-text">' + detail + '</span>';
+  }
+
+  function applyCorrStamp(el, show, gradeLevel, comment, extraClass) {
+    if (!el) return;
+    const html = show ? buildCorrStampHtml(gradeLevel, comment) : '';
+    if (!html) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    el.className = 'corr-paper-stamp' + (extraClass ? (' ' + extraClass) : '') + ' grade-' + String(gradeLevel).toLowerCase();
+    el.innerHTML = html;
+    el.hidden = false;
+  }
+
   window.V2Store = {
     STORE_KEY,
     QUICK_COMMENTS,
@@ -314,6 +340,8 @@
     isSubmittedCorr,
     getSpotCheckIds,
     computeClassStats,
-    statusMeta
+    statusMeta,
+    buildCorrStampHtml,
+    applyCorrStamp
   };
 })();

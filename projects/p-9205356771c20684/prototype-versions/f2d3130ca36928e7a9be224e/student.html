@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>作业二次扫描订正 · 移动端 App（教师端 & 学生端）</title>
-<link rel="stylesheet" href="mobile.css">
+<title>学生端 · 作业与订正报告（度学）</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="student.css">
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -314,505 +315,276 @@
 </script>
 </head>
 <body>
-  <!-- 顶部演示切换栏 -->
-  <header class="mob-demo-bar">
-    <div class="mob-demo-left">
-      <a class="mob-back-web" href="v2.html">← 返回 Web 工作台</a>
-      <span class="mob-demo-title">移动端 App 演示</span>
-      <div class="mob-role-switch" role="tablist" aria-label="App 角色切换">
-        <button type="button" class="mob-role-btn active" data-mob-role="teacher" role="tab" aria-selected="true">教师 App</button>
-        <button type="button" class="mob-role-btn" data-mob-role="student" role="tab" aria-selected="false">学生 App</button>
+  <!-- 顶部演示切换条（切换演示学生身份 & 联动教师端 V2） -->
+  <div class="demo-bar" role="navigation" aria-label="演示导航">
+    <div class="demo-brand">
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-title">学生端 · 作业列表与新版作业报告</span>
+    </div>
+    <div class="demo-tabs">
+      <label style="color:#cbd5e1;font-size:12px;">体验学生身份：</label>
+      <select id="demoStudentSelect" class="stu-switcher" aria-label="切换体验学生身份">
+        <option value="s6" selected>陈思远（演示：订正 D · 未订正）</option>
+        <option value="s1">张子轩（演示：已交订正 · 未评）</option>
+        <option value="s7">刘思琪（演示：订正 A · 全部订正）</option>
+        <option value="s9">吴雨欣（演示：订正 B · 大部分订正）</option>
+        <option value="s5">孙佳怡（演示：订正 C · 小部分订正）</option>
+        <option value="s10">林嘉豪（演示：未交订正）</option>
+      </select>
+    </div>
+    <div class="demo-actions">
+      <a class="demo-btn" id="stuBackV2Link" href="v2.html" style="text-decoration:none;display:inline-flex;align-items:center;">← 返回教师端 V2</a>
+      <button type="button" class="demo-btn ghost" id="stuResetBtn">重置数据</button>
+    </div>
+  </div>
+
+  <div class="stu-app">
+    <!-- 学生端顶部栏 -->
+    <header class="stu-topbar">
+      <div class="stu-logo">
+        <span class="dx-logo-mark">度</span>
+        <span class="dx-word"><b>度学</b><small>duxue.cn</small></span>
+        <span class="dx-dot">|</span>
+        <span class="stu-school">度学高中演示学校</span>
       </div>
-    </div>
-    <div class="mob-demo-right">
-      <label class="mob-stu-picker" id="mobStuPickerWrap" hidden>
-        <span>演示学生</span>
-        <select id="mobStuSelect">
-          <option value="s6">陈思远（订正 D · 未订正）</option>
-          <option value="s1">张子轩（已交订正 · 未评）</option>
-          <option value="s7">刘思琪（订正 A · 全部订正）</option>
-          <option value="s9">吴雨欣（订正 B · 大部分订正）</option>
-          <option value="s5">孙佳怡（订正 C · 小部分订正）</option>
-          <option value="s10">林嘉豪（未交订正）</option>
-          <option value="s13">何佳琪（满分无需订正）</option>
-        </select>
-      </label>
-      <button type="button" class="mob-demo-btn" id="mobResetBtn">重置数据</button>
-    </div>
-  </header>
+      <div class="stu-page-name">作业</div>
+      <div class="stu-top-right">
+        <span id="stuHeaderName">陈思远 · 高二(6)班</span>
+        <span class="stu-avatar" id="stuHeaderAvatar">陈</span>
+      </div>
+    </header>
 
-  <main class="mob-stage">
-    <!-- 快捷页面跳转胶囊 -->
-    <div class="mob-quick-nav" id="mobQuickNav" role="tablist" aria-label="移动端页面快捷切换"></div>
+    <div class="stu-body">
+      <!-- 左侧导航（完整还原学生端蓝紫淡底） -->
+      <aside class="stu-sidenav" aria-label="学生端导航">
+        <div class="stu-nav-item" data-demo-toast="学生首页（演示入口）"><span class="stu-nav-ic">⌂</span><span>学生首页</span></div>
+        <div class="stu-nav-item active" id="stuNavHw"><span class="stu-nav-ic">▤</span><span>作业</span></div>
+        <div class="stu-nav-item" data-demo-toast="考试（演示入口）"><span class="stu-nav-ic">▣</span><span>考试</span></div>
+        <div class="stu-nav-item" data-demo-toast="错题本（演示入口）"><span class="stu-nav-ic">☰</span><span>错题本</span></div>
+        <div class="stu-nav-item" data-demo-toast="试卷库（演示入口）"><span class="stu-nav-ic">❐</span><span>试卷库</span></div>
+        <div class="stu-nav-item" data-demo-toast="微课视频（演示入口）"><span class="stu-nav-ic">▷</span><span>微课视频</span></div>
+        <div class="stu-nav-item" data-demo-toast="资源库（演示入口）"><span class="stu-nav-ic">◇</span><span>资源库</span></div>
+      </aside>
 
-    <!-- 手机硬件模拟器（支持竖屏 / 横屏自动及手动旋转） -->
-    <div class="phone-frame" id="phoneFrame">
-      <div class="phone-screen">
-        <!-- iOS 状态栏（横屏模式自动隐藏） -->
-        <div class="ios-status blue" id="iosStatusBar">
-          <span>15:16</span>
-          <span class="ios-icons"><span>5G</span><span>Wi‑Fi</span><span class="ios-bat">30</span></span>
-        </div>
-
-        <!-- ==================== 教师 App · 作业列表（克制融入订正进度） ==================== -->
-        <section class="app-view active" id="viewT1" aria-label="教师App作业列表">
-          <div class="t1-header">
-            <div class="t1-nav-tabs">
-              <span class="on">作业</span><span>考试</span><span>错题本</span><span>统计</span>
-            </div>
-            <button type="button" class="t1-scan-ic" data-mob-toast="移动端支持扫码查看班级作业" aria-label="扫码">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg>
-            </button>
-          </div>
-          <div class="t1-scroll">
-            <div class="t1-banner">
-              <div class="t1-banner-title">新教育智能体「主观题智能批阅」</div>
-              <div class="t1-banner-sub">
-                <span>咨询电话：0537-7361798</span>
-                <span class="t1-banner-cta">了解详情</span>
+      <!-- 主工作区：作业列表 <-> 新版作业报告 -->
+      <main class="stu-main">
+        <!-- 视图 1：作业列表页（订正等级列 + C·D 关注筛选） -->
+        <section class="stu-list-view" id="stuListView">
+          <div class="stu-filter-panel">
+            <div class="stu-filter-rows">
+              <div class="stu-frow">
+                <span class="stu-flabel">年级：</span>
+                <span class="stu-fopt active">高二</span>
+              </div>
+              <div class="stu-frow">
+                <span class="stu-flabel">学科：</span>
+                <span class="stu-fopt active">全部</span>
+                <span class="stu-fopt">化学</span>
               </div>
             </div>
-            <div class="t1-filter-bar">
-              <span class="t1-date-pill">2026-09-01</span>
-              <span>-</span>
-              <span class="t1-date-pill">2026-12-08</span>
-              <button type="button" class="t1-filter-btn" id="t1FilterOnlyCorr">筛选</button>
-            </div>
-            <div class="t1-card-list" id="t1CardList"></div>
+            <div class="stu-date-box">2026/09/01 ~ 2026/12/08</div>
           </div>
-          <nav class="app-tabbar" aria-label="教师端底部导航">
-            <button type="button" class="app-tab-item" data-mob-toast="备课"><span class="app-tab-ic">📄</span><span>备课</span></button>
-            <button type="button" class="app-tab-item active"><span class="app-tab-ic">📝</span><span>批阅</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="题库"><span class="app-tab-ic">📚</span><span>题库</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="资源"><span class="app-tab-ic">🗂️</span><span>资源</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="我的"><span class="app-tab-ic">🙂</span><span>我的</span></button>
-          </nav>
+
+          <div class="stu-table-card">
+            <div class="stu-list-bar">
+              <div class="stu-list-tabs" id="stuListTabs">
+                <button type="button" class="stu-ltab active" data-list-tab="all">全部</button>
+                <button type="button" class="stu-ltab" id="stuReworkTab" data-list-tab="attention" hidden>
+                  C·D需关注 <span class="stu-ltab-dot" id="stuReworkCount">1</span>
+                </button>
+              </div>
+              <div class="stu-list-tools">
+                <input type="search" id="stuSearchInput" class="stu-search" placeholder="请输入作业名称">
+                <a class="stu-book-btn" id="stuOpenWorkbookBtn" href="workbook.html" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;">电子作业本</a>
+              </div>
+            </div>
+
+            <table class="stu-table">
+              <thead>
+                <tr>
+                  <th style="width:60px;">序号</th>
+                  <th style="width:76px;">学科</th>
+                  <th>作业名称</th>
+                  <th style="width:155px;">时间</th>
+                  <th style="width:78px;">满分</th>
+                  <th style="width:92px;">得分率</th>
+                  <th style="width:118px;">订正状态</th>
+                  <th style="width:155px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="stuHwTbody"></tbody>
+            </table>
+
+            <div class="stu-pager">
+              <span id="stuPagerInfo">第1-6项，共6项</span>
+              <span class="stu-page-num">1</span>
+            </div>
+          </div>
         </section>
 
-        <!-- ==================== 教师 App · 作业学情详情（收口为第3个轻Tab「订正情况」） ==================== -->
-        <section class="app-view" id="viewT3" aria-label="教师App作业学情详情">
-          <div class="t3-topbar">
-            <button type="button" class="circle-icon-btn" id="t3BackBtn" aria-label="返回">‹</button>
-            <div class="t3-title" id="t3Title">第一章 作业4 化学反应的热效应</div>
-            <button type="button" class="circle-icon-btn" id="t3ViewPaperBtn" title="查看原卷">👁</button>
-          </div>
-          <div class="t3-meta-row">
-            <select class="t3-cls-select" id="t3ClassSelect" aria-label="切换班级">
-              <option value="高二(6)班">高二(6)班</option>
-              <option value="高二(7)班">高二(7)班</option>
-            </select>
-            <span id="t3SubmitSummary">共15人，已交14份</span>
-          </div>
-          <div class="t3-summary-strip">
-            <span>满分100，班级平均得分：<b id="t3AvgScore">76.40</b></span>
-            <span class="t3-sum-right">
-              <button type="button" class="t3-sum-corr" id="t3SumCorr" title="查看订正情况">订正 9/12</button>
-              <button type="button" class="t1-anom-icon" id="t3AnomBtn" title="处理异常题卡" aria-label="处理异常题卡" hidden>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <!-- 视图 2：新版作业报告页（像素级还原新截图 + 订正情况 Tab） -->
+        <section class="stu-report-view" id="stuReportView" hidden>
+          <div class="sr-subbar">
+            <div class="sr-back-wrap">
+              <button type="button" class="sr-back" id="srBackBtn">&lt; 返回</button>
+              <span class="sr-sep"></span>
+              <span class="sr-title" id="srHwTitle">第一章 作业4 化学反应的热效应</span>
+            </div>
+            <div class="sr-tabs" role="tablist">
+              <button type="button" class="sr-tab active" data-sr-tab="answers">我的答题情况</button>
+              <button type="button" class="sr-tab" data-sr-tab="repractice">错题重练</button>
+              <button type="button" class="sr-tab" data-sr-tab="micro">对点微课</button>
+              <button type="button" class="sr-tab" id="srCorrTabBtn" data-sr-tab="correction">
+                订正情况<i class="sr-tab-dot" id="srCorrTabDot" hidden></i>
               </button>
-            </span>
+            </div>
+            <div class="sr-subbar-right"></div>
           </div>
-          <div class="t3-scroll">
-            <div class="t3-tabs three">
-              <button type="button" class="t3-tab active" data-t3-tab="dist">成绩分布</button>
-              <button type="button" class="t3-tab" data-t3-tab="rate">各题得分率</button>
-              <button type="button" class="t3-tab" data-t3-tab="corr" id="t3CorrTabBtn">订正情况</button>
+
+          <!-- 子 Tab 1：我的答题情况 -->
+          <div class="sr-body" id="srTabAnswers">
+            <div class="sr-summary-row">
+              <div class="sr-summary-stats" id="srSummaryStats"></div>
+              <button type="button" class="stu-book-btn" data-demo-toast="进入针对错题的类题强化练">类题强化练</button>
             </div>
 
-            <!-- 成绩分布 / 各题得分率原有内容 -->
-            <div id="t3AnalysisBody">
-              <div class="t3-chart-box" id="t3ChartBox"></div>
-              <div class="t3-sec-hd">
-                <span class="blue-bar">答题情况</span>
-                <span class="sort-txt">按题号正序 ▾</span>
-              </div>
-              <div class="t3-qcard">
-                <div class="t3-qtop">
-                  <span><b>第9题</b>【6分】 答案：C</span>
-                  <span>均分/得分率：4.12 / 68.7%</span>
+            <!-- 轻反馈条（仅打回 / 有评语 / 重订时出现） -->
+            <div class="sr-corr-banner" id="srCorrBanner" hidden>
+              <div class="sr-banner-left" id="srCorrBannerText"></div>
+              <button type="button" class="sr-banner-go" id="srBannerGoBtn">查看订正卷 →</button>
+            </div>
+
+            <!-- 13 题横向红/蓝圆角题号导航条 -->
+            <div class="sr-qstrip">
+              <div class="sr-qgrid" id="srQGrid"></div>
+            </div>
+
+            <!-- 题目卡片列表 -->
+            <div id="srQCards"></div>
+          </div>
+
+          <!-- 子 Tab 2：错题重练 / 对点微课（轻量占位） -->
+          <div class="sr-body" id="srTabPlaceholder" hidden>
+            <div class="rw-empty-notice" style="max-width:520px;margin:40px auto;">
+              该页签保持学生端原有「错题重练 / 对点微课」能力不变，与线下纸质二次扫描的「订正情况」清晰区分。
+            </div>
+          </div>
+
+          <!-- 子 Tab 3：订正情况（订正反馈 + 双栏整卷留痕查看） -->
+          <div class="sr-corr-view" id="srTabCorrection" hidden>
+            <div class="sr-corr-header">
+              <div class="sr-ch-left">
+                <div class="sr-ch-top">
+                  <span class="stu-corr-badge" id="srCorrStatusBadge">订正 D</span>
+                  <span class="sr-ch-time" id="srCorrTime">订正提交：2026-12-07 21:05</span>
                 </div>
-                <svg viewBox="0 0 340 126" width="100%" aria-hidden="true">
-                  <line x1="28" y1="100" x2="326" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-                  <line x1="28" y1="68" x2="326" y2="68" stroke="#f1f5f9" stroke-dasharray="3 3"/>
-                  <line x1="28" y1="36" x2="326" y2="36" stroke="#f1f5f9" stroke-dasharray="3 3"/>
-                  <rect x="52" y="84" width="22" height="16" rx="2" fill="#ee6e73"/><text x="63" y="79" text-anchor="middle" font-size="10" fill="#64748b">2人</text><text x="63" y="114" text-anchor="middle" font-size="10.5" fill="#64748b">A</text>
-                  <rect x="116" y="76" width="22" height="24" rx="2" fill="#ee6e73"/><text x="127" y="71" text-anchor="middle" font-size="10" fill="#64748b">3人</text><text x="127" y="114" text-anchor="middle" font-size="10.5" fill="#64748b">B</text>
-                  <rect x="180" y="28" width="22" height="72" rx="2" fill="#5cb860"/><text x="191" y="22" text-anchor="middle" font-size="10" fill="#15803d" font-weight="700">9人</text><text x="191" y="114" text-anchor="middle" font-size="10.5" fill="#15803d" font-weight="700">C</text>
-                  <rect x="244" y="92" width="22" height="8" rx="2" fill="#ee6e73"/><text x="255" y="87" text-anchor="middle" font-size="10" fill="#64748b">1人</text><text x="255" y="114" text-anchor="middle" font-size="10.5" fill="#64748b">D</text>
-                  <rect x="296" y="99" width="22" height="1" fill="#cbd5e1"/><text x="307" y="94" text-anchor="middle" font-size="10" fill="#94a3b8">0人</text><text x="307" y="114" text-anchor="middle" font-size="10.5" fill="#64748b">未答</text>
-                </svg>
-                <div class="t3-qactions">
-                  <button type="button" class="t3-soft-btn" data-mob-toast="已打开第9题类题加练">类题加练</button>
-                  <button type="button" class="t3-soft-btn" data-mob-toast="查看第9题作答分布详情">答题详情</button>
+                <div class="sr-ch-comment" id="srCorrComment"></div>
+              </div>
+              <div class="sr-ch-right">
+                <button type="button" class="sr-marks-switch on" id="srMarksToggle" role="switch" aria-checked="true">
+                  <span>批阅痕迹</span>
+                  <span class="sr-sw-track" aria-hidden="true"><i class="sr-sw-knob"></i></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 无白边留痕查看器（含左右翻页与对比模式） -->
+            <div class="sr-viewer-box">
+              <div class="sr-viewer-bar">
+                <div class="rv-view-modes" role="radiogroup" aria-label="卷面查看切换">
+                  <button type="button" class="rv-mode-btn active" data-stu-img="corrected">订正卷</button>
+                  <button type="button" class="rv-mode-btn" data-stu-img="initial">原卷</button>
+                  <button type="button" class="rv-mode-btn" data-stu-img="compare">对比</button>
+                </div>
+                <span class="sr-page-pill" id="srPageTxt">第 1 / 2 页</span>
+                <div class="rv-zoom-group">
+                  <button type="button" class="rv-tool-btn active" id="srFitBtn">适应整页</button>
+                  <button type="button" class="rv-tool-btn" id="srFillBtn">撑满宽度</button>
+                  <button type="button" class="rv-tool-btn" id="srZoomOut">−</button>
+                  <span class="rv-zoom-val" id="srZoomVal">整页</span>
+                  <button type="button" class="rv-tool-btn" id="srZoomIn">+</button>
+                  <button type="button" class="rv-tool-btn" id="srRotate">↻</button>
+                  <button type="button" class="rv-tool-btn" id="srReset">复位</button>
                 </div>
               </div>
-            </div>
 
-            <!-- 轻量「订正情况」Tab：简明统计 + 优先级学生名单（点击直达纯查看原卷·订正卷） -->
-            <div id="t3CorrBody" hidden>
-              <div class="t3-corr-kpi" id="t3CorrKpi"></div>
-              <div class="t3-corr-roster" id="t3CorrRoster"></div>
-            </div>
-          </div>
-
-          <!-- 详情页底部区分入口：「订正评阅」进独立横屏评阅页；「查看成绩」/订正名单进纯查看原卷 -->
-          <div class="t3-foot-bar">
-            <button type="button" class="t3-foot-btn outline-corr" id="t3GoReviewBtn">订正评阅</button>
-            <button type="button" class="t3-foot-btn primary" data-mob-toast="进入原主观题横屏回评（保持不变）">回评</button>
-            <button type="button" class="t3-foot-btn primary" id="t3ScoresBtn">查看成绩</button>
-          </div>
-        </section>
-
-        <!-- ==================== 教师 App · 独立横屏「订正评阅」页（抽查/逐份 + 批阅痕迹 + 一键 A/B/C/D） ==================== -->
-        <section class="app-view" id="viewT2" aria-label="教师App横屏订正评阅">
-          <div class="t2-wrap">
-            <!-- 左侧学生竖栏（支持随机抽查 / 逐份检查切换） -->
-            <aside class="t2-left-rail">
-              <button type="button" class="t2-back-btn" id="t2BackBtn">‹ 返回</button>
-              <div class="t2-filter-row" id="t2ToggleMode" title="切换随机抽查 / 逐份检查">
-                <span id="t2ModeLabel">抽查 3</span><span>⇄</span>
-              </div>
-              <div class="t2-stu-scroll" id="t2StuList"></div>
-            </aside>
-
-            <!-- 中央卷面画布（左学校目标 / 中页码 / 右批阅痕迹开关 + 画布左右翻页箭头） -->
-            <section class="t2-center">
-              <div class="t2-top-strip">
-                <span class="t2-goal-pill" id="t2GoalPill">目标 30% · 6/3 已达标✓</span>
-                <span class="t2-page-pill" id="t2PageTxt">第 1 / 2 页</span>
-                <div class="t2-top-right">
-                  <div class="t2-paper-seg" role="radiogroup" aria-label="卷面切换">
-                    <button type="button" class="t2-pseg-btn active" data-t2-paper="corrected">订正卷</button>
-                    <button type="button" class="t2-pseg-btn" data-t2-paper="initial">原卷</button>
+              <div class="sr-viewer-body">
+                <button type="button" class="sr-page-arrow prev" id="srPrevPageBtn" title="上一页" aria-label="上一页">‹</button>
+                <button type="button" class="sr-page-arrow next" id="srNextPageBtn" title="下一页" aria-label="下一页">›</button>
+                <div class="sr-viewer-stage fit-page" id="srViewerStage">
+                  <div class="sr-viewer-img-wrap" id="srViewerImgWrap">
+                    <img id="srViewerImg" src="" alt="学生卷面扫描图">
+                    <svg class="sr-marks-svg" id="srMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                    <div class="corr-paper-stamp" id="srCorrStamp" hidden></div>
                   </div>
-                  <button type="button" class="t2-marks-switch active" id="t2MarksBtn" role="switch" aria-checked="true">
-                    <span>批阅痕迹</span>
-                    <span class="t2-sw-track" aria-hidden="true"><i class="t2-sw-knob"></i></span>
-                  </button>
-                </div>
-              </div>
-              <div class="t2-float-note" id="t2FloatNote" hidden></div>
-              <button type="button" class="t2-page-arrow prev" id="t2PrevPageBtn" title="上一页" aria-label="上一页">‹</button>
-              <button type="button" class="t2-page-arrow next" id="t2NextPageBtn" title="下一页" aria-label="下一页">›</button>
-              <div class="t2-canvas">
-                <div class="t2-img-box" id="t2SingleBox">
-                  <img id="t2MainImg" src="" alt="学生订正卷">
-                  <svg class="mob-marks-svg" id="t2MarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                  <div class="t2-hl-box" id="t2HlBox" hidden></div>
-                </div>
-              </div>
-            </section>
-
-            <!-- 右侧操作栏：分数/状态 → 错题区 → 先评语（选填） → 后一键 A/B/C/D 沉底 -->
-            <aside class="t2-right-rail">
-              <div class="t2-stu-meta">
-                <div class="sc" id="t2MetaScore">66分</div>
-                <div class="rd" id="t2MetaStatus">未评</div>
-              </div>
-              <div class="t2-wrong-box" id="t2WrongBox">
-                <div class="t2-wrong-hd"><span>错题</span><span>点按定位</span></div>
-                <div class="t2-wrong-chips" id="t2WrongChips"></div>
-              </div>
-              <button type="button" class="t2-cmt-trigger" id="t2CommentBtn">
-                <span class="t2-cmt-main" id="t2CommentMain">✎ 添加评语</span>
-                <span class="t2-cmt-sub" id="t2CommentSub">选填</span>
-              </button>
-              <div class="t2-grade-dock">
-                <div class="t2-abcd-col">
-                  <button type="button" class="t2-grade-btn ga" data-t2-grade="A"><b>A</b><small>全部订正</small></button>
-                  <button type="button" class="t2-grade-btn gb" data-t2-grade="B"><b>B</b><small>大部分</small></button>
-                  <button type="button" class="t2-grade-btn gc" data-t2-grade="C"><b>C</b><small>小部分</small></button>
-                  <button type="button" class="t2-grade-btn gd" data-t2-grade="D"><b>D</b><small>未订正</small></button>
-                </div>
-                <div class="t2-auto-tip">评级自动跳下份</div>
-              </div>
-            </aside>
-
-            <!-- 横屏 8 条内置评语抽屉（选填，不触发翻页） -->
-            <div class="mob-sheet-mask" id="t2CommentMask" hidden>
-              <div class="mob-sheet" role="dialog" aria-modal="true" aria-label="添加订正评语">
-                <div class="mob-sheet-hd">
-                  <span>订正评语（选填 · 同步学生/家长端）</span>
-                  <button type="button" class="mob-close-x" id="t2CommentClose">×</button>
-                </div>
-                <div class="mob-check-list" id="t2QuickCommentList"></div>
-                <textarea id="t2CommentInput" rows="2" placeholder="点选上方评语或手写评语…"></textarea>
-                <div class="mob-sheet-btns">
-                  <button type="button" class="mob-sbtn ghost" id="t2CommentCancel">取消</button>
-                  <button type="button" class="mob-sbtn primary" id="t2CommentSave">暂存评语</button>
+                  <div class="sr-compare-pair" id="srComparePair" hidden>
+                    <div class="sr-compare-col">
+                      <img id="srCmpInitImg" src="" alt="原卷">
+                      <svg class="sr-marks-svg" id="srCmpInitMarks" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                      <span class="sr-cmp-badge" id="srCmpInitTag">原卷 · 第 1 页</span>
+                    </div>
+                    <div class="sr-compare-col">
+                      <img id="srCmpCorrImg" src="" alt="订正卷">
+                      <svg class="sr-marks-svg" id="srCmpCorrMarks" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                      <div class="corr-paper-stamp" id="srCmpCorrStamp" hidden></div>
+                      <span class="sr-cmp-badge corr" id="srCmpCorrTag">订正卷 · 第 1 页</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
+      </main>
+    </div>
+  </div>
 
-        <!-- ==================== 教师 App · 查看原卷（还原新 p1，纯看卷+切订正+横竖屏，不混评阅动作） ==================== -->
-        <section class="app-view" id="viewTPaper" aria-label="教师App查看原卷">
-          <div class="paper-topbar">
-            <button type="button" class="circle-icon-btn" id="tpBackBtn" aria-label="返回">‹</button>
-            <div class="paper-title">查看原卷</div>
-            <button type="button" class="tp-stu-pill" id="tpStuPickerBtn">
-              <span id="tpStuNameTxt">张子轩</span><span>⌄</span>
+  <!-- 列表「查看原卷」 / 题目「我的作答」整卷弹层 -->
+  <div class="modal-mask" id="sheetModalMask" hidden>
+    <div class="stu-sheet-modal" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+      <div class="stu-sheet-hd">
+        <div class="stu-sheet-hd-left">
+          <h3 id="sheetModalTitle">原卷查看</h3>
+          <span class="stu-corr-badge" id="sheetModalBadge" hidden></span>
+        </div>
+        <button type="button" class="sc-close-x" id="sheetModalClose" aria-label="关闭">×</button>
+      </div>
+      <div class="stu-sheet-banner" id="sheetModalBanner" hidden></div>
+      <div class="sr-viewer-box" style="border-radius:0;flex:1;">
+        <div class="sr-viewer-bar">
+          <div class="rv-view-modes" id="sheetModalModes">
+            <button type="button" class="rv-mode-btn active" data-modal-img="corrected">订正卷</button>
+            <button type="button" class="rv-mode-btn" data-modal-img="initial">原卷</button>
+          </div>
+          <span class="sr-page-pill" id="modalPageTxt">第 1 / 2 页</span>
+          <div style="display:inline-flex;align-items:center;gap:10px;">
+            <span style="color:#94a3b8;font-size:11.5px;">支持切换原卷与订正卷，复习时可直接查看红笔订正痕迹</span>
+            <button type="button" class="sr-marks-switch dark on" id="sheetModalMarksToggle" role="switch" aria-checked="true">
+              <span>批阅痕迹</span>
+              <span class="sr-sw-track" aria-hidden="true"><i class="sr-sw-knob"></i></span>
             </button>
           </div>
-
-          <div class="tp-meta-bar">
-            <div class="tp-meta-left" id="tpMetaInfo">扫描日期: 2026-12-08 09:42 · 识别学号: 20250601</div>
-            <button type="button" class="tp-unlink-btn" id="tpUnlinkBtn">取消挂接</button>
-          </div>
-
-          <div class="tp-ver-bar" id="tpVerBar">
-            <div class="ver-pill-seg" id="tpVerSeg">
-              <button type="button" class="ver-pill-opt active" data-tp-ver="initial">原卷</button>
-              <button type="button" class="ver-pill-opt" data-tp-ver="corrected">订正卷</button>
+        </div>
+        <div class="sr-viewer-body">
+          <button type="button" class="sr-page-arrow prev" id="modalPrevPageBtn" title="上一页" aria-label="上一页">‹</button>
+          <button type="button" class="sr-page-arrow next" id="modalNextPageBtn" title="下一页" aria-label="下一页">›</button>
+          <div class="sr-viewer-stage fit-page" style="padding:10px 62px;">
+            <div class="sr-viewer-img-wrap">
+              <img id="sheetModalImg" src="" alt="作业卷面" style="max-height:calc(90vh - 180px);">
+              <svg class="sr-marks-svg" id="sheetModalMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="corr-paper-stamp" id="sheetModalCorrStamp" hidden></div>
             </div>
-            <div class="tp-ver-right">
-              <button type="button" class="paper-mark-btn on" id="tpMarksBtn">痕迹:开</button>
-              <span class="tp-status-badge" id="tpStatusBadge">未评</span>
-            </div>
-          </div>
-
-          <!-- 只读评语/打回说明条（仅展示已有反馈，不做评阅操作） -->
-          <div class="sp-feedback-strip" id="tpFeedbackStrip" hidden></div>
-
-          <div class="paper-stage" id="tpStage">
-            <button type="button" class="paper-side-nav left" id="tpPrevStuBtn" aria-label="上一位学生">‹</button>
-            <div class="paper-img-wrap">
-              <img id="tpMainImg" src="assets/sheet-full-page-1-initial.jpg" alt="学生答题卡扫描图">
-              <svg class="mob-marks-svg" id="tpMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-            </div>
-            <button type="button" class="paper-side-nav right" id="tpNextStuBtn" aria-label="下一位学生">›</button>
-
-            <button type="button" class="rotate-fab" id="tpRotateBtn" title="切换横屏 / 竖屏查看双栏原卷" aria-label="切换横竖屏">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="9" height="15" rx="2"/><rect x="10" y="12" width="11" height="9" rx="2"/><path d="M16 4a5 5 0 0 1 4 4"/></svg>
-            </button>
-          </div>
-
-          <!-- 学生下拉跟随浮窗（紧贴右上角学生姓名下方，按 未评 → D → C → B → A → 未交 排序） -->
-          <div class="tp-stu-pop-mask" id="tpStuSheetMask" hidden>
-            <div class="tp-stu-popover" role="dialog" aria-label="切换学生">
-              <div class="tp-stu-pop-hd">
-                <span>切换学生（按订正状态）</span>
-                <button type="button" class="mob-close-x" id="tpStuSheetClose" style="font-size:16px;">×</button>
-              </div>
-              <div class="tp-sheet-list" id="tpStuSheetList"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== 学生 App · 首页作业列表（p4） ==================== -->
-        <section class="app-view" id="viewS4" aria-label="学生App作业列表">
-          <div class="s4-header">
-            <button type="button" class="t1-scan-ic" data-mob-toast="扫一扫" aria-label="扫一扫">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg>
-            </button>
-            <div class="s4-tabs">
-              <span class="on">作业</span><span>考试</span><span>课堂</span>
-            </div>
-            <button type="button" class="s4-filter-btn" id="s4FilterBtn">筛选</button>
-          </div>
-          <!-- 学生列表筛选面板 -->
-          <div class="s4-filter-sheet" id="s4FilterSheet" hidden>
-            <button type="button" class="s4-fchip active" data-s4-filter="all">全部</button>
-            <button type="button" class="s4-fchip" data-s4-filter="attention">C·D需关注</button>
-            <button type="button" class="s4-fchip" data-s4-filter="submitted">已订正</button>
-            <button type="button" class="s4-fchip" data-s4-filter="good">A·B优良</button>
-          </div>
-          <div class="s4-scroll">
-            <div id="s4HwList"></div>
-            <div class="s4-no-more">没有更多了</div>
-          </div>
-          <!-- 仅从列表的「作业本」悬浮球进入横屏木纹电子作业本 -->
-          <button type="button" class="s4-fab" id="s4OpenWorkbookFab" title="进入横屏电子作业本">
-            <span>📖</span><span>作业本</span>
-          </button>
-          <nav class="app-tabbar" aria-label="学生端底部导航">
-            <button type="button" class="app-tab-item active"><span class="app-tab-ic">🏠</span><span>首页</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="错题本"><span class="app-tab-ic">📖</span><span>错题本</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="微课"><span class="app-tab-ic">▶️</span><span>微课</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="资源"><span class="app-tab-ic">🗂️</span><span>资源</span></button>
-            <button type="button" class="app-tab-item" data-mob-toast="我的"><span class="app-tab-ic">🙂</span><span>我的</span></button>
-          </nav>
-        </section>
-
-        <!-- ==================== 学生 App · 作业报告详情（p6） ==================== -->
-        <section class="app-view" id="viewS6" aria-label="学生App作业报告">
-          <div class="s6-topbar">
-            <button type="button" class="circle-icon-btn" id="s6BackBtn" aria-label="返回">‹</button>
-            <div class="s6-title" id="s6Title">第一章 作业4 化学反应的热效应</div>
-          </div>
-          <div class="s6-scroll">
-            <div class="s6-summary-row">
-              <div id="s6SummaryText">满分100，得分率66%，班级平均76.4%</div>
-              <div class="s6-links">
-                <div class="s6-links-row">
-                  <!-- 点击「原卷」进入独立的「查看原卷」页面（新 p2），而非电子作业本 -->
-                  <button type="button" id="s6GoOrigBtn">原卷</button>
-                  <button type="button" data-mob-toast="打开本作业配套微课">微课</button>
-                </div>
-                <button type="button" data-mob-toast="进入类题强化练">类题强化练</button>
-              </div>
-            </div>
-
-            <!-- 条件展示：订正状态与教师评语/打回卡片 -->
-            <div class="s6-corr-card" id="s6CorrCard" hidden></div>
-
-            <div class="s6-sec-hd">
-              <span class="blue-bar">班级得分率分布</span>
-              <span class="s6-legend-self">本人所在区域 <i></i></span>
-            </div>
-            <div class="s6-chart-pad" id="s6DistChart"></div>
-
-            <div class="s6-sec-hd">
-              <span class="blue-bar">得分差对比（提示：本人得分-班级均分）</span>
-            </div>
-            <div class="s6-chart-pad">
-              <svg viewBox="0 0 340 120" width="100%" aria-hidden="true">
-                <line x1="24" y1="62" x2="328" y2="62" stroke="#cbd5e1" stroke-width="1"/>
-                <text x="16" y="24" font-size="9.5" fill="#94a3b8" text-anchor="end">4</text>
-                <text x="16" y="65" font-size="9.5" fill="#94a3b8" text-anchor="end">0</text>
-                <text x="16" y="106" font-size="9.5" fill="#94a3b8" text-anchor="end">-4</text>
-                <rect x="34" y="62" width="16" height="34" fill="#e53935"/><text x="42" y="116" text-anchor="middle" font-size="9" fill="#64748b">8</text>
-                <rect x="68" y="54" width="16" height="8" fill="#4f93f7"/><text x="76" y="116" text-anchor="middle" font-size="9" fill="#64748b">9</text>
-                <rect x="102" y="62" width="16" height="18" fill="#e53935"/><text x="110" y="116" text-anchor="middle" font-size="9" fill="#64748b">10</text>
-                <rect x="136" y="62" width="16" height="38" fill="#e53935"/><text x="144" y="116" text-anchor="middle" font-size="9" fill="#64748b">11</text>
-                <rect x="170" y="42" width="16" height="20" fill="#4f93f7"/><text x="178" y="116" text-anchor="middle" font-size="9" fill="#64748b">12</text>
-                <rect x="204" y="62" width="16" height="28" fill="#e53935"/><text x="212" y="116" text-anchor="middle" font-size="9" fill="#64748b">13</text>
-                <rect x="238" y="28" width="16" height="34" fill="#4f93f7"/><text x="246" y="116" text-anchor="middle" font-size="9" fill="#64748b">14(1)</text>
-                <rect x="282" y="62" width="16" height="32" fill="#e53935"/><text x="290" y="116" text-anchor="middle" font-size="9" fill="#64748b">14(2)</text>
-              </svg>
-            </div>
-
-            <div class="s6-sec-hd">
-              <span class="blue-bar">答题情况</span>
-              <button type="button" class="s6-sort-btn" id="s6SortBtn">按题号正序 ▾</button>
-            </div>
-            <div id="s6QuestionList"></div>
-          </div>
-        </section>
-
-        <!-- ==================== 学生 App · 查看原卷（还原新 p2，由作业报告「原卷」进入） ==================== -->
-        <section class="app-view" id="viewSPaper" aria-label="学生App查看原卷">
-          <div class="paper-topbar">
-            <button type="button" class="circle-icon-btn" id="spBackBtn" aria-label="返回">‹</button>
-            <div class="paper-title">查看原卷</div>
-            <span style="width:34px;"></span>
-          </div>
-
-          <!-- 有订正卷时展示切换胶囊；批阅痕迹开关对原卷与订正卷均可用 -->
-          <div class="tp-ver-bar" id="spVerBar">
-            <div class="ver-pill-seg" id="spVerSeg">
-              <button type="button" class="ver-pill-opt active" data-sp-ver="initial">原卷</button>
-              <button type="button" class="ver-pill-opt" data-sp-ver="corrected">订正卷</button>
-            </div>
-            <div class="sp-bar-right tp-ver-right">
-              <div class="sp-round-seg" id="spRoundSeg" hidden></div>
-              <button type="button" class="paper-mark-btn on" id="spMarksBtn">痕迹:开</button>
-              <span class="tp-status-badge" id="spStatusBadge" hidden>订正 A</span>
-            </div>
-          </div>
-
-          <div class="sp-feedback-strip" id="spFeedbackStrip" hidden></div>
-
-          <div class="paper-stage">
-            <button type="button" class="paper-side-nav left" id="spPrevPageBtn" aria-label="上一页">‹</button>
-            <div class="paper-img-wrap" id="spImgWrap" title="点击放大 / 还原">
-              <img id="spMainImg" src="assets/sheet-full-page-1-initial.jpg" alt="学生原卷扫描图">
-              <svg class="mob-marks-svg" id="spMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-            </div>
-            <button type="button" class="paper-side-nav right" id="spNextPageBtn" aria-label="下一页">›</button>
-            <span class="sp-page-pill" id="spPagePill">1 / 2</span>
-            <!-- 还原新 p2 右下角横竖屏切换按钮 -->
-            <button type="button" class="rotate-fab" id="spRotateBtn" title="切换横屏 / 竖屏查看" aria-label="切换横竖屏">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="9" height="15" rx="2"/><rect x="10" y="12" width="11" height="9" rx="2"/><path d="M16 4a5 5 0 0 1 4 4"/></svg>
-            </button>
-          </div>
-        </section>
-
-        <!-- ==================== 学生 App · 横屏木纹电子作业本（仅由列表右下角「作业本」进入） ==================== -->
-        <section class="app-view" id="viewS5" aria-label="学生App横屏电子作业本">
-          <div class="s5-wrap">
-            <header class="s5-topbar">
-              <div class="s5-top-left">
-                <button type="button" class="s5-icon-btn" id="s5BackBtn" aria-label="返回">‹</button>
-                <span>学科：</span>
-                <span class="s5-subj-box">化学 ▾</span>
-              </div>
-              <div class="s5-top-mid">
-                <span id="s5HeaderInfo">第一章 作业4 | 得分率: 66% | 班级平均: 76.4%</span>
-                <button type="button" class="s5-corr-pill" id="s5CorrPill" hidden></button>
-              </div>
-              <div class="s5-top-right">
-                <button type="button" class="s5-icon-btn" id="s5DrawerBtn" title="作业目录">☰</button>
-                <button type="button" class="s5-icon-btn" data-mob-toast="已适应横屏全屏" title="全屏">⛶</button>
-              </div>
-            </header>
-
-            <div class="s5-eval-pop" id="s5EvalPop" hidden></div>
-
-            <div class="s5-desk" id="s5Desk">
-              <div class="s5-book" id="s5Book" title="点击放大 / 还原">
-                <div class="s5-page left">
-                  <img id="s5BookLeftImg" src="assets/sheet-full-page-1-initial.jpg" alt="电子作业本左页">
-                  <svg class="mob-marks-svg" id="s5MarksLeft" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                </div>
-                <div class="s5-page right">
-                  <img id="s5BookRightImg" src="assets/sheet-full-page-2-initial.jpg" alt="电子作业本右页">
-                  <svg class="mob-marks-svg" id="s5MarksRight" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
-                  <span class="s5-fallback-tag" id="s5FallbackTag" hidden>本页无订正，展示原卷</span>
-                </div>
-              </div>
-            </div>
-
-            <button type="button" class="s5-arrow left" id="s5PrevHwBtn" aria-label="上一份作业">‹</button>
-            <button type="button" class="s5-arrow right" id="s5NextHwBtn" aria-label="下一份作业">›</button>
-
-            <!-- 默认优先显示原卷；有订正时支持切换「订正卷」 -->
-            <div class="s5-dock" id="s5Dock">
-              <div class="s5-ver-seg" id="s5VerSeg">
-                <button type="button" class="s5-ver-btn active" data-s5-ver="initial">原卷</button>
-                <button type="button" class="s5-ver-btn" data-s5-ver="corrected">订正卷</button>
-              </div>
-              <button type="button" class="s5-mark-btn" id="s5MarkBtn">批阅痕迹：开</button>
-            </div>
-
-            <!-- 目录侧滑抽屉（含 全部 / 含订正 / C·D需关注 筛选） -->
-            <div class="s5-drawer-mask" id="s5DrawerMask" hidden>
-              <div class="s5-drawer">
-                <div class="mob-sheet-hd">
-                  <span>电子作业本目录</span>
-                  <button type="button" class="mob-close-x" id="s5DrawerClose">×</button>
-                </div>
-                <div class="s5-dir-tabs" id="s5DirTabs">
-                  <button type="button" class="s5-dtab active" data-s5-dir="all">全部</button>
-                  <button type="button" class="s5-dtab" data-s5-dir="corr">含订正</button>
-                  <button type="button" class="s5-dtab" data-s5-dir="attention">C·D需关注</button>
-                </div>
-                <div id="s5DrawerList" style="display:flex;flex-direction:column;gap:7px;"></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 教师 App 通用：异常题卡轻处理抽屉（与 Web 端数据实时同步） -->
-        <div class="mob-sheet-mask" id="mobAnomMask" hidden>
-          <div class="mob-sheet" role="dialog" aria-modal="true" aria-labelledby="mobAnomTitle">
-            <div class="mob-sheet-hd">
-              <span id="mobAnomTitle">异常题卡处理（1/1）</span>
-              <button type="button" class="mob-close-x" id="mobAnomClose" aria-label="关闭">×</button>
-            </div>
-            <div id="mobAnomBody" style="display:flex;flex-direction:column;gap:9px;"></div>
           </div>
         </div>
       </div>
     </div>
-  </main>
+  </div>
 
-  <div class="mob-toast" id="mobToast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script src="mobile.js"></script>
+  <script src="student.js"></script>
 <!-- proto-review-bundle -->
 <script data-proto-review="appearance">
 /* PRD 内容色板与序号外观；编辑、导出和发布共用。 */

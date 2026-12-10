@@ -827,8 +827,13 @@
   $('rvPrevPageBtn').addEventListener('click', () => stepPage(-1));
   $('rvNextPageBtn').addEventListener('click', () => stepPage(1));
   $('rwClosePageBtn').addEventListener('click', () => {
-    if (window.opener && !window.opener.closed) window.close();
-    else window.location.href = 'v2.html';
+    if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'duxue-subpage-close' }, '*');
+    } else if (window.opener && !window.opener.closed) {
+      window.close();
+    } else {
+      window.location.href = 'v2.html';
+    }
   });
 
   document.querySelectorAll('.rw-pseg-btn[data-paper-mode]').forEach((b) => {

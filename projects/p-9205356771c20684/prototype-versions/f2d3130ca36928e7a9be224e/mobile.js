@@ -10,6 +10,8 @@
 
   let state = S.loadState();
   const qs = new URLSearchParams(window.location.search);
+  const isEmbed = qs.get('embed') === '1' || (window.self !== window.top);
+  if (isEmbed) document.body.classList.add('is-embed');
 
   let role = qs.get('role') === 'student' ? 'student' : 'teacher';
   let activeView = role === 'student' ? 's4' : 't1'; // t1 | t3 | t2 | tpaper | s4 | s6 | spaper | s5
@@ -70,6 +72,20 @@
     renderAll();
   }
   window.addEventListener('storage', (e) => { if (e.key === S.STORE_KEY) reloadFromStorage(); });
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'duxue-corr-v2-sync') {
+      if (e.data.state && e.data.state.classes) {
+        const prevScope = state.activeAssignmentScope;
+        const prevCls = state.teacherClass;
+        state = e.data.state;
+        state.activeAssignmentScope = prevScope;
+        state.teacherClass = prevCls;
+        renderAll();
+      } else {
+        reloadFromStorage();
+      }
+    }
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadFromStorage(); });
 
   function shortQ(q) {
@@ -482,6 +498,7 @@
           '</div>' +
         '</div>';
 
+      const exemptStus = students.filter((s) => s.status === 'exempt');
       const groups = [
         { title: '未交订正', items: students.filter((s) => s.status === 'unsubmitted'), cls: 'muted', dot: false },
         { title: 'A · 全部订正', items: students.filter((s) => s.status === 'graded' && s.gradeLevel === 'A'), cls: '', dot: true },
@@ -490,6 +507,22 @@
         { title: 'D · 未订正', items: students.filter((s) => s.status === 'graded' && s.gradeLevel === 'D'), cls: 'grade-d', dot: true },
         { title: '未评', items: students.filter((s) => s.status === 'pending'), cls: '', dot: true }
       ].filter((g) => g.items.length > 0);
+
+      const exemptHtml = exemptStus.length
+        ? '<div class="t3-exempt-wrap">' +
+            '<div class="t3-rgroup-hd t3-exempt-hd">' +
+              '<span class="t3-exempt-title"><i class="t3-exempt-badge">满分</i>无需订正（' + exemptStus.length + '）</span>' +
+              '<span>不计入应订正</span>' +
+            '</div>' +
+            '<div class="t3-rchips">' +
+              exemptStus.map((s) =>
+                '<button type="button" class="t3-rchip exempt" data-t3-open-paper="' + s.id + '">' +
+                  '<span>' + S.escHtml(s.name) + '</span>' +
+                '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>'
+        : '';
 
       $('t3CorrRoster').innerHTML = groups.map((g) =>
         '<div>' +
@@ -502,7 +535,7 @@
             ).join('') +
           '</div>' +
         '</div>'
-      ).join('');
+      ).join('') + exemptHtml;
     }
   }
 
@@ -686,6 +719,7 @@
 
     $('tpMainImg').src = (tpVersion === 'corrected' && latest) ? latest.img : stu.initialImg;
     $('tpMarksSvg').innerHTML = tpShowMarks ? buildMarksSvg(stu.score, stu.wrongQuestions, 1) : '';
+    S.applyCorrStamp($('tpCorrStamp'), tpVersion === 'corrected' && stu.status === 'graded' && Boolean(stu.gradeLevel), stu.gradeLevel, latest && latest.comment, 'compact');
     $('tpMarksBtn').classList.toggle('on', tpShowMarks);
     $('tpMarksBtn').textContent = tpShowMarks ? '痕迹:开' : '痕迹:关';
 
@@ -855,6 +889,7 @@
     $('spMainImg').src = (spVersion === 'corrected' && hasCorr) ? corrImg : initImg;
     $('spMarksSvg').setAttribute('viewBox', isPage2 ? '0 0 667 1044' : '0 0 667 1024');
     $('spMarksSvg').innerHTML = spShowMarks ? buildMarksSvg(hw.scoreVal, hw.wrongQuestions, isPage2 ? 2 : 1) : '';
+    S.applyCorrStamp($('spCorrStamp'), spVersion === 'corrected' && hasCorr && !isPage2 && Boolean(hw.gradeLevel), hw.gradeLevel, hw.latest && hw.latest.comment, 'compact');
     $('spMarksBtn').classList.toggle('on', spShowMarks);
     $('spMarksBtn').textContent = spShowMarks ? '痕迹:开' : '痕迹:关';
     $('spPrevPageBtn').disabled = spPageIdx <= 0;
@@ -889,6 +924,7 @@
     $('s5BookRightImg').src = (isCorr && !hw.partialFallback) ? 'assets/sheet-full-page-2.jpg' : 'assets/sheet-full-page-2-initial.jpg';
     $('s5MarksLeft').innerHTML = s5ShowMark ? buildMarksSvg(hw.scoreVal, hw.wrongQuestions, 1) : '';
     $('s5MarksRight').innerHTML = s5ShowMark ? buildMarksSvg(hw.scoreVal, hw.wrongQuestions, 2) : '';
+    S.applyCorrStamp($('s5CorrStamp'), isCorr && Boolean(hw.gradeLevel), hw.gradeLevel, hw.latest && hw.latest.comment, 'compact');
     $('s5FallbackTag').hidden = !(isCorr && hw.partialFallback);
     $('s5Desk').classList.toggle('zoomed', s5Zoomed);
     $('s5Book').classList.toggle('zoomed', s5Zoomed);

@@ -262,6 +262,27 @@
   }
   .wb-page-badge.corr { background: rgba(22, 119, 255, .86); }
   .wb-page-badge.fallback { background: rgba(100, 116, 139, .82); }
+  .corr-paper-stamp {
+    position: absolute; top: 10px; left: 10px; z-index: 8; max-width: calc(100% - 118px);
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 8px;
+    border-radius: 8px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(4px);
+    border: 1.5px solid #cbd5e1; box-shadow: 0 3px 12px rgba(15, 23, 42, .16);
+    line-height: 1.4; pointer-events: none; text-align: left;
+  }
+  .corr-paper-stamp[hidden] { display: none !important; }
+  .corr-paper-stamp .cps-grade {
+    font-size: 16px; font-weight: 900; line-height: 1; padding: 3px 7px;
+    border-radius: 5px; flex-shrink: 0;
+  }
+  .corr-paper-stamp .cps-text { font-size: 12.5px; font-weight: 600; color: #1e293b; word-break: break-word; }
+  .corr-paper-stamp.grade-a { border-color: #86efac; }
+  .corr-paper-stamp.grade-a .cps-grade { background: #16a34a; color: #fff; }
+  .corr-paper-stamp.grade-b { border-color: #93c5fd; }
+  .corr-paper-stamp.grade-b .cps-grade { background: #2563eb; color: #fff; }
+  .corr-paper-stamp.grade-c { border-color: #fcd34d; }
+  .corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
+  .corr-paper-stamp.grade-d { border-color: #fca5a5; }
+  .corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
 
   /* ===== 底部悬浮深色控制条（还原原版 + 原位[原卷|订正卷]切换） ===== */
   .wb-dock {
@@ -779,6 +800,7 @@
           <text x="530" y="96" fill="#ef4444" font-size="38" font-weight="800">62</text>
         </svg>
         <span class="wb-page-badge" id="wbLeftBadge" hidden>订正卷 · 正面</span>
+        <div class="corr-paper-stamp" id="wbCorrStamp" hidden></div>
       </div>
       <div class="wb-page right">
         <img id="wbRightImg" src="assets/sheet-full-page-2-initial.jpg" alt="作业反面">
@@ -1071,6 +1093,7 @@
 
         $('wbLeftImg').src = isCorr ? (rec.leftCorr || rec.leftInitial) : rec.leftInitial;
         $('wbRightImg').src = isCorr ? (rec.rightCorr || rec.rightInitial) : rec.rightInitial;
+        S.applyCorrStamp($('wbCorrStamp'), isCorr && Boolean(rec.gradeLevel), rec.gradeLevel, rec.comment);
 
         // 最终版：订正卷同样支持叠加显示初扫批阅痕迹
         $('wbOverlayLeft').classList.toggle('off', !showTrace);
@@ -1185,8 +1208,13 @@
 
       /* ===== 事件绑定 ===== */
       $('wbBackBtn').addEventListener('click', () => {
-        if (window.opener && !window.opener.closed) window.close();
-        else window.location.href = isTeacher ? 'v2.html' : 'student.html';
+        if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'duxue-subpage-close' }, '*');
+        } else if (window.opener && !window.opener.closed) {
+          window.close();
+        } else {
+          window.location.href = isTeacher ? 'v2.html' : 'student.html';
+        }
       });
 
       function stepBook(delta) {
@@ -1235,8 +1263,14 @@
         params.set('scope', v2State.activeAssignmentScope);
         params.set('cls', v2State.teacherClass);
         if (teacherStuId) params.set('student', teacherStuId);
-        const win = window.open('review.html?' + params.toString(), 'duxue_correction_review');
+        const url = 'review.html?' + params.toString();
+        if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'duxue-open-subpage', url }, '*');
+          return;
+        }
+        const win = window.open(url, 'duxue_correction_review');
         if (win) { try { win.focus(); } catch (e) {} }
+        else window.location.href = url;
       });
 
       $('wbDirBtn').addEventListener('click', openDirDrawer);
