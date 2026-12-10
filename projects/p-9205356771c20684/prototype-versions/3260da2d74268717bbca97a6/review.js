@@ -296,7 +296,7 @@
     // 顶栏左：作业标题 + 单班名称 + 已交进度 + 未交浮窗
     const hwTitle = activeU ? activeU.title : '第一章 作业4 化学反应的热效应';
     const clsLabel = S.getActiveClassForScope(state);
-    $('rwHwTitle').textContent = '作业订正评阅 · ' + hwTitle;
+    $('rwHwTitle').textContent = hwTitle;
     $('rwClsChip').textContent = clsLabel;
     document.title = '作业订正评阅 · ' + hwTitle;
     $('rwSubDone').textContent = String(stats.submittedCorr);

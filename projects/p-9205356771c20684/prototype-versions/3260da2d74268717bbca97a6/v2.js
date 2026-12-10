@@ -1903,9 +1903,6 @@
     if (!$('scopeCfgMask').hidden) return 'school-scope';
     if (!$('spotCfgMask').hidden) return 'school-spot';
     if (!$('schGradeViewerMask').hidden) return 'school-viewer';
-    if (state.activeRole === 'scanner') {
-      return scannerLayout === 'inline' ? 'scanner-inline' : 'scanner';
-    }
     if (state.activeRole === 'school') return 'school';
     if (state.activeRole === 'teacher' && state.teacherRpTab === 'workbook' && workbookSubTab === 'correction') {
       return 'teacher-correction';
@@ -1920,7 +1917,6 @@
   function enterProtoState(stateId) {
     const valid = new Set([
       'default', 'teacher-correction', 'teacher-anomaly',
-      'scanner', 'scanner-inline',
       'school', 'school-scope', 'school-spot', 'school-viewer'
     ]);
     if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
@@ -1947,14 +1943,6 @@
       state.teacherClass = '高二(6)班';
       switchRole('teacher');
       openAnomalyModal();
-    } else if (stateId === 'scanner') {
-      switchRole('scanner');
-      state.scannerMode = 'correction';
-      setScannerLayout('standalone');
-    } else if (stateId === 'scanner-inline') {
-      switchRole('scanner');
-      state.scannerMode = 'correction';
-      setScannerLayout('inline');
     } else if (stateId === 'school') {
       switchRole('school');
     } else if (stateId === 'school-scope') {
@@ -1979,8 +1967,13 @@
   initSchoolDateRange();
   state.scannerMode = 'correction';
   setScannerLayout('standalone');
-  renderTeacherAll();
-  renderSchoolAll();
-  updateGlobalBadges();
+  const initRoleParam = new URLSearchParams(window.location.search).get('role');
+  if (['scanner', 'teacher', 'student', 'mobile', 'school'].includes(initRoleParam)) {
+    switchRole(initRoleParam);
+  } else {
+    renderTeacherAll();
+    renderSchoolAll();
+    updateGlobalBadges();
+  }
   syncProtoState();
 })();
