@@ -67,6 +67,12 @@
         if (u && u.studentsByClass) Object.values(u.studentsByClass).forEach(fixStus);
       });
     }
+    if (Array.isArray(parsed.historyAssignments)) {
+      parsed.historyAssignments.forEach((h) => {
+        if (h && h.time) h.time = normalizeTime(h.time);
+        if (h && h.studentsByClass) Object.values(h.studentsByClass).forEach(fixStus);
+      });
+    }
     if (parsed.anomaliesByScope) {
       Object.values(parsed.anomaliesByScope).forEach((arr) => {
         if (Array.isArray(arr)) arr.forEach((a) => { if (a && a.time) a.time = normalizeTime(a.time); });
@@ -90,8 +96,25 @@
             parsed.schoolBase = fresh.schoolBase;
             parsed._u2AnomV1 = true;
             parsed._richRosterV2 = true;
+            parsed._spotDefault100V3 = true;
+            parsed.schoolSpotRatio = 1;
+            parsed.historyAssignments = fresh.historyAssignments;
+            saveState(parsed, true);
+          } else if (!parsed._spotDefault100V3 && window.DEMO_DATA_FACTORY) {
+            const fresh = window.DEMO_DATA_FACTORY();
+            parsed.schoolSpotRatio = 1;
+            parsed.historyAssignments = fresh.historyAssignments;
+            // 同步补齐未加入课程作业的校级考核标记
+            if (Array.isArray(parsed.unlinkedAssignments)) {
+              parsed.unlinkedAssignments.forEach((u) => {
+                if (typeof u.inSchoolScope !== 'boolean') u.inSchoolScope = u.id !== 'u2';
+              });
+            }
+            parsed._spotDefault100V3 = true;
+            if (typeof parsed.enableRandomSpot !== 'boolean') parsed.enableRandomSpot = false;
             saveState(parsed, true);
           }
+          if (typeof parsed.enableRandomSpot !== 'boolean') parsed.enableRandomSpot = false;
           return parsed;
         }
       }
@@ -200,9 +223,9 @@
     return s && (s.status === 'pending' || s.status === 'graded');
   }
 
-  // 稳定随机抽查池：按学校管理员配置比例计算应抽查份数，同一批学生抽中名单固定不跳动
+  // 稳定抽查计算：按学校管理员配置比例计算应评份数（默认 100%）
   function getSpotCheckIds(students, ratio) {
-    const r = typeof ratio === 'number' && ratio > 0 ? ratio : 0.3;
+    const r = typeof ratio === 'number' && ratio > 0 ? ratio : 1;
     const submitted = students.filter(isSubmittedCorr);
     if (!submitted.length) return [];
     if (r >= 1) return submitted.map((s) => s.id);
@@ -224,7 +247,7 @@
   }
 
   function computeClassStats(students, spotRatio) {
-    const ratio = typeof spotRatio === 'number' ? spotRatio : 0.3;
+    const ratio = typeof spotRatio === 'number' && spotRatio > 0 ? spotRatio : 1;
     const submittedFirst = students.filter((s) => s.status !== 'missing').length;
     const missingFirst = students.filter((s) => s.status === 'missing').length;
     const scored = students.filter((s) => typeof s.score === 'number');
@@ -318,6 +341,183 @@
     el.hidden = false;
   }
 
+  // 获取某班级全部跨作业列表（用于「按学生评阅」模式，直接引用底层真实记录）
+  function getAllAssignmentsForClass(state, clsName) {
+    const targetCls = clsName || (state && state.teacherClass) || '高二(6)班';
+    const list = [];
+    if (state && state.classes && Array.isArray(state.classes[targetCls])) {
+      list.push({
+        hwId: 'course',
+        scopeType: 'course',
+        title: '第一章 作业4 化学反应的热效应',
+        time: '2026-12-08 09:42',
+        daysAgo: 0,
+        inSchoolScope: true,
+        students: state.classes[targetCls]
+      });
+    }
+    if (state && Array.isArray(state.unlinkedAssignments)) {
+      state.unlinkedAssignments.forEach((u) => {
+        const clsList = Array.isArray(u.classes) && u.classes.length ? u.classes : [u.classesText];
+        if (!clsList.includes(targetCls)) return;
+        const stus = getUnlinkedStudents(u, targetCls);
+        const daysAgo = u.id === 'u1' ? 0 : (u.id === 'u2' ? 1 : (u.id === 'u3' ? 18 : 20));
+        list.push({
+          hwId: 'unlinked:' + u.id,
+          scopeType: 'unlinked',
+          unlinkedId: u.id,
+          title: u.title,
+          time: u.time || '2026-12-07 18:00',
+          daysAgo,
+          inSchoolScope: typeof u.inSchoolScope === 'boolean' ? u.inSchoolScope : u.id !== 'u2',
+          students: stus
+        });
+      });
+    }
+    if (state && Array.isArray(state.historyAssignments)) {
+      state.historyAssignments.forEach((h) => {
+        const stus = h.studentsByClass && h.studentsByClass[targetCls];
+        if (!Array.isArray(stus)) return;
+        list.push({
+          hwId: 'history:' + h.id,
+          scopeType: 'history',
+          title: h.title,
+          time: h.time || '2026-12-01 18:00',
+          daysAgo: typeof h.daysAgo === 'number' ? h.daysAgo : 7,
+          inSchoolScope: h.inSchoolScope !== false,
+          students: stus
+        });
+      });
+    }
+    return list;
+  }
+
+  // 按学生聚合跨作业订正清单（按方案 A 返回每份作业的实时校级抽查进度）
+  function getStudentReviewCatalog(state, clsName, rangeKey) {
+    const targetCls = clsName || (state && state.teacherClass) || '高二(6)班';
+    const maxDays = rangeKey === '7d' ? 7 : (rangeKey === 'term' ? 180 : 30);
+    const ratio = (state && typeof state.schoolSpotRatio === 'number' && state.schoolSpotRatio > 0) ? state.schoolSpotRatio : 1;
+    const assignments = getAllAssignmentsForClass(state, targetCls).filter((hw) => hw.daysAgo <= maxDays);
+
+    // 以主班级花名册为基础，建立学生映射（按学号或姓名聚合）
+    const stuMap = new Map();
+    const baseRoster = (state && state.classes && state.classes[targetCls]) || [];
+    baseRoster.forEach((s) => {
+      if (s.status === 'missing') return;
+      const key = s.code || s.name;
+      if (!stuMap.has(key)) {
+        stuMap.set(key, {
+          key,
+          id: s.id,
+          code: s.code,
+          name: s.name,
+          submittedHws: [],
+          unsubmittedHws: []
+        });
+      }
+    });
+
+    assignments.forEach((hw) => {
+      const hwStats = computeClassStats(hw.students, ratio);
+      hw.students.forEach((rec) => {
+        const key = rec.code || rec.name;
+        if (!stuMap.has(key)) {
+          stuMap.set(key, {
+            key,
+            id: rec.id,
+            code: rec.code,
+            name: rec.name,
+            submittedHws: [],
+            unsubmittedHws: []
+          });
+        }
+        const entry = stuMap.get(key);
+        if (isSubmittedCorr(rec)) {
+          const latest = rec.rounds && rec.rounds.length ? rec.rounds[rec.rounds.length - 1] : null;
+          entry.submittedHws.push({
+            hwId: hw.hwId,
+            scopeType: hw.scopeType,
+            title: hw.title,
+            hwTime: hw.time,
+            scanTime: latest && latest.time ? normalizeTime(latest.time) : normalizeTime(hw.time),
+            daysAgo: hw.daysAgo,
+            inSchoolScope: hw.inSchoolScope,
+            stuRef: rec,
+            score: rec.score,
+            status: rec.status,
+            gradeLevel: rec.gradeLevel || null,
+            comment: (latest && latest.comment) || '',
+            wrongQuestions: rec.wrongQuestions || [],
+            initialImg: rec.initialImg || 'assets/sheet-full-page-1-initial.jpg',
+            rounds: rec.rounds || [],
+            classSubmitted: hwStats.submittedCorr,
+            classSpotDone: hwStats.spotDone,
+            classSpotTotal: hwStats.spotTotal,
+            classSpotMet: hwStats.spotMet,
+            schoolRatioPct: Math.round(ratio * 100)
+          });
+        } else if (rec.status === 'unsubmitted') {
+          entry.unsubmittedHws.push({
+            hwId: hw.hwId,
+            title: hw.title,
+            time: normalizeTime(hw.time),
+            score: rec.score,
+            wrongCount: (rec.wrongQuestions || []).length
+          });
+        }
+      });
+    });
+
+    const students = [];
+    stuMap.forEach((entry) => {
+      if (!entry.submittedHws.length) return;
+      // 未评作业置顶，已评作业按扫描时间倒序沉底
+      entry.submittedHws.sort((a, b) => {
+        const pa = a.status === 'pending' ? 0 : 1;
+        const pb = b.status === 'pending' ? 0 : 1;
+        if (pa !== pb) return pa - pb;
+        return String(b.scanTime).localeCompare(String(a.scanTime));
+      });
+      entry.pendingCount = entry.submittedHws.filter((h) => h.status === 'pending').length;
+      entry.gradedCount = entry.submittedHws.filter((h) => h.status === 'graded').length;
+      entry.totalCount = entry.submittedHws.length;
+      entry.gradeA = entry.submittedHws.filter((h) => h.gradeLevel === 'A').length;
+      entry.gradeB = entry.submittedHws.filter((h) => h.gradeLevel === 'B').length;
+      entry.gradeC = entry.submittedHws.filter((h) => h.gradeLevel === 'C').length;
+      entry.gradeD = entry.submittedHws.filter((h) => h.gradeLevel === 'D').length;
+      entry.hasCD = (entry.gradeC + entry.gradeD) > 0;
+      entry.hasUnmetHw = entry.submittedHws.some((h) => h.inSchoolScope && !h.classSpotMet);
+      students.push(entry);
+    });
+
+    // 学生排序：未评份数从多到少 → 含 C/D 重点关注优先 → 学号升序
+    students.sort((a, b) => {
+      if (b.pendingCount !== a.pendingCount) return b.pendingCount - a.pendingCount;
+      if (Number(b.hasCD) !== Number(a.hasCD)) return Number(b.hasCD) - Number(a.hasCD);
+      return String(a.code || a.id).localeCompare(String(b.code || b.id));
+    });
+
+    return {
+      clsName: targetCls,
+      rangeKey: rangeKey || '30d',
+      assignmentsCount: assignments.length,
+      students,
+      totalPendingHws: students.reduce((sum, s) => sum + s.pendingCount, 0)
+    };
+  }
+
+  function gradeStudentRecord(stuRef, gradeLevel, comment) {
+    if (!stuRef || !GRADE_META[gradeLevel]) return false;
+    const latest = stuRef.rounds && stuRef.rounds.length ? stuRef.rounds[stuRef.rounds.length - 1] : null;
+    stuRef.status = 'graded';
+    stuRef.gradeLevel = gradeLevel;
+    if (latest) {
+      latest.gradeLevel = gradeLevel;
+      latest.comment = String(comment || '').trim();
+    }
+    return true;
+  }
+
   window.V2Store = {
     STORE_KEY,
     QUICK_COMMENTS,
@@ -336,6 +536,9 @@
     getActiveUnlinked,
     getScopeStudents,
     getScopeAnomalies,
+    getAllAssignmentsForClass,
+    getStudentReviewCatalog,
+    gradeStudentRecord,
     getQuickComments,
     isSubmittedCorr,
     getSpotCheckIds,

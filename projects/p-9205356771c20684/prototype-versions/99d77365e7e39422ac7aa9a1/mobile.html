@@ -317,7 +317,7 @@
   <!-- 顶部演示切换栏 -->
   <header class="mob-demo-bar">
     <div class="mob-demo-left">
-      <a class="mob-back-web" href="v2.html">← 返回 Web 工作台</a>
+      <a class="mob-back-web" href="v2.html">‹ 返回 Web 工作台</a>
       <span class="mob-demo-title">移动端 App 演示</span>
       <div class="mob-role-switch" role="tablist" aria-label="App 角色切换">
         <button type="button" class="mob-role-btn active" data-mob-role="teacher" role="tab" aria-selected="true">教师 App</button>
@@ -337,6 +337,7 @@
           <option value="s13">何佳琪（满分无需订正）</option>
         </select>
       </label>
+      <button type="button" class="mob-demo-btn" id="mobRandomSpotToggle" title="演示专用开关（非业务功能）：控制教师端是否展示随机抽查切换，默认隐藏">随机抽查：关</button>
       <button type="button" class="mob-demo-btn" id="mobResetBtn">重置数据</button>
     </div>
   </header>
@@ -376,9 +377,12 @@
               <span class="t1-date-pill">2026-09-01</span>
               <span>-</span>
               <span class="t1-date-pill">2026-12-08</span>
-              <button type="button" class="t1-filter-btn" id="t1FilterOnlyCorr">筛选</button>
+              <div class="t1-filter-actions">
+                <button type="button" class="t1-stu-rev-btn" id="t1StuReviewBtn" data-proto-id="t1-stu-review-btn" data-proto-hotspot="true">按学生评阅</button>
+                <button type="button" class="t1-filter-btn" id="t1FilterOnlyCorr" data-proto-id="t1-filter-corr" data-proto-hotspot="true">筛选</button>
+              </div>
             </div>
-            <div class="t1-card-list" id="t1CardList"></div>
+            <div class="t1-card-list" id="t1CardList" data-proto-id="t1-card-list"></div>
           </div>
           <nav class="app-tabbar" aria-label="教师端底部导航">
             <button type="button" class="app-tab-item" data-mob-toast="备课"><span class="app-tab-ic">📄</span><span>备课</span></button>
@@ -407,7 +411,7 @@
             <span>满分100，班级平均得分：<b id="t3AvgScore">76.40</b></span>
             <span class="t3-sum-right">
               <button type="button" class="t3-sum-corr" id="t3SumCorr" title="查看订正情况">订正 9/12</button>
-              <button type="button" class="t1-anom-icon" id="t3AnomBtn" title="处理异常题卡" aria-label="处理异常题卡" hidden>
+              <button type="button" class="t1-anom-icon" id="t3AnomBtn" title="处理异常题卡" aria-label="处理异常题卡" hidden data-proto-id="t3-anom-btn" data-proto-hotspot="true">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               </button>
             </span>
@@ -416,7 +420,7 @@
             <div class="t3-tabs three">
               <button type="button" class="t3-tab active" data-t3-tab="dist">成绩分布</button>
               <button type="button" class="t3-tab" data-t3-tab="rate">各题得分率</button>
-              <button type="button" class="t3-tab" data-t3-tab="corr" id="t3CorrTabBtn">订正情况</button>
+              <button type="button" class="t3-tab" data-t3-tab="corr" id="t3CorrTabBtn" data-proto-id="t3-corr-tab" data-proto-hotspot="true">订正情况</button>
             </div>
 
             <!-- 成绩分布 / 各题得分率原有内容 -->
@@ -448,8 +452,12 @@
               </div>
             </div>
 
-            <!-- 轻量「订正情况」Tab：简明统计 + 优先级学生名单（点击直达纯查看原卷·订正卷） -->
-            <div id="t3CorrBody" hidden>
+            <!-- 轻量「订正情况」Tab：按学生评阅入口 + 简明统计 + 优先级学生名单（点击直达纯查看原卷·订正卷） -->
+            <div id="t3CorrBody" hidden data-proto-id="t3-corr-body">
+              <div class="t3-stu-rev-bar">
+                <span>有学生提交订正，可按学生集中评阅</span>
+                <button type="button" class="t3-stu-rev-btn" id="t3StuReviewBtn" data-proto-id="t3-stu-review-btn" data-proto-hotspot="true">按学生评阅</button>
+              </div>
               <div class="t3-corr-kpi" id="t3CorrKpi"></div>
               <div class="t3-corr-roster" id="t3CorrRoster"></div>
             </div>
@@ -457,35 +465,46 @@
 
           <!-- 详情页底部区分入口：「订正评阅」进独立横屏评阅页；「查看成绩」/订正名单进纯查看原卷 -->
           <div class="t3-foot-bar">
-            <button type="button" class="t3-foot-btn outline-corr" id="t3GoReviewBtn">订正评阅</button>
+            <button type="button" class="t3-foot-btn outline-corr" id="t3GoReviewBtn" data-proto-id="t3-go-review-btn" data-proto-hotspot="true">订正评阅</button>
             <button type="button" class="t3-foot-btn primary" data-mob-toast="进入原主观题横屏回评（保持不变）">回评</button>
             <button type="button" class="t3-foot-btn primary" id="t3ScoresBtn">查看成绩</button>
           </div>
         </section>
 
-        <!-- ==================== 教师 App · 独立横屏「订正评阅」页（抽查/逐份 + 批阅痕迹 + 一键 A/B/C/D） ==================== -->
+        <!-- ==================== 教师 App · 独立横屏「订正评阅」页（支持按作业 / 按学生 + 批阅痕迹 + 一键 A/B/C/D） ==================== -->
         <section class="app-view" id="viewT2" aria-label="教师App横屏订正评阅">
           <div class="t2-wrap">
-            <!-- 左侧学生竖栏（支持随机抽查 / 逐份检查切换） -->
+            <!-- 左侧竖栏（顶部分段：按作业 | 按学生；按作业列全班已交学生，按学生显选人按钮 + 该生订正作业列表） -->
             <aside class="t2-left-rail">
               <button type="button" class="t2-back-btn" id="t2BackBtn">‹ 返回</button>
-              <div class="t2-filter-row" id="t2ToggleMode" title="切换随机抽查 / 逐份检查">
-                <span id="t2ModeLabel">抽查 3</span><span>⇄</span>
+              <div class="t2-dim-seg" id="t2DimSeg" role="tablist" aria-label="评阅维度切换" data-proto-id="t2-dim-seg">
+                <button type="button" class="t2-dim-btn active" data-t2-dim="hw" id="t2DimHwBtn" data-proto-id="t2-dim-hw" data-proto-hotspot="true">按作业</button>
+                <button type="button" class="t2-dim-btn" data-t2-dim="student" id="t2DimStuBtn" data-proto-id="t2-dim-stu" data-proto-hotspot="true">按学生</button>
               </div>
+              <button type="button" class="t2-spot-toggle" id="t2SpotToggle" hidden data-proto-id="t2-spot-toggle" data-proto-hotspot="true">
+                <span id="t2SpotToggleLbl">随机(8)</span><span>⇄</span>
+              </button>
+              <button type="button" class="t2-stu-pick-btn" id="t2StuPickBtn" hidden data-proto-id="t2-stu-pick-btn" data-proto-hotspot="true">
+                <span id="t2StuPickName">陈思远</span><span>▾</span>
+              </button>
+              <div class="t2-list-sub" id="t2ListSub">已交 24 份</div>
               <div class="t2-stu-scroll" id="t2StuList"></div>
             </aside>
 
-            <!-- 中央卷面画布（左学校目标 / 中页码 / 右批阅痕迹开关 + 画布左右翻页箭头） -->
+            <!-- 中央卷面画布（左学校目标或学生进度+方案A作业胶囊 / 中页码 / 右卷面与批阅痕迹开关） -->
             <section class="t2-center">
-              <div class="t2-top-strip">
-                <span class="t2-goal-pill" id="t2GoalPill">目标 30% · 6/3 已达标✓</span>
+              <div class="t2-top-strip" data-proto-id="t2-top-strip">
+                <div class="t2-top-left-pills">
+                  <span class="t2-goal-pill" id="t2GoalPill">目标 100% · 6/24 还差18</span>
+                  <span class="t2-hw-spot-pill" id="t2HwSpotPill" hidden data-proto-id="t2-hw-spot-pill">本作业 6/24</span>
+                </div>
                 <span class="t2-page-pill" id="t2PageTxt">第 1 / 2 页</span>
                 <div class="t2-top-right">
                   <div class="t2-paper-seg" role="radiogroup" aria-label="卷面切换">
                     <button type="button" class="t2-pseg-btn active" data-t2-paper="corrected">订正卷</button>
                     <button type="button" class="t2-pseg-btn" data-t2-paper="initial">原卷</button>
                   </div>
-                  <button type="button" class="t2-marks-switch active" id="t2MarksBtn" role="switch" aria-checked="true">
+                  <button type="button" class="t2-marks-switch active" id="t2MarksBtn" role="switch" aria-checked="true" data-proto-id="t2-marks-btn" data-proto-hotspot="true">
                     <span>批阅痕迹</span>
                     <span class="t2-sw-track" aria-hidden="true"><i class="t2-sw-knob"></i></span>
                   </button>
@@ -504,7 +523,7 @@
             </section>
 
             <!-- 右侧操作栏：分数/状态 → 错题区 → 底部操作区（先添加评语，紧接 A/B/C/D 评级） -->
-            <aside class="t2-right-rail">
+            <aside class="t2-right-rail" data-proto-id="t2-right-rail">
               <div class="t2-stu-meta">
                 <div class="sc" id="t2MetaScore">66分</div>
                 <div class="rd" id="t2MetaStatus">未评</div>
@@ -514,19 +533,42 @@
                 <div class="t2-wrong-chips" id="t2WrongChips"></div>
               </div>
               <div class="t2-grade-dock">
-                <button type="button" class="t2-cmt-trigger" id="t2CommentBtn">
+                <button type="button" class="t2-cmt-trigger" id="t2CommentBtn" data-proto-id="t2-cmt-btn" data-proto-hotspot="true">
                   <span class="t2-cmt-main" id="t2CommentMain">✎ 添加评语</span>
                   <span class="t2-cmt-sub" id="t2CommentSub">选填</span>
                 </button>
                 <div class="t2-abcd-col">
-                  <button type="button" class="t2-grade-btn ga" data-t2-grade="A"><b>A</b><small>全部订正</small></button>
-                  <button type="button" class="t2-grade-btn gb" data-t2-grade="B"><b>B</b><small>大部分</small></button>
-                  <button type="button" class="t2-grade-btn gc" data-t2-grade="C"><b>C</b><small>小部分</small></button>
-                  <button type="button" class="t2-grade-btn gd" data-t2-grade="D"><b>D</b><small>未订正</small></button>
+                  <button type="button" class="t2-grade-btn ga" data-t2-grade="A" data-proto-id="t2-grade-a" data-proto-hotspot="true"><b>A</b><small>全部订正</small></button>
+                  <button type="button" class="t2-grade-btn gb" data-t2-grade="B" data-proto-id="t2-grade-b" data-proto-hotspot="true"><b>B</b><small>大部分</small></button>
+                  <button type="button" class="t2-grade-btn gc" data-t2-grade="C" data-proto-id="t2-grade-c" data-proto-hotspot="true"><b>C</b><small>小部分</small></button>
+                  <button type="button" class="t2-grade-btn gd" data-t2-grade="D" data-proto-id="t2-grade-d" data-proto-hotspot="true"><b>D</b><small>未订正</small></button>
                 </div>
                 <div class="t2-auto-tip">评级自动跳下份</div>
               </div>
             </aside>
+
+            <!-- 横屏按学生筛选抽屉（支持时间范围 + 有未评/含C·D筛选 + 切换学生） -->
+            <div class="mob-sheet-mask" id="t2StuPickerMask" hidden>
+              <div class="mob-sheet t2-stu-picker-sheet" role="dialog" aria-modal="true" aria-label="筛选与选择学生">
+                <div class="mob-sheet-hd">
+                  <span>选择学生（未评多优先）</span>
+                  <button type="button" class="mob-close-x" id="t2StuPickerClose">×</button>
+                </div>
+                <div class="t2-sp-filters">
+                  <div class="t2-sp-row" id="t2SpRangeRow">
+                    <button type="button" class="t2-sp-chip active" data-t2-range="30d">近1个月</button>
+                    <button type="button" class="t2-sp-chip" data-t2-range="7d">近7天</button>
+                    <button type="button" class="t2-sp-chip" data-t2-range="term">本学期</button>
+                  </div>
+                  <div class="t2-sp-row" id="t2SpFilterRow">
+                    <button type="button" class="t2-sp-chip active" data-t2-sfilter="all">全部</button>
+                    <button type="button" class="t2-sp-chip" data-t2-sfilter="pending">有未评</button>
+                    <button type="button" class="t2-sp-chip" data-t2-sfilter="cd">含C·D</button>
+                  </div>
+                </div>
+                <div class="t2-sp-list" id="t2StuPickerList"></div>
+              </div>
+            </div>
 
             <!-- 横屏 8 条内置评语抽屉（选填，不触发翻页） -->
             <div class="mob-sheet-mask" id="t2CommentMask" hidden>
@@ -561,13 +603,13 @@
             <button type="button" class="tp-unlink-btn" id="tpUnlinkBtn">取消挂接</button>
           </div>
 
-          <div class="tp-ver-bar" id="tpVerBar">
+          <div class="tp-ver-bar" id="tpVerBar" data-proto-id="tp-ver-bar">
             <div class="ver-pill-seg" id="tpVerSeg">
               <button type="button" class="ver-pill-opt active" data-tp-ver="initial">原卷</button>
-              <button type="button" class="ver-pill-opt" data-tp-ver="corrected">订正卷</button>
+              <button type="button" class="ver-pill-opt" data-tp-ver="corrected" data-proto-id="tp-ver-corr" data-proto-hotspot="true">订正卷</button>
             </div>
             <div class="tp-ver-right">
-              <button type="button" class="paper-mark-btn on" id="tpMarksBtn">痕迹:开</button>
+              <button type="button" class="paper-mark-btn on" id="tpMarksBtn" data-proto-id="tp-marks-btn" data-proto-hotspot="true">痕迹:开</button>
               <span class="tp-status-badge" id="tpStatusBadge">未评</span>
             </div>
           </div>
@@ -580,7 +622,7 @@
             <div class="paper-img-wrap">
               <img id="tpMainImg" src="assets/sheet-full-page-1-initial.jpg" alt="学生答题卡扫描图">
               <svg class="mob-marks-svg" id="tpMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <div class="corr-paper-stamp compact" id="tpCorrStamp" hidden></div>
+              <div class="corr-paper-stamp compact" id="tpCorrStamp" hidden data-proto-id="tp-corr-stamp"></div>
             </div>
             <button type="button" class="paper-side-nav right" id="tpNextStuBtn" aria-label="下一位学生">›</button>
 
@@ -610,7 +652,7 @@
             <div class="s4-tabs">
               <span class="on">作业</span><span>考试</span><span>课堂</span>
             </div>
-            <button type="button" class="s4-filter-btn" id="s4FilterBtn">筛选</button>
+            <button type="button" class="s4-filter-btn" id="s4FilterBtn" data-proto-id="s4-filter-btn" data-proto-hotspot="true">筛选</button>
           </div>
           <!-- 学生列表筛选面板 -->
           <div class="s4-filter-sheet" id="s4FilterSheet" hidden>
@@ -620,11 +662,11 @@
             <button type="button" class="s4-fchip" data-s4-filter="good">A·B优良</button>
           </div>
           <div class="s4-scroll">
-            <div id="s4HwList"></div>
+            <div id="s4HwList" data-proto-id="s4-hw-list"></div>
             <div class="s4-no-more">没有更多了</div>
           </div>
           <!-- 仅从列表的「作业本」悬浮球进入横屏木纹电子作业本 -->
-          <button type="button" class="s4-fab" id="s4OpenWorkbookFab" title="进入横屏电子作业本">
+          <button type="button" class="s4-fab" id="s4OpenWorkbookFab" title="进入横屏电子作业本" data-proto-id="s4-wb-fab" data-proto-hotspot="true">
             <span>📖</span><span>作业本</span>
           </button>
           <nav class="app-tabbar" aria-label="学生端底部导航">
@@ -648,7 +690,7 @@
               <div class="s6-links">
                 <div class="s6-links-row">
                   <!-- 点击「原卷」进入独立的「查看原卷」页面（新 p2），而非电子作业本 -->
-                  <button type="button" id="s6GoOrigBtn">原卷</button>
+                  <button type="button" id="s6GoOrigBtn" data-proto-id="s6-go-orig-btn" data-proto-hotspot="true">原卷</button>
                   <button type="button" data-mob-toast="打开本作业配套微课">微课</button>
                 </div>
                 <button type="button" data-mob-toast="进入类题强化练">类题强化练</button>
@@ -656,7 +698,7 @@
             </div>
 
             <!-- 条件展示：订正状态与教师评语/打回卡片 -->
-            <div class="s6-corr-card" id="s6CorrCard" hidden></div>
+            <div class="s6-corr-card" id="s6CorrCard" hidden data-proto-id="s6-corr-card"></div>
 
             <div class="s6-sec-hd">
               <span class="blue-bar">班级得分率分布</span>
@@ -701,14 +743,14 @@
           </div>
 
           <!-- 有订正卷时展示切换胶囊；批阅痕迹开关对原卷与订正卷均可用 -->
-          <div class="tp-ver-bar" id="spVerBar">
+          <div class="tp-ver-bar" id="spVerBar" data-proto-id="sp-ver-bar">
             <div class="ver-pill-seg" id="spVerSeg">
               <button type="button" class="ver-pill-opt active" data-sp-ver="initial">原卷</button>
-              <button type="button" class="ver-pill-opt" data-sp-ver="corrected">订正卷</button>
+              <button type="button" class="ver-pill-opt" data-sp-ver="corrected" data-proto-id="sp-ver-corr" data-proto-hotspot="true">订正卷</button>
             </div>
             <div class="sp-bar-right tp-ver-right">
               <div class="sp-round-seg" id="spRoundSeg" hidden></div>
-              <button type="button" class="paper-mark-btn on" id="spMarksBtn">痕迹:开</button>
+              <button type="button" class="paper-mark-btn on" id="spMarksBtn" data-proto-id="sp-marks-btn" data-proto-hotspot="true">痕迹:开</button>
               <span class="tp-status-badge" id="spStatusBadge" hidden>订正 A</span>
             </div>
           </div>
@@ -720,7 +762,7 @@
             <div class="paper-img-wrap" id="spImgWrap" title="点击放大 / 还原">
               <img id="spMainImg" src="assets/sheet-full-page-1-initial.jpg" alt="学生原卷扫描图">
               <svg class="mob-marks-svg" id="spMarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <div class="corr-paper-stamp compact" id="spCorrStamp" hidden></div>
+              <div class="corr-paper-stamp compact" id="spCorrStamp" hidden data-proto-id="sp-corr-stamp"></div>
             </div>
             <button type="button" class="paper-side-nav right" id="spNextPageBtn" aria-label="下一页">›</button>
             <span class="sp-page-pill" id="spPagePill">1 / 2</span>
@@ -757,7 +799,7 @@
                 <div class="s5-page left">
                   <img id="s5BookLeftImg" src="assets/sheet-full-page-1-initial.jpg" alt="电子作业本左页">
                   <svg class="mob-marks-svg" id="s5MarksLeft" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                  <div class="corr-paper-stamp compact" id="s5CorrStamp" hidden></div>
+                  <div class="corr-paper-stamp compact" id="s5CorrStamp" hidden data-proto-id="s5-corr-stamp"></div>
                 </div>
                 <div class="s5-page right">
                   <img id="s5BookRightImg" src="assets/sheet-full-page-2-initial.jpg" alt="电子作业本右页">
@@ -771,12 +813,12 @@
             <button type="button" class="s5-arrow right" id="s5NextHwBtn" aria-label="下一份作业">›</button>
 
             <!-- 默认优先显示原卷；有订正时支持切换「订正卷」 -->
-            <div class="s5-dock" id="s5Dock">
+            <div class="s5-dock" id="s5Dock" data-proto-id="s5-dock">
               <div class="s5-ver-seg" id="s5VerSeg">
                 <button type="button" class="s5-ver-btn active" data-s5-ver="initial">原卷</button>
-                <button type="button" class="s5-ver-btn" data-s5-ver="corrected">订正卷</button>
+                <button type="button" class="s5-ver-btn" data-s5-ver="corrected" data-proto-id="s5-ver-corr" data-proto-hotspot="true">订正卷</button>
               </div>
-              <button type="button" class="s5-mark-btn" id="s5MarkBtn">批阅痕迹：开</button>
+              <button type="button" class="s5-mark-btn" id="s5MarkBtn" data-proto-id="s5-mark-btn" data-proto-hotspot="true">批阅痕迹：开</button>
             </div>
 
             <!-- 目录侧滑抽屉（含 全部 / 含订正 / C·D需关注 筛选） -->
@@ -817,7 +859,7 @@
   <script src="v2-store.js"></script>
   <script src="mobile.js"></script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "mobile", "aiNavigation": null, "states": [{"id": "default", "title": "教师 App · 批阅列表", "kind": "default"}, {"id": "t3", "title": "教师 App · 学情详情（订正情况）", "kind": "adapter"}, {"id": "t2", "title": "教师 App · 横屏订正评阅", "kind": "adapter"}, {"id": "tpaper", "title": "教师 App · 查看原卷/订正卷", "kind": "adapter"}, {"id": "s4", "title": "学生 App · 作业列表", "kind": "adapter"}, {"id": "s6", "title": "学生 App · 作业报告", "kind": "adapter"}, {"id": "spaper", "title": "学生 App · 查看原卷/订正卷", "kind": "adapter"}, {"id": "s5", "title": "学生 App · 横屏电子作业本", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "mobile", "aiNavigation": null, "states": [{"id": "default", "title": "教师 App · 批阅列表", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["t1-stu-review-btn", "t1-filter-corr"]}}, {"id": "t3", "title": "教师 App · 学情详情（订正情况）", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["t3-corr-tab", "t3-anom-btn", "t3-stu-review-btn", "t3-go-review-btn"]}}, {"id": "t2", "title": "教师 App · 横屏订正评阅", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["t2-dim-hw", "t2-dim-stu", "t2-marks-btn", "t2-cmt-btn", "t2-grade-a", "t2-grade-b", "t2-grade-c", "t2-grade-d"]}}, {"id": "t2-student", "title": "教师 App · 横屏按学生评阅", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["t2-dim-stu", "t2-stu-pick-btn"]}}, {"id": "t2-spot", "title": "教师 App · 横屏随机抽查开启态", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["t2-spot-toggle"]}}, {"id": "tpaper", "title": "教师 App · 查看原卷/订正卷", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["tp-ver-corr", "tp-marks-btn"]}}, {"id": "s4", "title": "学生 App · 作业列表", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["s4-filter-btn", "s4-wb-fab"]}}, {"id": "s6", "title": "学生 App · 作业报告", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["s6-go-orig-btn"]}}, {"id": "spaper", "title": "学生 App · 查看原卷/订正卷", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sp-ver-corr", "sp-marks-btn"]}}, {"id": "s5", "title": "学生 App · 横屏电子作业本", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["s5-ver-corr", "s5-mark-btn"]}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {
@@ -956,6 +998,7 @@
         ['#fbfbfb', '白色'], ['#ec4954', '红色'], ['#ff9f29', '橙色']
     ];
     const DEFAULT_PIN = '#2563eb', INK = '#191919', STROKE = '#4e5560', ON_BLUE = '#ffffff';
+    const DEFAULT_PIN_SIZE = 26, MIN_PIN_SIZE = 14, MAX_PIN_SIZE = 56;
     const PIN_COLORS = [
         [DEFAULT_PIN, '默认蓝色'],
         ['#acbcd1', '灰蓝'], ['#ff9e93', '珊瑚'], ['#ff9e47', '橙色'], ['#fdd143', '黄色'], ['#9dc4ff', '浅蓝'],
@@ -968,7 +1011,7 @@
     }
     function pinStyle(value) {
         const style = value && typeof value === 'object' ? value : {};
-        return { size: Number.isInteger(style.size) && style.size >= 24 && style.size <= 56 ? style.size : 36,
+        return { size: Number.isInteger(style.size) && style.size >= MIN_PIN_SIZE && style.size <= MAX_PIN_SIZE ? style.size : DEFAULT_PIN_SIZE,
             ...(/^#[0-9a-f]{6}$/i.test(style.color || '') ? { color: style.color.toLowerCase() } : {}) };
     }
     function applyPin(element, note, value) {
@@ -986,10 +1029,11 @@
     function applyPinSize(element, value) {
         const {size} = pinStyle(value);
         element.style.setProperty('--pin-size', size + 'px');
-        element.style.setProperty('--pin-font', Math.round(size*13/36) + 'px');
-        element.style.setProperty('--pin-padding', Math.round(size*8/36) + 'px');
+        element.style.setProperty('--pin-font', Math.max(10, Math.round(7 + size * 6 / 36)) + 'px');
+        element.style.setProperty('--pin-padding', Math.max(4, Math.round(size * 8 / 36)) + 'px');
+        element.style.setProperty('--pin-border', Math.max(1.5, Math.min(3, Math.round(size / 6) / 2)) + 'px');
     }
-    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, pinStyle, applyPin, applyPinSize };
+    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, DEFAULT_PIN_SIZE, MIN_PIN_SIZE, MAX_PIN_SIZE, pinColor, pinStyle, applyPin, applyPinSize };
 })();
 
 </script>
@@ -1306,6 +1350,101 @@
         }
         occupied.push({ left: placed.x, right: placed.x + width, top: placed.y - height, bottom: placed.y });
         return placed;
+    }
+    const GUIDE_CONTENT_TAGS = new Set(['IMG', 'SVG', 'CANVAS', 'VIDEO', 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A', 'I']);
+    const GUIDE_CONTENT_ROLES = new Set(['button', 'tab', 'checkbox', 'radio', 'switch', 'menuitem', 'link', 'option']);
+    function rectsOverlap(a, b, pad = 0) {
+        return a.left < b.right + pad && a.right + pad > b.left && a.top < b.bottom + pad && a.bottom + pad > b.top;
+    }
+    function textOverlapsRect(el, target) {
+        if (!el || !el.childNodes?.length || typeof document.createRange !== 'function') return false;
+        let range = null;
+        for (const child of el.childNodes) {
+            if (child.nodeType !== 3 || !child.nodeValue || !child.nodeValue.trim()) continue;
+            try {
+                if (!range) range = document.createRange();
+                range.selectNodeContents(child);
+                for (const r of range.getClientRects()) {
+                    if (r.width > 0.5 && r.height > 0.5 && rectsOverlap(r, target, 1)) return true;
+                }
+            } catch (_) { /* ignore */ }
+        }
+        return false;
+    }
+    function guideTagPosition(box, tagWidth, tagHeight, occupied = [], viewportWidth = innerWidth, viewportHeight = innerHeight, triggerEl = null) {
+        const gap = 4, margin = 2;
+        const w = Math.max(tagWidth || 30, 16), h = Math.max(tagHeight || 18, 14);
+        const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
+        const cx = box.left + (box.width - w) / 2;
+        const cy = box.top + (box.height - h) / 2;
+        const candidates = [
+            { placement: 'bottom', x: cx, y: box.bottom + gap, bias: 0 },
+            { placement: 'bottom-start', x: box.left, y: box.bottom + gap, bias: 1 },
+            { placement: 'bottom-end', x: box.right - w, y: box.bottom + gap, bias: 2 },
+            { placement: 'bottom-far', x: cx, y: box.bottom + gap + 8, bias: 3 },
+            { placement: 'top', x: cx, y: box.top - h - gap, bias: 5 },
+            { placement: 'top-start', x: box.left, y: box.top - h - gap, bias: 6 },
+            { placement: 'top-end', x: box.right - w, y: box.top - h - gap, bias: 7 },
+            { placement: 'right', x: box.right + gap, y: cy, bias: 9 },
+            { placement: 'left', x: box.left - w - gap, y: cy, bias: 10 },
+        ];
+        const samples = [[0.5, 0.5], [0.12, 0.2], [0.88, 0.2], [0.12, 0.8], [0.88, 0.8]];
+        const maxContainerArea = Math.max(1, viewportWidth * viewportHeight * 0.35);
+
+        function contentPenalty(cand) {
+            let penalty = 0;
+            if (cand.left < margin || cand.top < margin || cand.right > viewportWidth - margin || cand.bottom > viewportHeight - margin) {
+                penalty += 1000;
+            }
+            if (rectsOverlap(cand, box, 0)) penalty += 120;
+            for (const occ of occupied) {
+                if (rectsOverlap(cand, occ, 3)) penalty += 90;
+            }
+            if (typeof document.elementsFromPoint !== 'function') return penalty;
+            const seen = new Set();
+            let hitText = false, hitControl = false;
+            for (const [u, v] of samples) {
+                const px = cand.left + w * u, py = cand.top + h * v;
+                if (px < 0 || py < 0 || px > viewportWidth || py > viewportHeight) continue;
+                let stack;
+                try { stack = document.elementsFromPoint(px, py); } catch (_) { continue; }
+                for (const el of stack) {
+                    if (!el || seen.has(el) || el === document.documentElement || el === document.body || owned(el)) continue;
+                    seen.add(el);
+                    if (!hitText && textOverlapsRect(el, cand)) hitText = true;
+                    if (!hitControl) {
+                        const isTriggerAncestor = triggerEl && (el === triggerEl || (typeof el.contains === 'function' && el.contains(triggerEl)));
+                        const tag = el.tagName;
+                        const role = (el.getAttribute?.('role') || '').toLowerCase();
+                        if (!isTriggerAncestor && (GUIDE_CONTENT_TAGS.has(tag) || GUIDE_CONTENT_ROLES.has(role))) {
+                            const er = el.getBoundingClientRect?.();
+                            const ew = er ? (Number.isFinite(er.width) ? er.width : (er.right - er.left)) : 0;
+                            const eh = er ? (Number.isFinite(er.height) ? er.height : (er.bottom - er.top)) : 0;
+                            if (!er || ew * eh <= maxContainerArea) hitControl = true;
+                        }
+                    }
+                    if (hitText && hitControl) break;
+                }
+                if (hitText && hitControl) break;
+            }
+            if (hitText) penalty += 100;
+            if (hitControl) penalty += 80;
+            return penalty;
+        }
+
+        let best = null;
+        for (const item of candidates) {
+            const cand = { left: item.x, top: item.y, right: item.x + w, bottom: item.y + h };
+            const collision = contentPenalty(cand);
+            const score = collision + item.bias;
+            if (!best || score < best.score) best = { ...item, cand, score, collision };
+            if (collision === 0 && item.bias === 0) break;
+        }
+        const finalLeft = clamp(best.cand.left, margin, viewportWidth - w - margin);
+        const finalTop = clamp(best.cand.top, margin, viewportHeight - h - margin);
+        const rect = { left: finalLeft, top: finalTop, right: finalLeft + w, bottom: finalTop + h };
+        occupied.push(rect);
+        return { left: finalLeft, top: finalTop, dx: finalLeft - box.left, dy: finalTop - box.top, placement: best.placement, rect };
     }
     function inBox(box) {
         const nodes = [
@@ -1754,6 +1893,7 @@
         placement,
         point,
         pinPosition,
+        guideTagPosition,
         at,
         inBox,
         currentIds,
@@ -2029,12 +2169,12 @@
     const style = document.createElement('style');
     style.setAttribute('data-prototype-owned', '');
     style.textContent = `
-.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,36px);height:var(--pin-size,36px);padding:0 var(--pin-padding,8px);border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,13px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
+.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,26px);height:var(--pin-size,26px);padding:0 var(--pin-padding,6px);border:var(--pin-border,2px) solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,11px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px rgba(16,24,40,.22);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
 .__review_pin:hover{background:#1d4ed8;}
 .__review_pin:not(.__stale){background:var(--pin-fill);color:var(--pin-ink);border-color:var(--pin-stroke);}
 .__review_pin:not(.__stale):hover{background:var(--pin-fill);filter:brightness(.96);}
 .__review_pin.__stale{background:#626b78;cursor:default;}
-.__review_pin.__review_selected{outline:3px solid #2563eb;outline-offset:3px;z-index:2;}
+.__review_pin.__review_selected{outline:2px solid #2563eb;outline-offset:2px;z-index:2;}
 @media(prefers-color-scheme:dark){.__review_pin{border-color:#121519;}}
 .__review_pop{position:fixed;box-sizing:border-box;z-index:2147482001;width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:visible;border:1px solid #d8dee3;border-radius:10px;background:#fff;color:#1a1d23;font:14px/1.7 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 8px 24px rgba(16,24,40,.24);display:none;}
 .__review_pop_body{box-sizing:border-box;max-height:calc(100vh - 36px);overflow:auto;overscroll-behavior:contain;padding:4px 14px 12px;border-radius:inherit;}
@@ -2061,27 +2201,23 @@
 .__review_pop table{border-collapse:collapse;width:100%;}.__review_pop th,.__review_pop td{border:1px solid #d8dee3;padding:6px;text-align:left;}
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
-/* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
-   偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
-   固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
-.__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
-.__review_guide:active{background:rgba(251,191,36,.45);}
+/* 点击引导：与操作界面 .pa-guide 同式——醒目暖橙色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
+   描边让原型继续接收真实 hover 和 click；外置于右上外侧的紧凑暖橙胶囊（白边实底 + 动态点击小图标 + 隐藏标注数），与目标元素错开不遮挡。
+   完整说明保留在 title / aria-label；固定浅色、不随 prefers-color-scheme 切换。 */
+.__review_guide{--g-line:#ea580c;--g-fill:#ea580c;--g-ink:#ffffff;position:absolute;box-sizing:border-box;margin:0;padding:0;border:1.5px dashed rgba(234,88,12,.78);border-radius:8px;background:rgba(249,115,22,.07);pointer-events:none;transition:background-color 150ms ease-out,border-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide:hover{border-style:solid;border-color:var(--g-line);background:rgba(249,115,22,.18);box-shadow:0 0 0 2px rgba(234,88,12,.26);}
+.__review_guide:active{background:rgba(249,115,22,.28);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
-.__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
-.__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag svg{width:11px;height:11px;flex:none;overflow:visible;}
+.__review_guide_ptr{transform-origin:4.5px 4.5px;animation:__rvGuideTap 2s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_ring{transform-origin:4.5px 4.5px;opacity:0;animation:__rvGuideRipple 2s ease-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_count{line-height:1;}
 .__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
-.__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
-.__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
-.__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
-.__review_guide.__review_guide_end{border-radius:8px 0 8px 8px;}
-.__review_guide.__review_guide_end .__review_guide_tag{left:auto;right:-2px;border-radius:6px 6px 0 6px;}
-.__review_guide.__review_guide_below.__review_guide_end{border-radius:8px 8px 0 8px;}
-.__review_guide.__review_guide_below.__review_guide_end .__review_guide_tag{border-radius:6px 0 6px 6px;}
-@keyframes __rvGuideTag{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0),0 1px 2px rgba(92,51,0,.18);}50%{box-shadow:0 0 0 4px rgba(251,191,36,.42),0 1px 2px rgba(92,51,0,.18);}}
-@keyframes __rvGuideBob{0%,100%{transform:translateY(-1px);}50%{transform:translateY(1px);}}
-@media(prefers-reduced-motion:reduce){.__review_guide_tag,.__review_guide_tag svg{animation:none;}}
+.__review_guide:hover .__review_guide_tag{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+@keyframes __rvGuideTap{0%,55%,100%{transform:translate(0,0) scale(1);}18%{transform:translate(-.4px,-.4px) scale(.86);}32%{transform:translate(0,0) scale(1);}}
+@keyframes __rvGuideRipple{0%,14%{opacity:0;transform:scale(.45);}22%{opacity:.85;transform:scale(.75);}56%,100%{opacity:0;transform:scale(1.75);}}
+@media(prefers-reduced-motion:reduce){.__review_guide_ptr,.__review_guide_ring{animation:none;}.__review_guide_ring{opacity:.45;transform:scale(1);}}
 `;
     (document.head || document.documentElement).appendChild(style);
 
@@ -2323,7 +2459,7 @@
             pin.setAttribute('aria-controls', '__review_popover');
             pin.setAttribute('aria-expanded', String(popNoteId === n.id && pop?.style.display === 'block'));
             const placed = window.ProtoAnchors.pinPosition
-                ? window.ProtoAnchors.pinPosition(found.point.x, found.point.y, pin.offsetWidth || 36, pin.offsetHeight || 36, occupied)
+                ? window.ProtoAnchors.pinPosition(found.point.x, found.point.y, pin.offsetWidth || 22, pin.offsetHeight || 22, occupied)
                 : found.point;
             pin.style.left = placed.x + 'px';
             pin.style.top = placed.y + 'px';
@@ -2361,7 +2497,7 @@
             if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
-        const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        const GICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle class="__review_guide_ring" cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.35"/><path class="__review_guide_ptr" d="M4.5 4.5L7.4 13.4L9.2 10.1L12.6 8.3L4.5 4.5Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>';
         const existing = [...glayer.querySelectorAll('.__review_guide')];
         const alive = new Set();
         let gi = existing.length;   // 新建引导错峰呼吸（与 proto-annotate.js 一致）：负 delay 立处不同相位
@@ -2384,18 +2520,23 @@
                 glayer.appendChild(guide);
             }
             guide.__rvTarget = g.target;
-            const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
-            const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
+            const html = '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
             const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
             guide.toggleAttribute('data-action', actionable);
             guide.toggleAttribute('inert', !actionable);
             guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
-            guide.style.left = left + 'px'; guide.style.top = top + 'px';
-            guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
-            guide.classList.toggle('__review_guide_below', top < 24);            // 贴顶时标签改挂底边，不被视口切掉
-            guide.classList.toggle('__review_guide_end', left + 84 > innerWidth); // 贴右时标签改挂右角
+            const box = { left, top, right, bottom, width: right - left, height: bottom - top };
+            guide.style.left = box.left + 'px'; guide.style.top = box.top + 'px';
+            guide.style.width = box.width + 'px'; guide.style.height = box.height + 'px';
+            const tagEl = guide.querySelector('.__review_guide_tag');
+            if (tagEl && window.ProtoAnchors?.guideTagPosition) {
+                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || 32, tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
+                tagEl.style.left = placedTag.dx + 'px';
+                tagEl.style.top = placedTag.dy + 'px';
+                tagEl.dataset.placement = placedTag.placement;
+            }
             alive.add(guide);
         });
         existing.forEach(x => { if (!alive.has(x)) x.remove(); });

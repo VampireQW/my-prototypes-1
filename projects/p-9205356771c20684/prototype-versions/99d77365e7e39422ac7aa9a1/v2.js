@@ -70,6 +70,7 @@
     state.scannerMode = prevScannerMode;
     renderTeacherAll();
     renderSchoolAll();
+    syncDemoRandomSpotBtn();
   }
 
   // 监听独立评阅页（review.html）的实时回传
@@ -103,6 +104,7 @@
         renderTeacherAll();
         renderSchoolAll();
         updateGlobalBadges();
+        syncDemoRandomSpotBtn();
       } else {
         reloadFromStorage();
       }
@@ -113,22 +115,24 @@
   });
 
   /* ================= 打开独立全屏评阅页 / 班级电子作业本 ================= */
-  function openReviewNewTab(studentId) {
+  function openReviewNewTab(studentId, dimMode) {
     persist();
     const params = new URLSearchParams();
     params.set('scope', state.activeAssignmentScope);
     params.set('cls', S.getActiveClassForScope(state));
     if (studentId) params.set('student', studentId);
+    if (dimMode === 'student') params.set('mode', 'student');
     const url = 'review.html?' + params.toString();
+    // 在标注平台/评审壳 iframe 内直接同框跳转，让外层自动跟随切换至 review.html 的 PRD 与标注
     if (isHostedInIframe()) {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
       return;
     }
     const win = window.open(url, 'duxue_correction_review');
     if (win) {
       try { win.focus(); } catch (e) {}
     } else {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
     }
   }
 
@@ -142,19 +146,35 @@
     if (ver) params.set('ver', ver);
     const url = 'workbook.html?' + params.toString();
     if (isHostedInIframe()) {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
       return;
     }
     const win = window.open(url, 'duxue_class_workbook');
     if (win) {
       try { win.focus(); } catch (e) {}
     } else {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
     }
   }
 
   /* ================= 顶部角色切换 ================= */
   function switchRole(role) {
+    // 扫描仪 / 学生端 / 移动端 App 各自对应独立 HTML 与 PRD，直接同框跳转以同步工作台左侧目录与右侧 PRD
+    if (role === 'scanner') {
+      persist();
+      window.location.href = 'scanner.html';
+      return;
+    }
+    if (role === 'student') {
+      persist();
+      window.location.href = 'student.html';
+      return;
+    }
+    if (role === 'mobile') {
+      persist();
+      window.location.href = 'mobile.html';
+      return;
+    }
     state.activeRole = role;
     hideUnlinkedPop();
     closeAnomalyModal();
@@ -163,24 +183,14 @@
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', String(on));
     });
-    $('stageScanner').classList.toggle('active', role === 'scanner');
+    $('stageScanner').classList.toggle('active', false);
     $('stageTeacher').classList.toggle('active', role === 'teacher');
-    $('stageStudent').classList.toggle('active', role === 'student');
-    $('stageMobile').classList.toggle('active', role === 'mobile');
+    $('stageStudent').classList.toggle('active', false);
+    $('stageMobile').classList.toggle('active', false);
     $('stageSchool').classList.toggle('active', role === 'school');
 
     if (role === 'teacher') renderTeacherAll();
     if (role === 'school') renderSchoolAll();
-    if (role === 'student') {
-      const f = $('studentFrame');
-      if (!f.getAttribute('src')) f.setAttribute('src', 'student.html?embed=1');
-      else broadcastToEmbeddedFrames();
-    }
-    if (role === 'mobile') {
-      const f = $('mobileFrame');
-      if (!f.getAttribute('src')) f.setAttribute('src', 'mobile.html?embed=1');
-      else broadcastToEmbeddedFrames();
-    }
     updateGlobalBadges();
   }
 
@@ -455,11 +465,31 @@
     }).join('');
   }
 
+  let stuEntryScheme = 'panel-top'; // panel-top（方案A：右侧最上方） | workbook-top（方案B：作业本Tab最上方）
+
+  function syncStuEntrySchemeBtn() {
+    const btn = $('btnDemoStuEntryScheme');
+    if (!btn) return;
+    btn.textContent = stuEntryScheme === 'panel-top' ? '入口方案A：右侧顶部' : '入口方案B：作业本顶部';
+    btn.classList.toggle('is-on', stuEntryScheme === 'workbook-top');
+  }
+
   function renderReportPanel(students, stats, anomalies) {
     document.querySelectorAll('.rp-tab').forEach((t) => {
       t.classList.toggle('active', t.getAttribute('data-rp-tab') === state.teacherRpTab);
     });
     const body = $('rpBody');
+
+    // 仅当本班有已交未评订正时显示「按学生评阅」入口；支持演示切换 方案A（右侧最上方）与 方案B（作业本Tab最上方）
+    const cls = S.getActiveClassForScope(state);
+    const stuCat = S.getStudentReviewCatalog(state, cls, '30d');
+    const pendingTotal = stuCat.students.reduce((sum, s) => sum + s.pendingCount, 0);
+    const hasPending = pendingTotal > 0;
+    const entryTxt = '有 ' + pendingTotal + ' 份订正待评';
+    if ($('rpCorrEntryLabel')) $('rpCorrEntryLabel').textContent = entryTxt;
+    if ($('rpCorrEntryLabelWb')) $('rpCorrEntryLabelWb').textContent = entryTxt;
+    if ($('rpCorrEntryBar')) $('rpCorrEntryBar').hidden = !(hasPending && stuEntryScheme === 'panel-top');
+    if ($('rpCorrEntryBarWb')) $('rpCorrEntryBarWb').hidden = !(hasPending && stuEntryScheme === 'workbook-top' && state.teacherRpTab === 'workbook');
 
     if (state.teacherRpTab === 'report') {
       body.innerHTML =
@@ -841,7 +871,7 @@
     const mul = rangeMul * yearMul;
     const gradeFilter = schoolActiveGrade;
     const subjectFilter = ignoreSubject ? 'all' : schoolActiveSubject;
-    const ratio = state.schoolSpotRatio || 0.3;
+    const ratio = state.schoolSpotRatio || 1;
 
     return getSchoolBaseClasses().map((row) => {
       const assignments = Math.max(1, Math.round((row.assignments || 0) * mul));
@@ -1266,8 +1296,16 @@
     });
   }
 
+  function syncDemoRandomSpotBtn() {
+    const btn = $('btnDemoRandomSpot');
+    if (!btn) return;
+    const on = Boolean(state.enableRandomSpot);
+    btn.classList.toggle('is-on', on);
+    btn.textContent = on ? '随机抽查：开' : '随机抽查：关';
+  }
+
   function openSpotCfgModal() {
-    const pct = Math.round((state.schoolSpotRatio || 0.3) * 100);
+    const pct = Math.round((state.schoolSpotRatio || 1) * 100);
     $('spotRatioInput').value = String(pct);
     $('spotRatioErr').textContent = '';
     syncSpotPresetActive(pct);
@@ -1292,11 +1330,11 @@
     persist();
     closeSpotCfgModal();
     renderSchoolAll();
-    toast('全校抽查比例已保存为 ' + num + '%（评阅页与移动端实时同步）');
+    toast('全校抽查比例已保存为 ' + num + '%，并已同步至教师评阅工作台');
   }
 
   function renderSchoolAll() {
-    const ratio = state.schoolSpotRatio || 0.3;
+    const ratio = state.schoolSpotRatio || 1;
     const ratioPct = Math.round(ratio * 100);
     if ($('schSpotCfgVal')) $('schSpotCfgVal').textContent = String(ratioPct);
     document.querySelectorAll('#schGradeTabs .sch-flat-btn').forEach((btn) => {
@@ -1462,11 +1500,20 @@
   /* ================= 事件绑定 ================= */
   document.querySelectorAll('.demo-tab[data-role-view]').forEach((btn) => btn.addEventListener('click', () => switchRole(btn.getAttribute('data-role-view'))));
   $('subpageFloatClose').addEventListener('click', closeSubpageOverlay);
-  $('btnCompareV1').addEventListener('click', (e) => {
-    if (isHostedInIframe()) {
-      e.preventDefault();
-      openSubpageOverlay('index.html', true);
+  $('btnDemoStuEntryScheme').addEventListener('click', () => {
+    stuEntryScheme = stuEntryScheme === 'panel-top' ? 'workbook-top' : 'panel-top';
+    syncStuEntrySchemeBtn();
+    if (stuEntryScheme === 'workbook-top') {
+      state.teacherRpTab = 'workbook';
     }
+    renderTeacherAll();
+    toast(stuEntryScheme === 'panel-top' ? '已切至入口方案 A：右侧面板最上方（跨 Tab 可见）' : '已切至入口方案 B：「作业本」Tab 最上方');
+  });
+  $('btnDemoRandomSpot').addEventListener('click', () => {
+    state.enableRandomSpot = !Boolean(state.enableRandomSpot);
+    persist();
+    syncDemoRandomSpotBtn();
+    toast(state.enableRandomSpot ? '演示开关：已开启评阅页「随机抽查」展示' : '演示开关：已隐藏评阅页「随机抽查」');
   });
   $('btnOpenGuide').addEventListener('click', () => { $('guideMask').hidden = false; });
   $('guideClose').addEventListener('click', () => { $('guideMask').hidden = true; });
@@ -1501,6 +1548,7 @@
     hideUnlinkedPop();
     renderTeacherAll();
     renderSchoolAll();
+    syncDemoRandomSpotBtn();
     broadcastToEmbeddedFrames();
     toast('已重置全部 V2 演示数据（含独立评阅页）');
   });
@@ -1574,6 +1622,8 @@
     renderTeacherAll();
   });
   $('btnOpenReviewTab').addEventListener('click', () => openReviewNewTab(''));
+  if ($('rpStuReviewBtn')) $('rpStuReviewBtn').addEventListener('click', () => openReviewNewTab('', 'student'));
+  if ($('rpStuReviewBtnWb')) $('rpStuReviewBtnWb').addEventListener('click', () => openReviewNewTab('', 'student'));
   $('tbCorrLink').addEventListener('click', () => {
     state.teacherRpTab = 'workbook';
     workbookSubTab = 'correction';
@@ -1975,5 +2025,7 @@
     renderSchoolAll();
     updateGlobalBadges();
   }
+  syncStuEntrySchemeBtn();
+  syncDemoRandomSpotBtn();
   syncProtoState();
 })();

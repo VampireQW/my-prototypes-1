@@ -1,415 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-proto-page="workbook" data-proto-state="default" data-proto-preview="web">
+<html lang="zh-CN" data-proto-page="review" data-proto-state="default" data-proto-preview="web">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>电子作业本 · 度学</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; overflow: hidden; }
-  body {
-    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, "Segoe UI", sans-serif;
-    color: #22315e;
-    display: flex;
-    flex-direction: column;
-    /* 还原真实浅木纹桌面底纹 */
-    background:
-      repeating-linear-gradient(90deg, rgba(160, 120, 75, .06) 0 2px, transparent 2px 14px),
-      repeating-linear-gradient(0deg, rgba(140, 102, 62, .05) 0 1px, transparent 1px 6px),
-      linear-gradient(135deg, #e7d8c3 0%, #dcc7ab 50%, #e4d3bc 100%);
-  }
-  button, select, input { font-family: inherit; }
-  [hidden] { display: none !important; }
-
-  /* ===== 顶部深色半透明通栏（100% 还原电子作业本截图） ===== */
-  .wb-topbar {
-    height: 52px;
-    flex-shrink: 0;
-    background: rgba(54, 46, 40, .86);
-    backdrop-filter: blur(8px);
-    color: #f3f4f6;
-    padding: 0 22px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 14px;
-    z-index: 25;
-  }
-  .wb-top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .wb-back {
-    border: 0; background: rgba(255, 255, 255, .1); color: #e2e8f0;
-    height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
-  }
-  .wb-back:hover { background: rgba(255, 255, 255, .2); color: #fff; }
-  .wb-owner { font-size: 15px; font-weight: 700; white-space: nowrap; }
-
-  .wb-top-center {
-    display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #f1f5f9;
-    white-space: nowrap; position: relative;
-  }
-  .wb-sep { color: rgba(255, 255, 255, .35); }
-  .wb-switch-hw {
-    border: 0; background: transparent; color: #e2e8f0; font-size: 15px; cursor: pointer;
-    padding: 2px 5px; border-radius: 5px;
-  }
-  .wb-switch-hw:hover { background: rgba(255, 255, 255, .14); color: #fff; }
-
-  /* 顶栏轻量订正状态微标 + 悬浮评语浮层 */
-  .wb-corr-wrap { position: relative; display: inline-flex; align-items: center; }
-  .wb-corr-pill {
-    padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700; cursor: pointer; border: 1px solid transparent;
-  }
-  .wb-corr-pill.grade-a { background: rgba(34, 197, 94, .22); border-color: rgba(74, 222, 128, .55); color: #bbf7d0; }
-  .wb-corr-pill.grade-b { background: rgba(59, 130, 246, .24); border-color: rgba(147, 197, 253, .55); color: #bfdbfe; }
-  .wb-corr-pill.grade-c { background: rgba(245, 158, 11, .24); border-color: rgba(252, 211, 77, .6); color: #fde68a; }
-  .wb-corr-pill.grade-d { background: rgba(239, 68, 68, .24); border-color: rgba(248, 113, 113, .65); color: #fecaca; }
-  .wb-corr-pill.submitted { background: rgba(139, 92, 246, .25); border-color: rgba(196, 181, 253, .55); color: #e9d5ff; }
-  .wb-corr-pop {
-    position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%);
-    width: 300px; background: #fff; color: #33415c; border-radius: 10px; padding: 12px 14px;
-    box-shadow: 0 14px 36px rgba(15, 23, 42, .28); border: 1px solid #e6eaf4;
-    display: none; flex-direction: column; gap: 6px; text-align: left; white-space: normal; z-index: 40;
-  }
-  .wb-corr-pop::before { content: ''; position: absolute; top: -12px; left: 0; right: 0; height: 12px; }
-  .wb-corr-wrap:hover .wb-corr-pop { display: flex; }
-  .wb-cp-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; color: #22315e; }
-  .wb-cp-time { font-weight: 400; color: #8a94ab; font-size: 11px; }
-  .wb-cp-txt { font-size: 12.5px; line-height: 1.55; color: #475569; }
-  .wb-cp-txt.rej { color: #dc2626; font-weight: 600; }
-  .wb-cp-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
-  .wb-cp-go {
-    border: 0; background: #e8f3ff; color: #1677ff;
-    padding: 4px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 700; cursor: pointer;
-  }
-  .wb-cp-go:hover { background: #d6e8ff; }
-  .wb-cp-go.review { background: #f4f2ff; color: #6a4df4; }
-  .wb-cp-go.review:hover { background: #e8e2ff; }
-
-  /* 教师端：顶栏切学生列表浮窗（点击中间 ⇄） */
-  .wb-stu-pop {
-    position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
-    width: 340px; max-width: 92vw; max-height: 62vh; background: #fff;
-    border-radius: 10px; box-shadow: 0 18px 48px rgba(15, 23, 42, .3); border: 1px solid #e5eaf5;
-    padding: 10px; z-index: 46; display: none; flex-direction: column; gap: 6px;
-  }
-  .wb-stu-pop.show { display: flex; }
-  .wb-stu-pop-hd {
-    font-size: 12px; color: #7a869e; padding: 2px 6px 6px; border-bottom: 1px solid #f0f2f7;
-    display: flex; justify-content: space-between;
-  }
-  .wb-stu-pop-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-  .wb-stu-pop-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 10px; border-radius: 7px; cursor: pointer; font-size: 12.5px; color: #33415c;
-  }
-  .wb-stu-pop-item:hover { background: #f5f9ff; color: #1677ff; }
-  .wb-stu-pop-item.active { background: #eef6ff; color: #1677ff; font-weight: 700; }
-  .wb-stu-pop-score { color: #8a94ab; font-size: 11.5px; margin-left: 6px; font-weight: 400; }
-  .wb-right-hw-title { font-size: 13px; color: #e2e8f0; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  /* 左侧边缘悬浮蓝色「目录」把手 + 滑出式目录抽屉（还原新版电子作业本） */
-  .wb-dir-handle {
-    position: fixed;
-    left: 0;
-    top: calc(50% + 26px);
-    z-index: 30;
-    width: 28px;
-    padding: 12px 4px;
-    border: 0;
-    border-radius: 0 8px 8px 0;
-    background: #1677ff;
-    color: #fff;
-    font-size: 12.5px;
-    font-weight: 700;
-    line-height: 1.35;
-    letter-spacing: 1px;
-    writing-mode: vertical-rl;
-    cursor: pointer;
-    box-shadow: 3px 4px 14px rgba(22, 119, 255, .36);
-    transition: background .15s, width .15s;
-  }
-  .wb-dir-handle:hover { background: #0958d9; width: 32px; }
-
-  .wb-dir-mask {
-    position: fixed; inset: 52px 0 0 0; z-index: 44; background: rgba(15, 23, 42, .24);
-  }
-  .wb-dir-drawer {
-    position: fixed; left: 0; top: 52px; bottom: 0; width: 316px; max-width: 86vw;
-    background: #fff; box-shadow: 10px 0 36px rgba(15, 23, 42, .22);
-    z-index: 45; display: flex; flex-direction: column;
-    transform: translateX(-100%); transition: transform .22s ease;
-  }
-  .wb-dir-drawer.open { transform: translateX(0); }
-  .wb-dir-hd {
-    padding: 13px 16px; border-bottom: 1px solid #edf0f6;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .wb-dir-hd strong { font-size: 14.5px; color: #1e293b; }
-  .wb-dir-close {
-    border: 0; background: transparent; color: #64748b; font-size: 22px; line-height: 1; cursor: pointer;
-  }
-  .wb-dir-close:hover { color: #1677ff; }
-  .wb-dir-filter {
-    padding: 9px 14px; border-bottom: 1px solid #f1f4fa; display: flex; gap: 6px;
-  }
-  .wb-df-btn {
-    height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid #e2e7f2;
-    background: #fff; color: #5a667d; font-size: 12px; cursor: pointer;
-  }
-  .wb-df-btn.active { background: #e8f3ff; border-color: #1677ff; color: #1677ff; font-weight: 700; }
-  .wb-dir-scroll { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-  .wb-dir-item {
-    display: flex; flex-direction: column; gap: 5px;
-    padding: 10px 11px; border-radius: 8px; border: 1px solid #eef1f7; background: #fff;
-    cursor: pointer; font-size: 13px; color: #33415c;
-  }
-  .wb-dir-item:hover { border-color: #91caff; background: #f5f9ff; }
-  .wb-dir-item.active { border-color: #1677ff; background: #eef6ff; box-shadow: inset 3px 0 #1677ff; }
-  .wb-dir-title { font-weight: 600; color: #1e293b; line-height: 1.45; }
-  .wb-dir-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: #8a94ab; }
-  .wb-dir-tag { padding: 1px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
-  .wb-dir-tag.grade-a { background: #ecfdf5; color: #15803d; }
-  .wb-dir-tag.grade-b { background: #eff6ff; color: #1d4ed8; }
-  .wb-dir-tag.grade-c { background: #fffbeb; color: #b45309; }
-  .wb-dir-tag.grade-d { background: #fef2f2; color: #dc2626; }
-  .wb-dir-tag.submitted { background: #e8f3ff; color: #1677ff; }
-
-  .wb-top-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: 13px; }
-  .wb-sub-select {
-    height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .22);
-    background: #fff; color: #1e293b; font-size: 13px; font-weight: 600;
-  }
-  .wb-export-btn {
-    height: 32px; padding: 0 18px; border: 0; border-radius: 6px;
-    background: #1677ff; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
-  }
-  .wb-export-btn:hover { background: #0958d9; }
-
-  /* ===== 中间木纹翻书舞台 ===== */
-  .wb-stage {
-    flex: 1;
-    min-height: 0;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 18px 64px 72px;
-    overflow: auto;
-  }
-  .wb-arrow {
-    position: fixed;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 0;
-    background: rgba(255, 255, 255, .86);
-    color: #475569;
-    font-size: 18px;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
-    z-index: 15;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .wb-arrow:hover { background: #fff; color: #6a4df4; }
-  .wb-arrow.prev { left: 16px; }
-  .wb-arrow.next { right: 16px; }
-
-  .wb-book {
-    display: flex;
-    background: #fff;
-    border-radius: 4px;
-    box-shadow: 0 18px 46px rgba(55, 38, 20, .28), 0 2px 8px rgba(0, 0, 0, .12);
-    transition: transform .18s ease;
-    max-height: 100%;
-    overflow: hidden;
-  }
-  .wb-page {
-    position: relative;
-    background: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .wb-page.left { border-right: 1px solid #e2e8f0; box-shadow: inset -14px 0 20px -16px rgba(0, 0, 0, .22); }
-  .wb-page.right { box-shadow: inset 14px 0 20px -16px rgba(0, 0, 0, .18); }
-  .wb-page img {
-    display: block;
-    max-height: calc(100vh - 148px);
-    width: auto;
-    height: auto;
-    user-select: none;
-    pointer-events: none;
-  }
-  .wb-book.single .wb-page.right { display: none; }
-  .wb-book.single .wb-page.left { border-right: 0; box-shadow: none; }
-
-  /* 系统批阅痕迹叠加层（仅在“原卷 + 批阅痕迹开启”时显示） */
-  .wb-grading-overlay {
-    position: absolute; inset: 0; pointer-events: none; transition: opacity .18s;
-  }
-  .wb-grading-overlay.off { opacity: 0; }
-
-  /* 单面漏扫兜底轻角标 */
-  .wb-page-badge {
-    position: absolute; top: 8px; right: 10px;
-    padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;
-    background: rgba(15, 23, 42, .68); color: #fff; pointer-events: none;
-  }
-  .wb-page-badge.corr { background: rgba(22, 119, 255, .86); }
-  .wb-page-badge.fallback { background: rgba(100, 116, 139, .82); }
-  .corr-paper-stamp {
-    position: absolute; top: 10px; left: 10px; z-index: 8; max-width: calc(100% - 118px);
-    display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 8px;
-    border-radius: 8px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(4px);
-    border: 1.5px solid #cbd5e1; box-shadow: 0 3px 12px rgba(15, 23, 42, .16);
-    line-height: 1.4; pointer-events: none; text-align: left;
-  }
-  .corr-paper-stamp[hidden] { display: none !important; }
-  .corr-paper-stamp .cps-grade {
-    font-size: 16px; font-weight: 900; line-height: 1; padding: 3px 7px;
-    border-radius: 5px; flex-shrink: 0;
-  }
-  .corr-paper-stamp .cps-text { font-size: 12.5px; font-weight: 600; color: #1e293b; word-break: break-word; }
-  .corr-paper-stamp.grade-a { border-color: #86efac; }
-  .corr-paper-stamp.grade-a .cps-grade { background: #16a34a; color: #fff; }
-  .corr-paper-stamp.grade-b { border-color: #93c5fd; }
-  .corr-paper-stamp.grade-b .cps-grade { background: #2563eb; color: #fff; }
-  .corr-paper-stamp.grade-c { border-color: #fcd34d; }
-  .corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
-  .corr-paper-stamp.grade-d { border-color: #fca5a5; }
-  .corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
-
-  /* ===== 底部悬浮深色控制条（还原原版 + 原位[原卷|订正卷]切换） ===== */
-  .wb-dock {
-    position: fixed;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
-    height: 44px;
-    padding: 0 14px;
-    border-radius: 10px;
-    background: rgba(48, 44, 42, .9);
-    backdrop-filter: blur(8px);
-    color: #e2e8f0;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
-    z-index: 25;
-    white-space: nowrap;
-  }
-  .wb-seg {
-    display: inline-flex;
-    background: rgba(255, 255, 255, .12);
-    padding: 3px;
-    border-radius: 7px;
-    gap: 2px;
-  }
-  .wb-seg-btn {
-    border: 0; background: transparent; color: #d4d8e2; font-size: 12.5px;
-    padding: 4px 11px; border-radius: 5px; cursor: pointer; font-weight: 600;
-  }
-  .wb-seg-btn:hover { color: #fff; }
-  .wb-seg-btn.active { background: #ffffff; color: #1e293b; }
-  .wb-seg-btn.active.corr-on { background: #1677ff; color: #fff; }
-
-  .wb-dock-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, .2); }
-  .wb-icon-btn {
-    border: 0; background: transparent; color: #e2e8f0; font-size: 15px;
-    width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
-  }
-  .wb-icon-btn:hover { background: rgba(255, 255, 255, .14); color: #fff; }
-
-  .wb-trace-toggle {
-    display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; user-select: none;
-  }
-  .wb-trace-toggle.disabled { opacity: .45; cursor: not-allowed; }
-  .wb-switch {
-    width: 34px; height: 18px; border-radius: 9px; background: #64748b; position: relative; transition: background .16s;
-  }
-  .wb-switch::after {
-    content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%;
-    background: #fff; top: 2px; left: 2px; transition: left .16s;
-  }
-  .wb-trace-toggle.on .wb-switch { background: #1677ff; }
-  .wb-trace-toggle.on .wb-switch::after { left: 18px; }
-
-  /* ===== 导出设置弹窗（100% 像素级还原用户上传的导出设置截图） ===== */
-  .exp-mask {
-    position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .42);
-    display: flex; align-items: center; justify-content: center; padding: 20px;
-  }
-  .exp-modal {
-    width: 540px; max-width: 100%; background: #fff; border-radius: 14px;
-    box-shadow: 0 22px 60px rgba(15, 23, 42, .32); overflow: hidden;
-  }
-  .exp-hd {
-    height: 58px; padding: 0 24px; background: #f6f8fd; border-bottom: 1px solid #eef1f7;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .exp-hd h3 { font-size: 17px; font-weight: 800; color: #1e293b; }
-  .exp-close {
-    border: 0; background: transparent; font-size: 26px; color: #334155; cursor: pointer; line-height: 1;
-  }
-  .exp-close:hover { color: #6a4df4; }
-
-  .exp-bd { padding: 24px 28px 18px; display: flex; flex-direction: column; gap: 20px; }
-  .exp-row { display: flex; align-items: flex-start; gap: 14px; font-size: 14.5px; color: #334155; }
-  .exp-label { width: 82px; flex-shrink: 0; color: #334155; line-height: 24px; }
-  .exp-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .exp-inline { display: flex; align-items: center; flex-wrap: wrap; gap: 22px; line-height: 24px; }
-  .exp-scope-cur { font-weight: 700; color: #1e293b; }
-  .exp-link {
-    border: 0; background: transparent; color: #6a4df4; font-size: 14.5px; cursor: pointer; padding: 0;
-  }
-  .exp-link:hover { text-decoration: underline; }
-
-  .exp-radio {
-    display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; color: #334155;
-  }
-  .exp-radio input[type="radio"] {
-    width: 17px; height: 17px; accent-color: #6a4df4; cursor: pointer;
-  }
-  .exp-subnote {
-    font-size: 12px; color: #8a94ab; line-height: 1.5;
-  }
-  .exp-trace-disabled-note {
-    font-size: 12.5px; color: #8a94ab; padding: 6px 10px; border-radius: 6px;
-    background: #f8fafc; border: 1px dashed #dce2ee;
-  }
-  .exp-select-box {
-    margin-top: 4px; padding: 10px 12px; border-radius: 8px; background: #fafbfe;
-    border: 1px solid #e6ebf5; display: flex; flex-direction: column; gap: 7px; font-size: 13px;
-  }
-  .exp-chk-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .exp-chk-row label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
-  .exp-chk-row input { accent-color: #6a4df4; width: 15px; height: 15px; }
-
-  .exp-ft {
-    padding: 16px 24px 20px; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
-  }
-  .exp-btn {
-    height: 38px; min-width: 88px; padding: 0 20px; border-radius: 7px;
-    font-size: 14px; font-weight: 600; cursor: pointer;
-  }
-  .exp-btn.cancel { border: 1px solid #dce2ee; background: #fff; color: #475569; }
-  .exp-btn.cancel:hover { background: #f8fafc; }
-  .exp-btn.ok { border: 0; background: #6a4df4; color: #fff; }
-  .exp-btn.ok:hover { background: #5a3fe0; }
-
-  .toast {
-    position: fixed; left: 50%; top: 66px; transform: translateX(-50%) translateY(-8px);
-    background: rgba(20, 28, 52, .92); color: #fff; font-size: 13px; padding: 9px 18px;
-    border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100;
-  }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-</style>
+<title>作业订正评阅</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="review.css">
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -719,173 +315,351 @@
 </script>
 </head>
 <body>
-  <!-- 顶部深色通栏（自动适配 学生电子作业本 / 教师班级电子作业本） -->
-  <header class="wb-topbar">
-    <div class="wb-top-left">
-      <button type="button" class="wb-back" id="wbBackBtn">← 返回</button>
-      <span class="wb-owner" id="wbOwner">陈思远的电子作业本</span>
-      <button type="button" class="wb-switch-hw" id="wbSwitchClsBtn" title="切换班级" hidden>⇄</button>
-    </div>
+  <div class="rw-app">
+    <!-- 顶部通栏：左侧=返回 + 评阅维度切换(按作业|按学生) + 上下文/筛选；右侧=学校目标或当前学生进度 -->
+    <header class="rw-topbar">
+      <div class="rw-top-left">
+        <button type="button" class="rw-back-link" id="rwClosePageBtn">‹ 返回</button>
+        <span class="rw-top-sep" aria-hidden="true"></span>
+        <div class="rw-dim-seg" role="tablist" aria-label="评阅维度切换" data-proto-id="rw-dim-switch">
+          <button type="button" class="rw-dim-btn active" role="tab" aria-selected="true" data-review-dim="hw" id="rwDimHwBtn" data-proto-id="rw-dim-hw" data-proto-hotspot="true">按作业</button>
+          <button type="button" class="rw-dim-btn" role="tab" aria-selected="false" data-review-dim="student" id="rwDimStuBtn" data-proto-id="rw-dim-stu" data-proto-hotspot="true">按学生</button>
+        </div>
+        <span class="rw-top-sep" id="rwHwTopSep" aria-hidden="true"></span>
 
-    <div class="wb-top-center">
-      <span id="wbCenterMain">第一章 作业4 化学反应的热效应</span>
-      <span class="wb-sep">|</span>
-      <span id="wbCenterStat1">得分率: <b id="wbScoreRate">62%</b></span>
-      <span class="wb-sep">|</span>
-      <span id="wbCenterStat2">班级得分率: <b id="wbClassRate">76.4%</b></span>
-      <button type="button" class="wb-switch-hw" id="wbSwitchStuBtn" title="切换本班学生" hidden>⇄</button>
+        <!-- 按作业模式上下文 -->
+        <div class="rw-top-ctx" id="rwHwTopCtx">
+          <span class="rw-hw-title" id="rwHwTitle">第一章 作业4 化学反应的热效应</span>
+          <span class="rw-cls-chip" id="rwClsChip">高二(6)班</span>
+          <span class="rw-top-sep" aria-hidden="true"></span>
+          <span class="rw-submit-inline" id="rwSubmitInline" data-proto-id="rw-top-progress">已交 <b id="rwSubDone">9</b>/<span id="rwSubNeed">12</span></span>
 
-      <!-- 轻量订正状态（明确主语“订正: A级 ▾”，悬浮看老师评语） -->
-      <div class="wb-corr-wrap" id="wbCorrWrap" hidden>
-        <span class="wb-sep" style="margin-right:10px;">|</span>
-        <span class="wb-corr-pill" id="wbCorrPill">订正: A级 ▾</span>
-        <div class="wb-corr-pop" id="wbCorrPop">
-          <div class="wb-cp-hd"><span id="wbCpStatus">订正等级：A · 全部订正</span><span class="wb-cp-time" id="wbCpTime">2026-12-07 21:05</span></div>
-          <div class="wb-cp-txt" id="wbCpText"></div>
-          <div class="wb-cp-actions">
-            <button type="button" class="wb-cp-go" id="wbCpSwitchBtn">切换查看订正卷 →</button>
-            <button type="button" class="wb-cp-go review" id="wbCpReviewBtn" hidden>去订正评阅页评级 ↗</button>
+          <!-- 未交按钮 + 跟随浮窗（内置异常题卡处理入口，紧挨交卷进度） -->
+          <div class="rw-unsub-wrap" id="rwUnsubWrap">
+            <button type="button" class="rw-unsub-btn" id="rwUnsubBtn" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-unsub-btn" data-proto-hotspot="true">
+              <span>未交 (<span id="rwUnsubCnt">0</span>)</span>
+              <span class="rw-unsub-caret">▾</span>
+            </button>
+            <div class="rw-unsub-pop" id="rwUnsubPop" role="dialog" aria-label="未交订正名单" hidden data-proto-id="rw-unsub-pop">
+              <div class="rw-unsub-pop-hd">
+                <strong>未交订正名单</strong>
+                <span id="unsubPopCount">0 人</span>
+              </div>
+              <div class="rw-unsub-pop-list" id="unsubListBody"></div>
+              <div class="rw-unsub-pop-ft">
+                <button type="button" class="rw-anom-entry-btn" id="rwOpenAnomBtn" data-proto-id="rw-open-anom-btn" data-proto-hotspot="true">
+                  <span>异常题卡处理</span>
+                  <span class="rw-anom-badge" id="rwAnomBadge" hidden>0</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+
+        <!-- 按学生模式上下文：突出当前学生姓名 + 共提交 X 份订正 -->
+        <div class="rw-top-ctx" id="rwStuTopCtx" hidden>
+          <span class="rw-top-stu-name" id="rwTopStuName">谢明远</span>
+          <span class="rw-top-sep" aria-hidden="true"></span>
+          <span class="rw-submit-inline" id="rwStuSubInline">共提交 <b id="rwStuSubTotal">5</b> 份订正</span>
+        </div>
       </div>
-    </div>
 
-    <div class="wb-top-right">
-      <span id="wbStuSubWrap" style="display:inline-flex;align-items:center;gap:10px;">
-        <span>学科:</span>
-        <select class="wb-sub-select" aria-label="选择学科">
-          <option selected>化学</option>
-          <option>数学</option>
-          <option>物理</option>
-        </select>
-      </span>
-      <span class="wb-right-hw-title" id="wbTeacherHwTitle" hidden></span>
-      <button type="button" class="wb-export-btn" id="wbExportBtn">导出</button>
-    </div>
-  </header>
+      <!-- 顶栏右侧：演示快捷开关 + 统一风格的学校目标进度条（按作业 / 按学生均清晰醒目） -->
+      <div class="rw-top-right">
+        <button type="button" class="rw-demo-spot-btn" id="rwDemoRandomSpotBtn" title="演示开关（非业务功能）：切换是否展示随机抽查 Tab，默认隐藏">演示·随机抽查：关</button>
+        <div class="rw-top-goal" id="rwTopGoal" data-proto-id="rw-goal-bar">
+          <span class="rw-tg-target" id="rwGoalTarget">学校目标 100%（需评 24 份）</span>
+          <span class="rw-tg-sep" id="rwGoalSep" aria-hidden="true"></span>
+          <span class="rw-tg-prog" id="rwGoalProgWrap">评阅进度 <b id="rwGoalProg">0 / 24</b></span>
+          <span class="rw-tg-track" id="rwGoalTrack" aria-hidden="true"><i id="rwGoalFill" style="width:0%"></i></span>
+          <span class="rw-tg-badge" id="rwGoalBadge">还差 24 份</span>
+        </div>
+      </div>
+    </header>
 
-  <!-- 教师端：本班学生切换列表浮窗 -->
-  <div class="wb-stu-pop" id="wbStuPop">
-    <div class="wb-stu-pop-hd"><span id="wbStuPopTitle">本班学生名单</span><span>点击切换卷面</span></div>
-    <div class="wb-stu-pop-list" id="wbStuPopList"></div>
+    <!-- 主体：超大整卷画布 + (逐份检查时)紧贴右栏左侧的名单列 + 右侧操作栏 -->
+    <div class="rw-main" id="rwMain">
+      <!-- 主画布区：顶部仅当前学生摘要 / 左右两侧翻页箭头(单双页通用) / 底部统一工具条 -->
+      <section class="rw-center" aria-label="订正卷画布">
+        <div class="rw-canvas-head">
+          <div class="rw-canvas-stu" id="rwCanvasStu">
+            <span class="rw-cs-name" id="rwCanvasStuName">张子轩</span>
+            <span class="rw-cs-sep" aria-hidden="true">·</span>
+            <span class="rw-cs-meta" id="rwCanvasStuMeta">得分 <b>66</b> 分 · 错 <b>3</b> 题</span>
+          </div>
+          <div class="rw-paper-seg" role="radiogroup" aria-label="卷面模式切换" data-proto-id="rw-paper-seg">
+            <button type="button" class="rw-pseg-btn active" data-paper-mode="corrected" data-proto-id="rw-mode-corrected" data-proto-hotspot="true">订正卷</button>
+            <button type="button" class="rw-pseg-btn" data-paper-mode="initial" data-proto-id="rw-mode-initial" data-proto-hotspot="true">原卷</button>
+            <button type="button" class="rw-pseg-btn" data-paper-mode="compare" data-proto-id="rw-mode-compare" data-proto-hotspot="true">对比</button>
+          </div>
+        </div>
+
+        <div class="rw-float-pill" id="rwFloatPill" hidden></div>
+
+        <!-- 图片左右两侧悬浮翻页箭头（单页与双页均可用） -->
+        <button type="button" class="rw-page-arrow prev" id="rvPrevPageBtn" title="上一页（快捷键 [）" aria-label="上一页">‹</button>
+        <button type="button" class="rw-page-arrow next" id="rvNextPageBtn" title="下一页（快捷键 ]）" aria-label="下一页">›</button>
+
+        <div class="rw-viewport" id="rvViewport">
+          <!-- 单页舞台 -->
+          <div class="rw-single-stage fit-page" id="rvSingleStage">
+            <div class="rw-img-wrap" id="rvImgWrap">
+              <img id="rvMainImg" src="" alt="学生订正卷">
+              <svg class="rv-marks-svg" id="rvMarksSvg1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="rv-highlight-box" id="rvHighlightBox" hidden>
+                <span class="rv-hl-tag" id="rvHlTag"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 双页书本对开舞台（两页无缝拼合，支持左右翻页） -->
+          <div class="rw-dual-stage fit-page" id="rvDualStage" hidden>
+            <div class="rw-book-spread" id="rvBookSpread">
+              <div class="rw-book-page left" id="rvDualPage1">
+                <img id="rvDualImg1" src="" alt="左页">
+                <svg class="rv-marks-svg" id="rvDualMarks1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="rv-highlight-box" id="rvDualHl1" hidden>
+                  <span class="rv-hl-tag" id="rvDualHlTag1"></span>
+                </div>
+                <span class="rw-book-pgno" id="rvDualPgNo1">第 1 页</span>
+              </div>
+              <div class="rw-book-page right" id="rvDualPage2">
+                <img id="rvDualImg2" src="" alt="右页">
+                <svg class="rv-marks-svg" id="rvDualMarks2" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="rv-highlight-box" id="rvDualHl2" hidden>
+                  <span class="rv-hl-tag" id="rvDualHlTag2"></span>
+                </div>
+                <span class="rw-book-pgno" id="rvDualPgNo2">第 2 页</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部居中统一悬浮工具条：单双页 + 批阅痕迹开关 + 页码 + 适应/撑满/缩放/旋转/复位 -->
+        <div class="rw-bottom-dock" id="rvBottomDock" role="toolbar" aria-label="画布工具条" data-proto-id="rw-bottom-dock">
+          <div class="rw-dock-seg" role="radiogroup" aria-label="单双页切换">
+            <button type="button" class="rw-dseg-btn active" data-layout-mode="single" data-proto-id="rw-layout-single" data-proto-hotspot="true">单页</button>
+            <button type="button" class="rw-dseg-btn" data-layout-mode="dual" data-proto-id="rw-layout-dual" data-proto-hotspot="true">双页</button>
+          </div>
+          <span class="rw-dock-sep" aria-hidden="true"></span>
+          <button type="button" class="rw-marks-switch on" id="rvMarksToggle" role="switch" aria-checked="true" title="开关初扫批阅痕迹" data-proto-id="rw-marks-toggle" data-proto-hotspot="true">
+            <span class="rw-sw-lbl">批阅痕迹</span>
+            <span class="rw-sw-track" aria-hidden="true"><i class="rw-sw-knob"></i></span>
+          </button>
+          <span class="rw-dock-sep" aria-hidden="true"></span>
+          <span class="rw-pd-txt" id="rvPageTxt">1 / 4 页</span>
+          <span class="rw-dock-sep" aria-hidden="true"></span>
+          <div class="rw-dock-group">
+            <button type="button" class="rw-dk-btn active" id="rvFitPageBtn" title="适应整屏">适应</button>
+            <button type="button" class="rw-dk-btn" id="rvFillWidthBtn" title="撑满宽度">撑满</button>
+            <button type="button" class="rw-dk-btn icon" id="rvZoomOut" title="缩小">−</button>
+            <span class="rw-dk-val" id="rvZoomVal">整页</span>
+            <button type="button" class="rw-dk-btn icon" id="rvZoomIn" title="放大">+</button>
+            <button type="button" class="rw-dk-btn icon" id="rvRotate" title="旋转 90°">↻</button>
+            <button type="button" class="rw-dk-btn" id="rvResetView" title="重置视图">复位</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 紧贴右栏左侧的导航面板（按作业展示学生名单；按学生支持「学生名单 | TA的作业」双 Tab，不往下推挤右侧评语） -->
+      <aside class="rw-roster" id="rwRoster" aria-label="名单与作业列表" hidden data-proto-id="rw-roster-panel">
+        <div class="rw-roster-tabs" id="rwRosterTabs" hidden>
+          <button type="button" class="rw-rtab active" data-roster-tab="students" id="rwRtabStu">学生名单</button>
+          <button type="button" class="rw-rtab" data-roster-tab="hws" id="rwRtabHw">TA的作业</button>
+        </div>
+        <div class="rw-roster-head" id="rwRosterHead">
+          <span class="rw-roster-title" id="rwRosterTitle">已交名单 (24)</span>
+          <span class="rw-roster-order" id="rwRosterOrder">未评置顶</span>
+        </div>
+        <div class="rw-roster-top" id="rwRosterTop">
+          <input type="search" id="rwSearchInput" class="rw-search" placeholder="搜索姓名或学号…">
+          <div class="rw-filter-grid" id="rwFilterGrid" role="tablist" aria-label="筛选"></div>
+        </div>
+        <div class="rw-stu-list" id="rwStuList"></div>
+      </aside>
+
+      <!-- 右侧操作栏：按作业块与按学生块结构独立、层次清晰，下方复用错题/评语/一键 A/B/C/D -->
+      <aside class="rw-right" aria-label="评阅与一键评级面板">
+        <!-- ========== A. 按作业模式顶部区 ========== -->
+        <div id="rwHwRightTop">
+          <!-- 1. 全班已评等级（A/B/C/D）与未评数量 -->
+          <div class="rw-stats-strip" id="rwStatsStrip" data-proto-id="rw-right-stats"></div>
+
+          <!-- 2. 条件控制区（默认隐藏；仅在演示开启随机抽查时显示） -->
+          <div class="rw-method-card" id="rwMethodCard" hidden>
+            <div class="rw-check-tabs" id="rwCheckTabs" role="tablist" aria-label="检查方式" hidden>
+              <button type="button" class="rw-check-tab active" role="tab" aria-selected="true" data-check-mode="spot" id="rwModeSpotBtn" data-proto-id="rw-mode-spot" data-proto-hotspot="true">随机抽查 (8)</button>
+              <button type="button" class="rw-check-tab" role="tab" aria-selected="false" data-check-mode="all" id="rwModeAllBtn" data-proto-id="rw-mode-all" data-proto-hotspot="true">逐份检查 (24)</button>
+            </div>
+          </div>
+
+          <!-- 3. 切人 + 当前学生信息 + 展开/收起名单 -->
+          <div class="rw-stu-card">
+            <div class="rw-stu-nav">
+              <button type="button" class="rw-nav-btn" id="rwPrevBtn" title="上一位（快捷键 ←）">‹ 上一位</button>
+              <span class="rw-pos-txt" id="rwPosTxt">1 / 24</span>
+              <button type="button" class="rw-nav-btn" id="rwNextBtn" title="下一位（快捷键 →）">下一位 ›</button>
+            </div>
+            <div class="rw-stu-card-top">
+              <div class="rw-stu-name-wrap">
+                <h2 id="rwStuName">学生姓名</h2>
+                <span class="rw-stu-score" id="rwStuScore">72 分</span>
+              </div>
+              <span class="st-tag" id="rwStuStatusTag">未评</span>
+            </div>
+            <div class="rw-stu-meta-row">
+              <div class="rw-stu-time-row" id="rwTimeRow">
+                <span class="rw-latest-label">订正提交</span>
+                <span class="rw-latest-time" id="rwLatestTime">2026-12-08 09:42</span>
+              </div>
+              <button type="button" class="rw-roster-toggle-btn collapsed" id="rwRosterToggleBtn" data-proto-id="rw-roster-toggle" data-proto-hotspot="true">展开名单</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== B. 按学生模式顶部区（右上筛选 → 学生定位/进度/统计 → 强化当前作业切换，作业列表在左侧不挤评语） ========== -->
+        <div id="rwStuRightTop" hidden>
+          <!-- B1. 学生筛选栏（收口在右上角，默认「未评学生」） -->
+          <div class="rw-stu-filter-bar" id="rwStuFilterBar">
+            <select class="rw-sbar-sel" id="rwStuClsSel" aria-label="选择班级" data-proto-id="rw-stu-cls-sel" data-proto-hotspot="true">
+              <option value="高二(6)班" selected>高二(6)班</option>
+              <option value="高二(7)班">高二(7)班</option>
+            </select>
+            <select class="rw-sbar-sel" id="rwStuRangeSel" aria-label="时间范围" data-proto-id="rw-stu-range-sel" data-proto-hotspot="true">
+              <option value="30d" selected>近 1 个月</option>
+              <option value="7d">近 7 天</option>
+              <option value="term">本学期</option>
+            </select>
+            <select class="rw-sbar-sel" id="rwStuFilterSel" aria-label="学生状态筛选">
+              <option value="pending" selected>未评学生</option>
+              <option value="all">全部学生</option>
+              <option value="done">已评完</option>
+            </select>
+          </div>
+
+          <!-- B2. 当前学生定位 + 评阅进度 + 名单显隐 + A/B/C/D 未评统计 -->
+          <div class="rw-stu-focus-card" data-proto-id="rw-stu-switch">
+            <div class="rw-stu-nav compact">
+              <button type="button" class="rw-nav-btn" id="rwStuPrevBtn" data-proto-id="rw-stu-prev-btn" data-proto-hotspot="true">‹ 上一位</button>
+              <span class="rw-stu-cur-pill" id="rwStuCurPill">陈思远（1/30）</span>
+              <button type="button" class="rw-nav-btn" id="rwStuNextBtn" data-proto-id="rw-stu-next-btn" data-proto-hotspot="true">下一位 ›</button>
+            </div>
+            <div class="rw-stu-prog-row" id="rwStuProgRow">
+              <div class="rw-stu-prog-left">
+                <span class="rw-stu-prog-txt" id="rwStuProgTxt">本生已评 <b>0 / 5</b> 份</span>
+                <span class="rw-stu-prog-bar" aria-hidden="true"><i id="rwStuProgFill" style="width:0%"></i></span>
+                <button type="button" class="rw-stu-unsub-chip" id="rwStuUnsubToggle" hidden>1份未交</button>
+              </div>
+              <button type="button" class="rw-roster-toggle-btn" id="rwStuRosterToggleBtn">收起名单</button>
+            </div>
+            <div class="rw-stu-unsub-list" id="rwStuUnsubList" hidden></div>
+            <div class="rw-stu-mini-stats" id="rwStuStatsStrip"></div>
+          </div>
+
+          <!-- B3. 当前作业高频切换区（标准上一份/下一份 + 点击在左侧展开全部作业，信息统一整合） -->
+          <div class="rw-stu-hw-card" id="rwStuHwCard">
+            <div class="rw-stu-nav compact">
+              <button type="button" class="rw-nav-btn" id="rwStuHwPrevBtn" title="上一份作业（快捷键 ←）">‹ 上一份</button>
+              <button type="button" class="rw-hw-list-trigger" id="rwStuHwPickerBtn" data-proto-id="rw-stu-hw-list" data-proto-hotspot="true" title="在左侧展开该生全部订正作业">
+                <span id="rwStuHwIdx">作业 1 / 4</span>
+                <span class="rw-hw-list-link">全部作业</span>
+              </button>
+              <button type="button" class="rw-nav-btn" id="rwStuHwNextBtn" title="下一份作业（快捷键 →）">下一份 ›</button>
+            </div>
+            <div class="rw-stu-hw-info-box">
+              <div class="rw-stu-hw-title-row">
+                <span class="rw-hwp-title" id="rwStuHwTitle">第一章 作业4 化学反应的热效应</span>
+                <span class="st-tag" id="rwStuHwStatusTag">未评</span>
+              </div>
+              <div class="rw-stu-hw-meta-line">
+                <span>原得分 <b id="rwStuHwScore">72 分</b></span>
+                <span class="rw-dot-sep">·</span>
+                <span>订正提交 <b id="rwStuHwTime">2026-12-08 09:42</b></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 错题 + 订正评语（最多 10 条可自定义） -->
+        <div class="rv-side-scroll" id="rwSideScroll">
+          <div class="rw-empty-notice" id="rwEmptyNotice" hidden></div>
+
+          <div class="rv-section" id="rvWrongSection" data-proto-id="rw-wrong-section">
+            <div class="rv-sec-hd"><span>错题<small class="rw-wrong-cnt" id="rvWrongCount">2 题</small></span><span class="rv-sec-hint">点击定位原卷</span></div>
+            <div class="rw-wrong-chips" id="rvWrongChips"></div>
+          </div>
+
+          <div class="rv-section" id="rvEvalSection" data-proto-id="rw-comment-section">
+            <div class="rv-sec-hd">
+              <span>订正评语（选填）<small class="rw-cmt-cnt" id="rvCmtCount">8/10</small></span>
+              <button type="button" class="rw-cmt-edit-btn" id="rvManageCmtBtn" data-proto-id="rw-manage-cmt-btn" data-proto-hotspot="true">管理评语</button>
+            </div>
+
+            <div id="rvCmtPickMode">
+              <div class="rv-quick-tags" id="rvQuickTags"></div>
+              <textarea id="rvCommentInput" class="rv-textarea" rows="3" placeholder="点选快捷评语或手写评语（选填），将同步至学生/家长端…"></textarea>
+            </div>
+
+            <div class="rw-cmt-mgr" id="rvCmtMgrMode" hidden data-proto-id="rw-cmt-mgr-panel">
+              <div class="rw-cmt-mgr-list" id="rvCmtMgrList"></div>
+              <div class="rw-cmt-add-row" id="rvCmtAddRow">
+                <select id="rvNewCmtTone" class="rw-cmt-tone-sel" aria-label="评语倾向">
+                  <option value="pos">正向</option>
+                  <option value="neg">负向</option>
+                </select>
+                <input type="text" id="rvNewCmtInput" class="rw-cmt-add-inp" maxlength="24" placeholder="新增快捷评语…">
+                <button type="button" class="rw-cmt-add-btn" id="rvAddCmtBtn" data-proto-id="rw-add-cmt-btn" data-proto-hotspot="true">添加</button>
+              </div>
+              <div class="rw-cmt-mgr-tip" id="rvCmtMgrTip">最多可保存 10 条常用评语</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 一键 A/B/C/D 评级区 -->
+        <footer class="rv-footer" id="rwFooter" data-proto-id="rw-grade-dock">
+          <div class="rw-grade-hd">
+            <span class="rw-grade-title">一键评定订正等级</span>
+            <label class="rv-auto-next">
+              <input type="checkbox" id="rvAutoNext" checked>
+              <span>评后自动下一位</span>
+            </label>
+          </div>
+          <div class="rw-abcd-grid" id="rwAbcdGrid" role="group" aria-label="A/B/C/D 一键评级">
+            <button type="button" class="rw-grade-btn g-a" data-grade-level="A" title="快捷键 A" data-proto-id="rw-grade-a" data-proto-hotspot="true">
+              <span class="rw-g-letter">A</span>
+              <span class="rw-g-desc">全部订正了</span>
+            </button>
+            <button type="button" class="rw-grade-btn g-b" data-grade-level="B" title="快捷键 B" data-proto-id="rw-grade-b" data-proto-hotspot="true">
+              <span class="rw-g-letter">B</span>
+              <span class="rw-g-desc">大部分订正了</span>
+            </button>
+            <button type="button" class="rw-grade-btn g-c" data-grade-level="C" title="快捷键 C" data-proto-id="rw-grade-c" data-proto-hotspot="true">
+              <span class="rw-g-letter">C</span>
+              <span class="rw-g-desc">小部分订正了</span>
+            </button>
+            <button type="button" class="rw-grade-btn g-d" data-grade-level="D" title="快捷键 D" data-proto-id="rw-grade-d" data-proto-hotspot="true">
+              <span class="rw-g-letter">D</span>
+              <span class="rw-g-desc">未订正</span>
+            </button>
+          </div>
+        </footer>
+      </aside>
+    </div>
   </div>
 
-  <!-- 左侧边缘亮蓝色「目录」把手 + 滑出式目录抽屉（还原新版电子作业本） -->
-  <button type="button" class="wb-dir-handle" id="wbDirBtn" title="打开作业目录">目录</button>
-  <div class="wb-dir-mask" id="wbDirMask" hidden></div>
-  <aside class="wb-dir-drawer" id="wbDirDrawer" aria-label="作业目录">
-    <div class="wb-dir-hd">
-      <strong>化学作业目录</strong>
-      <button type="button" class="wb-dir-close" id="wbDirClose" aria-label="关闭目录">×</button>
-    </div>
-    <div class="wb-dir-filter" id="wbDirFilter">
-      <button type="button" class="wb-df-btn active" data-df="all">全部 (3)</button>
-      <button type="button" class="wb-df-btn" data-df="corr">含订正 (2)</button>
-      <button type="button" class="wb-df-btn" data-df="attention">C·D需关注 (1)</button>
-    </div>
-    <div class="wb-dir-scroll" id="wbDirList"></div>
-  </aside>
-
-  <!-- 中间木纹翻书舞台 -->
-  <main class="wb-stage" id="wbStage">
-    <button type="button" class="wb-arrow prev" id="wbPrevHw" title="上一份作业">‹</button>
-    <div class="wb-book" id="wbBook">
-      <div class="wb-page left">
-        <img id="wbLeftImg" src="assets/sheet-full-page-1-initial.jpg" alt="作业正面">
-        <!-- 模拟初扫系统批阅红勾/红叉（仅原卷+批阅痕迹开启时显示） -->
-        <svg class="wb-grading-overlay" id="wbOverlayLeft" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M55 170 l24 -22 M55 148 l24 22" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-          <path d="M365 110 l18 18 l36 -36" stroke="#ef4444" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M360 660 l26 -24 M360 636 l26 24" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-          <text x="530" y="96" fill="#ef4444" font-size="38" font-weight="800">62</text>
-        </svg>
-        <span class="wb-page-badge" id="wbLeftBadge" hidden>订正卷 · 正面</span>
-        <div class="corr-paper-stamp" id="wbCorrStamp" hidden></div>
-      </div>
-      <div class="wb-page right">
-        <img id="wbRightImg" src="assets/sheet-full-page-2-initial.jpg" alt="作业反面">
-        <svg class="wb-grading-overlay" id="wbOverlayRight" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M55 320 l16 16 l32 -32" stroke="#ef4444" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M365 480 l24 -22 M365 458 l24 22" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
-        </svg>
-        <span class="wb-page-badge fallback" id="wbRightBadge" hidden>本页未二次扫描 · 沿用原卷</span>
-      </div>
-    </div>
-    <button type="button" class="wb-arrow next" id="wbNextHw" title="下一份作业">›</button>
-  </main>
-
-  <!-- 底部悬浮控制条（默认优先显示原卷；有订正时出现 [原卷 | 订正卷] 切换） -->
-  <div class="wb-dock">
-    <div class="wb-seg" role="radiogroup" aria-label="双页或单页">
-      <button type="button" class="wb-seg-btn active" data-layout="double">双页</button>
-      <button type="button" class="wb-seg-btn" data-layout="single">单页</button>
-    </div>
-    <span class="wb-dock-sep"></span>
-    <button type="button" class="wb-icon-btn" id="wbZoomIn" title="放大">⊕</button>
-    <button type="button" class="wb-icon-btn" id="wbZoomOut" title="缩小">⊖</button>
-    <button type="button" class="wb-icon-btn" id="wbZoomReset" title="1:1 复位">1:1</button>
-
-    <!-- 核心新增：仅当前作业有订正卷时显示，默认选中「原卷」 -->
-    <span class="wb-dock-sep" id="wbVerSep" hidden></span>
-    <div class="wb-seg" id="wbVerSeg" role="radiogroup" aria-label="卷面版本切换" hidden>
-      <button type="button" class="wb-seg-btn active" data-version="initial">原卷</button>
-      <button type="button" class="wb-seg-btn" data-version="corrected">订正卷</button>
-    </div>
-
-    <span class="wb-dock-sep"></span>
-    <div class="wb-trace-toggle on" id="wbTraceToggle" title="切换显示或隐藏系统批阅痕迹">
-      <span>批阅痕迹</span>
-      <span class="wb-switch"></span>
-    </div>
-  </div>
-
-  <!-- 导出设置弹窗（完全还原截图 + 补充卷面版本联动规则） -->
-  <div class="exp-mask" id="expMask" hidden>
-    <div class="exp-modal" role="dialog" aria-modal="true" aria-labelledby="expTitle">
-      <div class="exp-hd">
-        <h3 id="expTitle">导出设置</h3>
-        <button type="button" class="exp-close" id="expClose" aria-label="关闭">×</button>
-      </div>
-      <div class="exp-bd">
-        <!-- 行 1：导出范围 -->
-        <div class="exp-row">
-          <span class="exp-label">导出范围：</span>
-          <div class="exp-field">
-            <div class="exp-inline">
-              <span class="exp-scope-cur" id="expScopeText">当前作业</span>
-              <button type="button" class="exp-link" id="expChooseHwBtn">选择作业</button>
-            </div>
-            <div class="exp-select-box" id="expSelectBox" hidden></div>
-          </div>
+  <!-- 异常题卡核对与处理弹窗 -->
+  <div class="modal-mask rw-modal-mask" id="anomalyMask" hidden>
+    <div class="anomaly-modal" role="dialog" aria-modal="true" aria-labelledby="anomModalTitle" data-proto-id="rw-anom-modal">
+      <div class="sm-modal-hd">
+        <div class="anom-hd-left">
+          <h3 id="anomModalTitle">异常题卡处理</h3>
+          <span class="anom-hd-count" id="anomModalProgress">1 / 1</span>
         </div>
-
-        <!-- 行 2（新增，仅所选范围含订正卷时显示）：卷面版本 -->
-        <div class="exp-row" id="expVersionRow">
-          <span class="exp-label">导出版本：</span>
-          <div class="exp-field">
-            <div class="exp-inline">
-              <label class="exp-radio"><input type="radio" name="expVersion" value="initial" checked>原卷</label>
-              <label class="exp-radio"><input type="radio" name="expVersion" value="corrected">订正卷</label>
-            </div>
-            <div class="exp-subnote" id="expVersionHint">无订正记录的作业将自动导出原卷</div>
-          </div>
-        </div>
-
-        <!-- 行 3：作答原图 -->
-        <div class="exp-row" id="expTraceRow">
-          <span class="exp-label">批阅痕迹：</span>
-          <div class="exp-field">
-            <div class="exp-inline" id="expTraceRadios">
-              <label class="exp-radio"><input type="radio" name="expTrace" value="show" checked>显示批阅痕迹</label>
-              <label class="exp-radio"><input type="radio" name="expTrace" value="hide">不显示批阅痕迹</label>
-            </div>
-            <div class="exp-trace-disabled-note" id="expTraceNote" hidden>原卷与订正卷均支持叠加显示初扫批阅痕迹</div>
-          </div>
-        </div>
+        <button type="button" class="sc-close-x" id="anomModalClose" aria-label="关闭">×</button>
       </div>
-      <div class="exp-ft">
-        <button type="button" class="exp-btn cancel" id="expCancel">取 消</button>
-        <button type="button" class="exp-btn ok" id="expConfirm">确认导出</button>
+      <div class="anom-body">
+        <div class="anom-list" id="anomList"></div>
+        <div class="anom-detail" id="anomDetail"></div>
       </div>
     </div>
   </div>
@@ -894,502 +668,9 @@
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script>
-    (function () {
-      const $ = (id) => document.getElementById(id);
-      const S = window.V2Store;
-      const qs = new URLSearchParams(window.location.search);
-      const isTeacher = qs.get('mode') === 'teacher';
-
-      let toastTimer = null;
-      function toast(msg) {
-        const t = $('toast');
-        t.textContent = msg;
-        t.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
-      }
-
-      // 学生端示例作业（无 mode=teacher 时使用）
-      const STUDENT_HOMEWORKS = [
-        {
-          id: 'w1',
-          title: '第五章 作业3 不同价态含硫物质的转化',
-          scoreRate: '84%',
-          classRate: '78.2%',
-          hasCorr: true,
-          corrStatus: 'grade-a',
-          gradeLevel: 'A',
-          corrLabel: '订正 A · 全部订正',
-          corrTime: '2026-11-27 09:10',
-          comment: '订正认真，过程完整；红笔留痕清晰。',
-          leftInitial: 'assets/sheet-full-page-1-initial.jpg',
-          rightInitial: 'assets/sheet-full-page-2-initial.jpg',
-          leftCorr: 'assets/sheet-full-page-1.jpg',
-          rightCorr: 'assets/sheet-full-page-2.jpg'
-        },
-        {
-          id: 'w2',
-          title: '第五章 作业2 硫酸 硫酸根离子的检验',
-          scoreRate: '50.54%',
-          classRate: '60.68%',
-          hasCorr: true,
-          corrStatus: 'grade-d',
-          gradeLevel: 'D',
-          corrLabel: '订正 D · 未订正',
-          corrTime: '2026-11-21 17:30',
-          comment: '漏订部分错题；订正过程缺失。',
-          leftInitial: 'assets/sheet-full-page-1-initial.jpg',
-          rightInitial: 'assets/sheet-full-page-2-initial.jpg',
-          leftCorr: 'assets/sheet-full-page-1.jpg',
-          rightCorr: ''
-        },
-        {
-          id: 'w3',
-          title: '第五章 笔记1 硫和二氧化硫（无二次订正）',
-          scoreRate: '90%',
-          classRate: '88.1%',
-          hasCorr: false,
-          corrStatus: 'none',
-          gradeLevel: null,
-          leftInitial: 'assets/sheet-full-page-1-initial.jpg',
-          rightInitial: 'assets/sheet-full-page-2-initial.jpg',
-          leftCorr: '',
-          rightCorr: ''
-        }
-      ];
-
-      // 教师端共享状态
-      let v2State = S.loadState();
-      if (qs.get('scope')) v2State.activeAssignmentScope = qs.get('scope');
-      if (qs.get('cls')) v2State.teacherClass = qs.get('cls');
-      let teacherStuId = qs.get('student') || '';
-
-      let curIdx = 0;
-      let dirFilter = 'all';
-      let layout = 'double';   // double | single
-      let version = qs.get('ver') === 'corrected' ? 'corrected' : 'initial'; // 默认优先显示「原卷」，从订正名单进入时定位「订正卷」
-      let showTrace = true;
-      let zoom = 1;
-      let expCustomOpen = false;
-      let expSelectedIds = ['w1'];
-
-      if (isTeacher) {
-        window.addEventListener('storage', (e) => {
-          if (e.key === S.STORE_KEY) {
-            const keepScope = v2State.activeAssignmentScope;
-            const keepCls = v2State.teacherClass;
-            v2State = S.loadState();
-            v2State.activeAssignmentScope = keepScope;
-            v2State.teacherClass = keepCls;
-            renderBook();
-          }
-        });
-      }
-
-      function getTeacherSubmittedList() {
-        return S.getScopeStudents(v2State).filter((s) => s.status !== 'missing');
-      }
-
-      function getCurrentRecord() {
-        if (!isTeacher) return STUDENT_HOMEWORKS[curIdx];
-        const list = getTeacherSubmittedList();
-        let stu = list.find((s) => s.id === teacherStuId) || list[0];
-        if (!stu) return STUDENT_HOMEWORKS[0];
-        teacherStuId = stu.id;
-        const stats = S.computeClassStats(S.getScopeStudents(v2State), v2State.schoolSpotRatio);
-        const activeU = S.getActiveUnlinked(v2State);
-        const hwTitle = activeU ? activeU.title : '第一章 作业4 化学反应的热效应';
-        const hasCorr = stu.rounds && stu.rounds.length > 0;
-        const latest = hasCorr ? stu.rounds[stu.rounds.length - 1] : null;
-        const gl = stu.status === 'graded' ? stu.gradeLevel : null;
-        const gm = gl ? S.GRADE_META[gl] : null;
-        const statusKey = gl ? ('grade-' + gl.toLowerCase()) : 'submitted';
-        const statusLabel = gm ? ('订正 ' + gm.fullLabel) : '已交订正（未评）';
-        return {
-          id: stu.id,
-          stuName: stu.name,
-          title: hwTitle,
-          clsName: S.getActiveClassForScope(v2State),
-          scoreVal: stu.score,
-          classAvg: stats.avgScore,
-          hasCorr,
-          corrStatus: statusKey,
-          gradeLevel: gl,
-          corrLabel: statusLabel,
-          corrTime: latest ? latest.time : '',
-          comment: (latest && latest.comment) ? latest.comment : '',
-          leftInitial: stu.initialImg || 'assets/sheet-full-page-1-initial.jpg',
-          rightInitial: 'assets/sheet-full-page-2-initial.jpg',
-          leftCorr: latest ? latest.img : '',
-          rightCorr: (latest && stu.id !== 's3') ? 'assets/sheet-full-page-2.jpg' : ''
-        };
-      }
-
-      function renderBook() {
-        const rec = getCurrentRecord();
-        if (!rec.hasCorr) version = 'initial';
-
-        if (isTeacher) {
-          document.title = '班级电子作业本 · ' + rec.clsName;
-          $('wbOwner').textContent = '班级电子作业本 · ' + rec.clsName;
-          $('wbSwitchClsBtn').hidden = Boolean(S.getActiveUnlinked(v2State));
-          $('wbSwitchStuBtn').hidden = false;
-          $('wbStuSubWrap').hidden = true;
-          $('wbTeacherHwTitle').hidden = false;
-          $('wbTeacherHwTitle').textContent = rec.title;
-          $('wbCenterMain').textContent = rec.stuName;
-          $('wbCenterStat1').innerHTML = '得分: <b>' + rec.scoreVal + '</b>';
-          $('wbCenterStat2').innerHTML = '班级均分: <b>' + rec.classAvg + '</b>';
-          $('wbCpReviewBtn').hidden = false;
-          $('wbPrevHw').title = '上一位学生';
-          $('wbNextHw').title = '下一位学生';
-          renderTeacherStuPop();
-        } else {
-          document.title = '电子作业本 · 度学';
-          $('wbOwner').textContent = '陈思远的电子作业本';
-          $('wbSwitchClsBtn').hidden = true;
-          $('wbSwitchStuBtn').hidden = true;
-          $('wbStuSubWrap').hidden = false;
-          $('wbTeacherHwTitle').hidden = true;
-          $('wbCenterMain').textContent = rec.title;
-          $('wbCenterStat1').innerHTML = '得分率: <b>' + rec.scoreRate + '</b>';
-          $('wbCenterStat2').innerHTML = '班级得分率: <b>' + rec.classRate + '</b>';
-          $('wbCpReviewBtn').hidden = true;
-          $('wbPrevHw').title = '上一份作业';
-          $('wbNextHw').title = '下一份作业';
-        }
-
-        // 顶栏明确主语的订正状态（订正: A级 ▾ / B级 / C级 / D级 / 已交 ▾）
-        const wrap = $('wbCorrWrap');
-        wrap.hidden = !rec.hasCorr;
-        if (rec.hasCorr) {
-          const pill = $('wbCorrPill');
-          const stTxt = rec.gradeLevel ? ('订正: ' + rec.gradeLevel + '级 ▾') : '订正: 已交 ▾';
-          pill.textContent = stTxt;
-          pill.className = 'wb-corr-pill ' + rec.corrStatus;
-          $('wbCpStatus').textContent = rec.corrLabel;
-          $('wbCpTime').textContent = rec.corrTime;
-          $('wbCpText').hidden = !rec.comment;
-          $('wbCpText').textContent = rec.comment;
-          $('wbCpText').className = 'wb-cp-txt ' + (rec.gradeLevel === 'D' ? 'rej' : '');
-          $('wbCpSwitchBtn').textContent = version === 'corrected' ? '看原卷 →' : '看订正卷 →';
-        }
-
-        // 底部版本切换器（仅当前卷面有订正时显示，默认选中「原卷」）
-        $('wbVerSep').hidden = !rec.hasCorr;
-        $('wbVerSeg').hidden = !rec.hasCorr;
-        document.querySelectorAll('[data-version]').forEach((b) => {
-          const on = b.getAttribute('data-version') === version;
-          b.classList.toggle('active', on);
-          b.classList.toggle('corr-on', on && version === 'corrected');
-        });
-
-        const isCorr = version === 'corrected' && rec.hasCorr;
-        const traceEl = $('wbTraceToggle');
-        traceEl.classList.remove('disabled');
-        traceEl.classList.toggle('on', showTrace);
-        traceEl.title = '切换显示或隐藏系统批阅痕迹（原卷与订正卷均支持）';
-
-        $('wbLeftImg').src = isCorr ? (rec.leftCorr || rec.leftInitial) : rec.leftInitial;
-        $('wbRightImg').src = isCorr ? (rec.rightCorr || rec.rightInitial) : rec.rightInitial;
-        S.applyCorrStamp($('wbCorrStamp'), isCorr && Boolean(rec.gradeLevel), rec.gradeLevel, rec.comment);
-
-        // 最终版：订正卷同样支持叠加显示初扫批阅痕迹
-        $('wbOverlayLeft').classList.toggle('off', !showTrace);
-        $('wbOverlayRight').classList.toggle('off', !showTrace);
-        const scoreSvgText = $('wbOverlayLeft').querySelector('text');
-        if (scoreSvgText && isTeacher) scoreSvgText.textContent = String(rec.scoreVal);
-
-        const lb = $('wbLeftBadge');
-        const rb = $('wbRightBadge');
-        if (isCorr) {
-          lb.hidden = false;
-          lb.className = 'wb-page-badge corr';
-          lb.textContent = '订正卷 · 第 1 页';
-          rb.hidden = false;
-          if (rec.rightCorr) {
-            rb.className = 'wb-page-badge corr';
-            rb.textContent = '订正卷 · 第 2 页';
-          } else {
-            rb.className = 'wb-page-badge fallback';
-            rb.textContent = '本页无订正，展示原卷';
-          }
-        } else {
-          lb.hidden = true;
-          rb.hidden = true;
-        }
-
-        $('wbBook').classList.toggle('single', layout === 'single');
-        $('wbBook').style.transform = 'scale(' + zoom + ')';
-
-        renderDirList();
-      }
-
-      function renderTeacherStuPop() {
-        const list = getTeacherSubmittedList();
-        $('wbStuPopTitle').textContent = S.getActiveClassForScope(v2State) + '（已交 ' + list.length + ' 人）';
-        $('wbStuPopList').innerHTML = list.map((s) => {
-          let tag = '<span style="color:#94a3b8;font-size:11px;">' + (s.status === 'exempt' ? '满分' : '未交订正') + '</span>';
-          if (s.status === 'graded' && s.gradeLevel) {
-            tag = '<span class="wb-dir-tag grade-' + s.gradeLevel.toLowerCase() + '">订正 ' + s.gradeLevel + '</span>';
-          } else if (s.status === 'pending') {
-            tag = '<span class="wb-dir-tag submitted">已订正</span>';
-          }
-          return (
-            '<div class="wb-stu-pop-item ' + (s.id === teacherStuId ? 'active' : '') + '" data-pick-stu="' + s.id + '">' +
-              '<span>' + S.escHtml(s.name) + '<span class="wb-stu-pop-score">' + s.score + '分</span></span>' + tag +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function renderDirList() {
-        const list = STUDENT_HOMEWORKS.map((h, i) => ({ h, i })).filter(({ h }) => {
-          if (dirFilter === 'corr') return h.hasCorr;
-          if (dirFilter === 'attention') return h.gradeLevel === 'C' || h.gradeLevel === 'D';
-          return true;
-        });
-        $('wbDirList').innerHTML = list.map(({ h, i }) => {
-          const tag = h.hasCorr
-            ? '<span class="wb-dir-tag ' + h.corrStatus + '">' + (h.gradeLevel ? ('订正 ' + h.gradeLevel) : '已订正') + '</span>'
-            : '<span style="color:#b5bfd3;font-size:11px;">仅原卷</span>';
-          return (
-            '<div class="wb-dir-item ' + (!isTeacher && i === curIdx ? 'active' : '') + '" data-dir-idx="' + i + '">' +
-              '<div class="wb-dir-title">' + h.title + '</div>' +
-              '<div class="wb-dir-meta"><span>得分率 ' + h.scoreRate + '</span>' + tag + '</div>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      function openDirDrawer() { $('wbDirDrawer').classList.add('open'); $('wbDirMask').hidden = false; }
-      function closeDirDrawer() { $('wbDirDrawer').classList.remove('open'); $('wbDirMask').hidden = true; }
-
-      /* ===== 导出设置弹窗联动 ===== */
-      function openExportModal() {
-        expCustomOpen = false;
-        expSelectedIds = [STUDENT_HOMEWORKS[curIdx].id];
-        $('expSelectBox').hidden = true;
-        document.querySelector('input[name="expVersion"][value="initial"]').checked = true;
-        document.querySelector('input[name="expTrace"][value="show"]').checked = true;
-        renderExportModalState();
-        $('expMask').hidden = false;
-      }
-
-      function renderExportModalState() {
-        const curRec = getCurrentRecord();
-        const targetList = expCustomOpen
-          ? STUDENT_HOMEWORKS.filter((h) => expSelectedIds.includes(h.id))
-          : [curRec];
-        const anyHasCorr = targetList.some((h) => h.hasCorr);
-
-        $('expScopeText').textContent = expCustomOpen ? ('已选 ' + targetList.length + ' 份作业') : (isTeacher ? ('当前学生（' + curRec.stuName + '）') : '当前作业');
-        $('expChooseHwBtn').textContent = expCustomOpen ? '切回当前' : '选择作业';
-
-        if (expCustomOpen) {
-          $('expSelectBox').hidden = false;
-          $('expSelectBox').innerHTML = STUDENT_HOMEWORKS.map((h) =>
-            '<div class="exp-chk-row">' +
-              '<label><input type="checkbox" class="exp-hw-chk" value="' + h.id + '" ' + (expSelectedIds.includes(h.id) ? 'checked' : '') + '>' + h.title + '</label>' +
-              '<span style="font-size:11px;color:' + (h.hasCorr ? '#1677ff' : '#94a3b8') + ';">' + (h.hasCorr ? '含订正卷' : '仅原卷') + '</span>' +
-            '</div>'
-          ).join('');
-        } else {
-          $('expSelectBox').hidden = true;
-        }
-
-        $('expVersionRow').hidden = !anyHasCorr;
-        if (!anyHasCorr) document.querySelector('input[name="expVersion"][value="initial"]').checked = true;
-
-        $('expTraceRadios').hidden = false;
-        $('expTraceNote').hidden = true;
-      }
-
-      /* ===== 事件绑定 ===== */
-      $('wbBackBtn').addEventListener('click', () => {
-        if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'duxue-subpage-close' }, '*');
-        } else if (window.opener && !window.opener.closed) {
-          window.close();
-        } else {
-          window.location.href = isTeacher ? 'v2.html' : 'student.html';
-        }
-      });
-
-      function stepBook(delta) {
-        if (isTeacher) {
-          const list = getTeacherSubmittedList();
-          const idx = list.findIndex((s) => s.id === teacherStuId);
-          const next = list[(idx + delta + list.length) % list.length];
-          if (next) { teacherStuId = next.id; version = 'initial'; zoom = 1; renderBook(); }
-        } else {
-          curIdx = (curIdx + delta + STUDENT_HOMEWORKS.length) % STUDENT_HOMEWORKS.length;
-          version = 'initial'; zoom = 1; renderBook();
-        }
-      }
-      $('wbPrevHw').addEventListener('click', () => stepBook(-1));
-      $('wbNextHw').addEventListener('click', () => stepBook(1));
-
-      $('wbSwitchClsBtn').addEventListener('click', () => {
-        v2State.teacherClass = v2State.teacherClass === '高二(6)班' ? '高二(7)班' : '高二(6)班';
-        teacherStuId = '';
-        version = 'initial';
-        renderBook();
-        toast('已切换至 ' + v2State.teacherClass + ' 班级电子作业本');
-      });
-
-      $('wbSwitchStuBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        $('wbStuPop').classList.toggle('show');
-      });
-      $('wbStuPopList').addEventListener('click', (e) => {
-        const it = e.target.closest('[data-pick-stu]');
-        if (!it) return;
-        teacherStuId = it.getAttribute('data-pick-stu');
-        version = 'initial';
-        zoom = 1;
-        $('wbStuPop').classList.remove('show');
-        renderBook();
-      });
-      document.addEventListener('click', (e) => {
-        if ($('wbStuPop').classList.contains('show') && !$('wbStuPop').contains(e.target) && e.target !== $('wbSwitchStuBtn')) {
-          $('wbStuPop').classList.remove('show');
-        }
-      });
-
-      $('wbCpReviewBtn').addEventListener('click', () => {
-        const params = new URLSearchParams();
-        params.set('scope', v2State.activeAssignmentScope);
-        params.set('cls', v2State.teacherClass);
-        if (teacherStuId) params.set('student', teacherStuId);
-        const url = 'review.html?' + params.toString();
-        if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'duxue-open-subpage', url }, '*');
-          return;
-        }
-        const win = window.open(url, 'duxue_correction_review');
-        if (win) { try { win.focus(); } catch (e) {} }
-        else window.location.href = url;
-      });
-
-      $('wbDirBtn').addEventListener('click', openDirDrawer);
-      $('wbDirClose').addEventListener('click', closeDirDrawer);
-      $('wbDirMask').addEventListener('click', closeDirDrawer);
-      $('wbDirFilter').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-df]');
-        if (!b) return;
-        dirFilter = b.getAttribute('data-df');
-        document.querySelectorAll('[data-df]').forEach((x) => x.classList.toggle('active', x === b));
-        renderDirList();
-      });
-      $('wbDirList').addEventListener('click', (e) => {
-        const it = e.target.closest('[data-dir-idx]');
-        if (!it) return;
-        if (isTeacher) {
-          closeDirDrawer();
-          toast('演示班级作业本聚焦当前作业，点击顶栏中间「⇄」可切本班全部学生');
-          return;
-        }
-        curIdx = Number(it.getAttribute('data-dir-idx'));
-        version = 'initial';
-        zoom = 1;
-        closeDirDrawer();
-        renderBook();
-      });
-
-      document.querySelectorAll('[data-layout]').forEach((b) => {
-        b.addEventListener('click', () => {
-          layout = b.getAttribute('data-layout');
-          document.querySelectorAll('[data-layout]').forEach((x) => x.classList.toggle('active', x === b));
-          renderBook();
-        });
-      });
-      document.querySelectorAll('[data-version]').forEach((b) => {
-        b.addEventListener('click', () => { version = b.getAttribute('data-version'); renderBook(); });
-      });
-      $('wbCpSwitchBtn').addEventListener('click', () => { version = version === 'corrected' ? 'initial' : 'corrected'; renderBook(); });
-      $('wbTraceToggle').addEventListener('click', () => {
-        showTrace = !showTrace;
-        renderBook();
-      });
-      $('wbZoomIn').addEventListener('click', () => { zoom = Math.min(1.5, +(zoom + 0.15).toFixed(2)); renderBook(); });
-      $('wbZoomOut').addEventListener('click', () => { zoom = Math.max(0.75, +(zoom - 0.15).toFixed(2)); renderBook(); });
-      $('wbZoomReset').addEventListener('click', () => { zoom = 1; renderBook(); });
-
-      $('wbExportBtn').addEventListener('click', openExportModal);
-      $('expClose').addEventListener('click', () => { $('expMask').hidden = true; });
-      $('expCancel').addEventListener('click', () => { $('expMask').hidden = true; });
-      $('expMask').addEventListener('click', (e) => { if (e.target === $('expMask')) $('expMask').hidden = true; });
-      $('expChooseHwBtn').addEventListener('click', () => { expCustomOpen = !expCustomOpen; renderExportModalState(); });
-      $('expSelectBox').addEventListener('change', (e) => {
-        if (!e.target.classList.contains('exp-hw-chk')) return;
-        expSelectedIds = Array.from(document.querySelectorAll('.exp-hw-chk:checked')).map((i) => i.value);
-        renderExportModalState();
-      });
-      document.querySelectorAll('input[name="expVersion"]').forEach((r) => r.addEventListener('change', renderExportModalState));
-      $('expConfirm').addEventListener('click', () => {
-        const targetCount = expCustomOpen ? expSelectedIds.length : 1;
-        if (targetCount === 0) { toast('请至少选择 1 份作业'); return; }
-        const ver = document.querySelector('input[name="expVersion"]:checked')?.value || 'initial';
-        const tr = document.querySelector('input[name="expTrace"]:checked')?.value || 'show';
-        $('expMask').hidden = true;
-        if (ver === 'corrected') toast('已导出 ' + targetCount + ' 份订正卷（' + (tr === 'show' ? '含批阅痕迹' : '不含批阅痕迹') + '）');
-        else toast('已导出 ' + targetCount + ' 份原卷（' + (tr === 'show' ? '含批阅痕迹' : '不含批阅痕迹') + '）');
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { $('expMask').hidden = true; closeDirDrawer(); $('wbStuPop').classList.remove('show'); }
-      });
-
-      function getProtoState() {
-        if (!$('expMask').hidden) return 'export';
-        if (version === 'corrected') return 'corrected';
-        return 'default';
-      }
-
-      function syncProtoState() {
-        document.documentElement.dataset.protoState = getProtoState();
-      }
-
-      function enterProtoState(stateId) {
-        const valid = new Set(['default', 'corrected', 'export']);
-        if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
-        $('expMask').hidden = true;
-        closeDirDrawer();
-        $('wbStuPop').classList.remove('show');
-        if (stateId === 'default') {
-          version = 'initial';
-          layout = 'double';
-          renderBook();
-        } else if (stateId === 'corrected') {
-          if (isTeacher) {
-            const list = getTeacherSubmittedList();
-            const withCorr = list.find((s) => s.rounds && s.rounds.length > 0 && s.gradeLevel) || list.find((s) => s.rounds && s.rounds.length > 0);
-            if (withCorr) teacherStuId = withCorr.id;
-          } else {
-            curIdx = 0;
-          }
-          version = 'corrected';
-          layout = 'double';
-          renderBook();
-        } else if (stateId === 'export') {
-          renderBook();
-          openExportModal();
-        }
-        syncProtoState();
-      }
-
-      window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
-      document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
-      document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
-
-      renderBook();
-      syncProtoState();
-    })();
-  </script>
+  <script src="review.js"></script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "workbook", "aiNavigation": null, "states": [{"id": "default", "title": "原卷 · 双页（默认）", "kind": "default"}, {"id": "corrected", "title": "订正卷 · 双页", "kind": "adapter"}, {"id": "export", "title": "导出设置弹窗", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "review", "aiNavigation": null, "states": [{"id": "default", "title": "订正评阅 · 单页（默认）", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["rw-dim-hw", "rw-dim-stu", "rw-unsub-btn", "rw-mode-corrected", "rw-mode-initial", "rw-mode-compare", "rw-layout-single", "rw-layout-dual", "rw-marks-toggle", "rw-roster-toggle", "rw-manage-cmt-btn", "rw-grade-a", "rw-grade-b", "rw-grade-c", "rw-grade-d"]}}, {"id": "by-student", "title": "按学生评阅", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-stu-cls-sel", "rw-stu-range-sel", "rw-stu-hw-list"]}}, {"id": "spot-enabled", "title": "订正评阅 · 随机抽查开启态", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-mode-spot", "rw-mode-all"]}}, {"id": "dual", "title": "订正评阅 · 双页对开", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-layout-dual"]}}, {"id": "compare", "title": "原卷 / 订正卷对比", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-mode-compare"]}}, {"id": "roster", "title": "展开已交名单", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-roster-toggle"]}}, {"id": "unsubmitted", "title": "未交订正名单弹层", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-open-anom-btn"]}}, {"id": "anomaly", "title": "异常题卡处理弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": []}}, {"id": "comment-mgr", "title": "管理快捷评语", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-add-cmt-btn"]}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {
@@ -1528,6 +809,7 @@
         ['#fbfbfb', '白色'], ['#ec4954', '红色'], ['#ff9f29', '橙色']
     ];
     const DEFAULT_PIN = '#2563eb', INK = '#191919', STROKE = '#4e5560', ON_BLUE = '#ffffff';
+    const DEFAULT_PIN_SIZE = 26, MIN_PIN_SIZE = 14, MAX_PIN_SIZE = 56;
     const PIN_COLORS = [
         [DEFAULT_PIN, '默认蓝色'],
         ['#acbcd1', '灰蓝'], ['#ff9e93', '珊瑚'], ['#ff9e47', '橙色'], ['#fdd143', '黄色'], ['#9dc4ff', '浅蓝'],
@@ -1540,7 +822,7 @@
     }
     function pinStyle(value) {
         const style = value && typeof value === 'object' ? value : {};
-        return { size: Number.isInteger(style.size) && style.size >= 24 && style.size <= 56 ? style.size : 36,
+        return { size: Number.isInteger(style.size) && style.size >= MIN_PIN_SIZE && style.size <= MAX_PIN_SIZE ? style.size : DEFAULT_PIN_SIZE,
             ...(/^#[0-9a-f]{6}$/i.test(style.color || '') ? { color: style.color.toLowerCase() } : {}) };
     }
     function applyPin(element, note, value) {
@@ -1558,10 +840,11 @@
     function applyPinSize(element, value) {
         const {size} = pinStyle(value);
         element.style.setProperty('--pin-size', size + 'px');
-        element.style.setProperty('--pin-font', Math.round(size*13/36) + 'px');
-        element.style.setProperty('--pin-padding', Math.round(size*8/36) + 'px');
+        element.style.setProperty('--pin-font', Math.max(10, Math.round(7 + size * 6 / 36)) + 'px');
+        element.style.setProperty('--pin-padding', Math.max(4, Math.round(size * 8 / 36)) + 'px');
+        element.style.setProperty('--pin-border', Math.max(1.5, Math.min(3, Math.round(size / 6) / 2)) + 'px');
     }
-    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, pinStyle, applyPin, applyPinSize };
+    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, DEFAULT_PIN_SIZE, MIN_PIN_SIZE, MAX_PIN_SIZE, pinColor, pinStyle, applyPin, applyPinSize };
 })();
 
 </script>
@@ -1878,6 +1161,101 @@
         }
         occupied.push({ left: placed.x, right: placed.x + width, top: placed.y - height, bottom: placed.y });
         return placed;
+    }
+    const GUIDE_CONTENT_TAGS = new Set(['IMG', 'SVG', 'CANVAS', 'VIDEO', 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A', 'I']);
+    const GUIDE_CONTENT_ROLES = new Set(['button', 'tab', 'checkbox', 'radio', 'switch', 'menuitem', 'link', 'option']);
+    function rectsOverlap(a, b, pad = 0) {
+        return a.left < b.right + pad && a.right + pad > b.left && a.top < b.bottom + pad && a.bottom + pad > b.top;
+    }
+    function textOverlapsRect(el, target) {
+        if (!el || !el.childNodes?.length || typeof document.createRange !== 'function') return false;
+        let range = null;
+        for (const child of el.childNodes) {
+            if (child.nodeType !== 3 || !child.nodeValue || !child.nodeValue.trim()) continue;
+            try {
+                if (!range) range = document.createRange();
+                range.selectNodeContents(child);
+                for (const r of range.getClientRects()) {
+                    if (r.width > 0.5 && r.height > 0.5 && rectsOverlap(r, target, 1)) return true;
+                }
+            } catch (_) { /* ignore */ }
+        }
+        return false;
+    }
+    function guideTagPosition(box, tagWidth, tagHeight, occupied = [], viewportWidth = innerWidth, viewportHeight = innerHeight, triggerEl = null) {
+        const gap = 4, margin = 2;
+        const w = Math.max(tagWidth || 30, 16), h = Math.max(tagHeight || 18, 14);
+        const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
+        const cx = box.left + (box.width - w) / 2;
+        const cy = box.top + (box.height - h) / 2;
+        const candidates = [
+            { placement: 'bottom', x: cx, y: box.bottom + gap, bias: 0 },
+            { placement: 'bottom-start', x: box.left, y: box.bottom + gap, bias: 1 },
+            { placement: 'bottom-end', x: box.right - w, y: box.bottom + gap, bias: 2 },
+            { placement: 'bottom-far', x: cx, y: box.bottom + gap + 8, bias: 3 },
+            { placement: 'top', x: cx, y: box.top - h - gap, bias: 5 },
+            { placement: 'top-start', x: box.left, y: box.top - h - gap, bias: 6 },
+            { placement: 'top-end', x: box.right - w, y: box.top - h - gap, bias: 7 },
+            { placement: 'right', x: box.right + gap, y: cy, bias: 9 },
+            { placement: 'left', x: box.left - w - gap, y: cy, bias: 10 },
+        ];
+        const samples = [[0.5, 0.5], [0.12, 0.2], [0.88, 0.2], [0.12, 0.8], [0.88, 0.8]];
+        const maxContainerArea = Math.max(1, viewportWidth * viewportHeight * 0.35);
+
+        function contentPenalty(cand) {
+            let penalty = 0;
+            if (cand.left < margin || cand.top < margin || cand.right > viewportWidth - margin || cand.bottom > viewportHeight - margin) {
+                penalty += 1000;
+            }
+            if (rectsOverlap(cand, box, 0)) penalty += 120;
+            for (const occ of occupied) {
+                if (rectsOverlap(cand, occ, 3)) penalty += 90;
+            }
+            if (typeof document.elementsFromPoint !== 'function') return penalty;
+            const seen = new Set();
+            let hitText = false, hitControl = false;
+            for (const [u, v] of samples) {
+                const px = cand.left + w * u, py = cand.top + h * v;
+                if (px < 0 || py < 0 || px > viewportWidth || py > viewportHeight) continue;
+                let stack;
+                try { stack = document.elementsFromPoint(px, py); } catch (_) { continue; }
+                for (const el of stack) {
+                    if (!el || seen.has(el) || el === document.documentElement || el === document.body || owned(el)) continue;
+                    seen.add(el);
+                    if (!hitText && textOverlapsRect(el, cand)) hitText = true;
+                    if (!hitControl) {
+                        const isTriggerAncestor = triggerEl && (el === triggerEl || (typeof el.contains === 'function' && el.contains(triggerEl)));
+                        const tag = el.tagName;
+                        const role = (el.getAttribute?.('role') || '').toLowerCase();
+                        if (!isTriggerAncestor && (GUIDE_CONTENT_TAGS.has(tag) || GUIDE_CONTENT_ROLES.has(role))) {
+                            const er = el.getBoundingClientRect?.();
+                            const ew = er ? (Number.isFinite(er.width) ? er.width : (er.right - er.left)) : 0;
+                            const eh = er ? (Number.isFinite(er.height) ? er.height : (er.bottom - er.top)) : 0;
+                            if (!er || ew * eh <= maxContainerArea) hitControl = true;
+                        }
+                    }
+                    if (hitText && hitControl) break;
+                }
+                if (hitText && hitControl) break;
+            }
+            if (hitText) penalty += 100;
+            if (hitControl) penalty += 80;
+            return penalty;
+        }
+
+        let best = null;
+        for (const item of candidates) {
+            const cand = { left: item.x, top: item.y, right: item.x + w, bottom: item.y + h };
+            const collision = contentPenalty(cand);
+            const score = collision + item.bias;
+            if (!best || score < best.score) best = { ...item, cand, score, collision };
+            if (collision === 0 && item.bias === 0) break;
+        }
+        const finalLeft = clamp(best.cand.left, margin, viewportWidth - w - margin);
+        const finalTop = clamp(best.cand.top, margin, viewportHeight - h - margin);
+        const rect = { left: finalLeft, top: finalTop, right: finalLeft + w, bottom: finalTop + h };
+        occupied.push(rect);
+        return { left: finalLeft, top: finalTop, dx: finalLeft - box.left, dy: finalTop - box.top, placement: best.placement, rect };
     }
     function inBox(box) {
         const nodes = [
@@ -2326,6 +1704,7 @@
         placement,
         point,
         pinPosition,
+        guideTagPosition,
         at,
         inBox,
         currentIds,
@@ -2601,12 +1980,12 @@
     const style = document.createElement('style');
     style.setAttribute('data-prototype-owned', '');
     style.textContent = `
-.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,36px);height:var(--pin-size,36px);padding:0 var(--pin-padding,8px);border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,13px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
+.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,26px);height:var(--pin-size,26px);padding:0 var(--pin-padding,6px);border:var(--pin-border,2px) solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,11px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px rgba(16,24,40,.22);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
 .__review_pin:hover{background:#1d4ed8;}
 .__review_pin:not(.__stale){background:var(--pin-fill);color:var(--pin-ink);border-color:var(--pin-stroke);}
 .__review_pin:not(.__stale):hover{background:var(--pin-fill);filter:brightness(.96);}
 .__review_pin.__stale{background:#626b78;cursor:default;}
-.__review_pin.__review_selected{outline:3px solid #2563eb;outline-offset:3px;z-index:2;}
+.__review_pin.__review_selected{outline:2px solid #2563eb;outline-offset:2px;z-index:2;}
 @media(prefers-color-scheme:dark){.__review_pin{border-color:#121519;}}
 .__review_pop{position:fixed;box-sizing:border-box;z-index:2147482001;width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:visible;border:1px solid #d8dee3;border-radius:10px;background:#fff;color:#1a1d23;font:14px/1.7 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 8px 24px rgba(16,24,40,.24);display:none;}
 .__review_pop_body{box-sizing:border-box;max-height:calc(100vh - 36px);overflow:auto;overscroll-behavior:contain;padding:4px 14px 12px;border-radius:inherit;}
@@ -2633,27 +2012,23 @@
 .__review_pop table{border-collapse:collapse;width:100%;}.__review_pop th,.__review_pop td{border:1px solid #d8dee3;padding:6px;text-align:left;}
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
-/* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
-   偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
-   固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
-.__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
-.__review_guide:active{background:rgba(251,191,36,.45);}
+/* 点击引导：与操作界面 .pa-guide 同式——醒目暖橙色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
+   描边让原型继续接收真实 hover 和 click；外置于右上外侧的紧凑暖橙胶囊（白边实底 + 动态点击小图标 + 隐藏标注数），与目标元素错开不遮挡。
+   完整说明保留在 title / aria-label；固定浅色、不随 prefers-color-scheme 切换。 */
+.__review_guide{--g-line:#ea580c;--g-fill:#ea580c;--g-ink:#ffffff;position:absolute;box-sizing:border-box;margin:0;padding:0;border:1.5px dashed rgba(234,88,12,.78);border-radius:8px;background:rgba(249,115,22,.07);pointer-events:none;transition:background-color 150ms ease-out,border-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide:hover{border-style:solid;border-color:var(--g-line);background:rgba(249,115,22,.18);box-shadow:0 0 0 2px rgba(234,88,12,.26);}
+.__review_guide:active{background:rgba(249,115,22,.28);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
-.__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
-.__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag svg{width:11px;height:11px;flex:none;overflow:visible;}
+.__review_guide_ptr{transform-origin:4.5px 4.5px;animation:__rvGuideTap 2s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_ring{transform-origin:4.5px 4.5px;opacity:0;animation:__rvGuideRipple 2s ease-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_count{line-height:1;}
 .__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
-.__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
-.__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
-.__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
-.__review_guide.__review_guide_end{border-radius:8px 0 8px 8px;}
-.__review_guide.__review_guide_end .__review_guide_tag{left:auto;right:-2px;border-radius:6px 6px 0 6px;}
-.__review_guide.__review_guide_below.__review_guide_end{border-radius:8px 8px 0 8px;}
-.__review_guide.__review_guide_below.__review_guide_end .__review_guide_tag{border-radius:6px 0 6px 6px;}
-@keyframes __rvGuideTag{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0),0 1px 2px rgba(92,51,0,.18);}50%{box-shadow:0 0 0 4px rgba(251,191,36,.42),0 1px 2px rgba(92,51,0,.18);}}
-@keyframes __rvGuideBob{0%,100%{transform:translateY(-1px);}50%{transform:translateY(1px);}}
-@media(prefers-reduced-motion:reduce){.__review_guide_tag,.__review_guide_tag svg{animation:none;}}
+.__review_guide:hover .__review_guide_tag{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+@keyframes __rvGuideTap{0%,55%,100%{transform:translate(0,0) scale(1);}18%{transform:translate(-.4px,-.4px) scale(.86);}32%{transform:translate(0,0) scale(1);}}
+@keyframes __rvGuideRipple{0%,14%{opacity:0;transform:scale(.45);}22%{opacity:.85;transform:scale(.75);}56%,100%{opacity:0;transform:scale(1.75);}}
+@media(prefers-reduced-motion:reduce){.__review_guide_ptr,.__review_guide_ring{animation:none;}.__review_guide_ring{opacity:.45;transform:scale(1);}}
 `;
     (document.head || document.documentElement).appendChild(style);
 
@@ -2895,7 +2270,7 @@
             pin.setAttribute('aria-controls', '__review_popover');
             pin.setAttribute('aria-expanded', String(popNoteId === n.id && pop?.style.display === 'block'));
             const placed = window.ProtoAnchors.pinPosition
-                ? window.ProtoAnchors.pinPosition(found.point.x, found.point.y, pin.offsetWidth || 36, pin.offsetHeight || 36, occupied)
+                ? window.ProtoAnchors.pinPosition(found.point.x, found.point.y, pin.offsetWidth || 22, pin.offsetHeight || 22, occupied)
                 : found.point;
             pin.style.left = placed.x + 'px';
             pin.style.top = placed.y + 'px';
@@ -2933,7 +2308,7 @@
             if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
-        const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        const GICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle class="__review_guide_ring" cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.35"/><path class="__review_guide_ptr" d="M4.5 4.5L7.4 13.4L9.2 10.1L12.6 8.3L4.5 4.5Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>';
         const existing = [...glayer.querySelectorAll('.__review_guide')];
         const alive = new Set();
         let gi = existing.length;   // 新建引导错峰呼吸（与 proto-annotate.js 一致）：负 delay 立处不同相位
@@ -2956,18 +2331,23 @@
                 glayer.appendChild(guide);
             }
             guide.__rvTarget = g.target;
-            const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
-            const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
+            const html = '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
             const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
             guide.toggleAttribute('data-action', actionable);
             guide.toggleAttribute('inert', !actionable);
             guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
-            guide.style.left = left + 'px'; guide.style.top = top + 'px';
-            guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
-            guide.classList.toggle('__review_guide_below', top < 24);            // 贴顶时标签改挂底边，不被视口切掉
-            guide.classList.toggle('__review_guide_end', left + 84 > innerWidth); // 贴右时标签改挂右角
+            const box = { left, top, right, bottom, width: right - left, height: bottom - top };
+            guide.style.left = box.left + 'px'; guide.style.top = box.top + 'px';
+            guide.style.width = box.width + 'px'; guide.style.height = box.height + 'px';
+            const tagEl = guide.querySelector('.__review_guide_tag');
+            if (tagEl && window.ProtoAnchors?.guideTagPosition) {
+                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || 32, tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
+                tagEl.style.left = placedTag.dx + 'px';
+                tagEl.style.top = placedTag.dy + 'px';
+                tagEl.dataset.placement = placedTag.placement;
+            }
             alive.add(guide);
         });
         existing.forEach(x => { if (!alive.has(x)) x.remove(); });

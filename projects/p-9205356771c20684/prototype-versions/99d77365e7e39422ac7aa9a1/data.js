@@ -2,7 +2,8 @@
    纸质答题卡二次扫描订正 · 最终版数据与初始状态工厂
    - 仅支持带二维码或数字串的作业答卷
    - A / B / C / D 四档一键定级（全部/大部分/小部分/未订正）
-   - 学校统一配置随机抽查比例（20%/30%/50%/100%）+ 逐份检查
+   - 学校统一配置抽查比例（默认 100%，可自定义 1%-100%）
+   - 支持「按作业评阅」与「按学生评阅」双模式实时互通
    ========================================================= */
 window.DEMO_DATA_FACTORY = function createInitialState() {
   const FULL_INIT = 'assets/sheet-full-page-1-initial.jpg';
@@ -77,8 +78,9 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
       { time: '2026-12-07 17:20', type: 'correction', title: '函数单调性专题练 · 高一(3)班', count: 31, status: '已同步教师端' }
     ],
 
-    // 校级统一配置：随机抽查比例（学校管理员设置，教师端不可更改以保证公平）
-    schoolSpotRatio: 0.3, // 0.2 | 0.3 | 0.5 | 1
+    // 校级统一配置：抽查比例（默认 100%，学校管理员设置，教师端不可更改）与随机抽查功能开关（默认关闭隐藏）
+    schoolSpotRatio: 1, // 默认 100%（支持 0.01 - 1）
+    enableRandomSpot: false, // 默认关闭：教师端隐藏随机抽查 Tab；开启后教师 Web/App 呈现随机抽查与逐份检查切换
 
     teacherView: 'analysis',
     teacherClass: '高二(6)班',
@@ -149,6 +151,7 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
       {
         id: 'u1',
         title: '第五章 作业3 不同价态含硫物质的转化',
+        inSchoolScope: true,
         classes: ['高二(6)班'],
         classesText: '高二(6)班',
         time: '2026-12-08 10:05',
@@ -207,6 +210,7 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
       {
         id: 'u2',
         title: '【通用题卡】化学反应热与键能基础练习',
+        inSchoolScope: false,
         classes: ['高二(6)班', '高二(7)班'],
         classesText: '高二(6)班 · 高二(7)班',
         time: '2026-12-07 16:40',
@@ -258,6 +262,7 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
       {
         id: 'u3',
         title: '第五章 作业2 硫酸 硫酸根离子的检验',
+        inSchoolScope: true,
         classes: ['高二(6)班'],
         classesText: '高二(6)班',
         time: '2026-11-20 09:15',
@@ -274,6 +279,7 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
       {
         id: 'u4',
         title: '第五章 单元检测 非金属元素综合训练',
+        inSchoolScope: true,
         classes: ['高二(7)班'],
         classesText: '高二(7)班',
         time: '2026-11-18 15:05',
@@ -485,6 +491,79 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
         ...buildExtraStudents('c7_ex', 20250710, EXTRA_NAMES_7, { pending: 15, gradeA: 1, unsubmitted: 6, exempt: 3 }, '2026-12-08')
       ]
     },
+
+    // 同课程近期历史作业池（用于「按学生评阅」跨多份作业联动，与校级考核范围及抽查进度实时同步）
+    historyAssignments: [
+      {
+        id: 'h1',
+        title: '第一章 作业3 盖斯定律与反应热计算',
+        time: '2026-12-04 18:20',
+        daysAgo: 4,
+        inSchoolScope: true,
+        studentsByClass: {
+          '高二(6)班': [
+            { id: 'h1_s1', code: '20250601', name: '张子轩', score: 70, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q9, Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 08:50', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h1_s2', code: '20250602', name: '李明哲', score: 74, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q10, Q_BOX.q14_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:05', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h1_s3', code: '20250603', name: '王语嫣', score: 80, status: 'graded', gradeLevel: 'A', wrongQuestions: [Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:12', img: FULL_CORR, gradeLevel: 'A', comment: '订正认真，过程完整' }] },
+            { id: 'h1_s4', code: '20250604', name: '赵宇航', score: 68, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q11, Q_BOX.q13_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:18', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h1_s5', code: '20250605', name: '孙佳怡', score: 75, status: 'graded', gradeLevel: 'C', wrongQuestions: [Q_BOX.q12, Q_BOX.q14_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:20', img: FULL_CORR, gradeLevel: 'C', comment: '漏订部分错题' }] },
+            { id: 'h1_s6', code: '20250606', name: '陈思远', score: 64, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q9, Q_BOX.q13_1, Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:25', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h1_s7', code: '20250607', name: '刘思琪', score: 88, status: 'graded', gradeLevel: 'A', wrongQuestions: [Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:30', img: FULL_CORR, gradeLevel: 'A', comment: '思路已纠正，继续保持' }] },
+            { id: 'h1_s8', code: '20250608', name: '周浩然', score: 82, status: 'graded', gradeLevel: 'B', wrongQuestions: [Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:34', img: FULL_CORR, gradeLevel: 'B', comment: '红笔留痕清晰' }] },
+            { id: 'h1_s9', code: '20250609', name: '吴雨欣', score: 77, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q13_2, Q_BOX.q14_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:40', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h1_s10', code: '20250610', name: '林嘉豪', score: 65, status: 'unsubmitted', gradeLevel: null, wrongQuestions: [Q_BOX.q9, Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [] },
+            ...buildExtraStudents('h1_c6', 20250615, EXTRA_NAMES_6, { pending: 5, gradeA: 6, gradeB: 5, gradeC: 2, unsubmitted: 2 }, '2026-12-05')
+          ],
+          '高二(7)班': [
+            { id: 'h1_c7_1', code: '20250701', name: '许晨曦', score: 71, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q9, Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:10', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h1_c7_2', code: '20250702', name: '林子轩', score: 79, status: 'graded', gradeLevel: 'B', wrongQuestions: [Q_BOX.q14_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:15', img: FULL_CORR, gradeLevel: 'B', comment: '红笔留痕清晰' }] },
+            { id: 'h1_c7_3', code: '20250703', name: '罗欣怡', score: 63, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q13_1, Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-12-05 09:20', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            ...buildExtraStudents('h1_c7', 20250710, EXTRA_NAMES_7, { pending: 6, gradeA: 5, gradeB: 4, unsubmitted: 3 }, '2026-12-05')
+          ]
+        }
+      },
+      {
+        id: 'h2',
+        title: '第一章 作业2 燃烧热与中和热测定',
+        time: '2026-11-26 17:40',
+        daysAgo: 12,
+        inSchoolScope: true,
+        studentsByClass: {
+          '高二(6)班': [
+            { id: 'h2_s1', code: '20250601', name: '张子轩', score: 68, status: 'graded', gradeLevel: 'B', wrongQuestions: [Q_BOX.q10, Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:15', img: FULL_CORR, gradeLevel: 'B', comment: '红笔留痕清晰' }] },
+            { id: 'h2_s2', code: '20250602', name: '李明哲', score: 76, status: 'graded', gradeLevel: 'A', wrongQuestions: [Q_BOX.q14_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:18', img: FULL_CORR, gradeLevel: 'A', comment: '订正认真，过程完整' }] },
+            { id: 'h2_s3', code: '20250603', name: '王语嫣', score: 81, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q13_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:22', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h2_s5', code: '20250605', name: '孙佳怡', score: 73, status: 'graded', gradeLevel: 'B', wrongQuestions: [Q_BOX.q11, Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:25', img: FULL_CORR, gradeLevel: 'B', comment: '思路已纠正，继续保持' }] },
+            { id: 'h2_s6', code: '20250606', name: '陈思远', score: 61, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q9, Q_BOX.q12, Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:30', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            { id: 'h2_s7', code: '20250607', name: '刘思琪', score: 91, status: 'graded', gradeLevel: 'A', wrongQuestions: [Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:35', img: FULL_CORR, gradeLevel: 'A', comment: '书写规范工整' }] },
+            { id: 'h2_s10', code: '20250610', name: '林嘉豪', score: 66, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q10, Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:42', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            ...buildExtraStudents('h2_c6', 20250615, EXTRA_NAMES_6, { pending: 2, gradeA: 8, gradeB: 6, gradeC: 2, unsubmitted: 2 }, '2026-11-27')
+          ],
+          '高二(7)班': [
+            { id: 'h2_c7_1', code: '20250701', name: '许晨曦', score: 75, status: 'graded', gradeLevel: 'A', wrongQuestions: [Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:12', img: FULL_CORR, gradeLevel: 'A', comment: '订正认真，过程完整' }] },
+            { id: 'h2_c7_2', code: '20250702', name: '林子轩', score: 78, status: 'pending', gradeLevel: null, wrongQuestions: [Q_BOX.q14_2], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-11-27 10:20', img: FULL_CORR, gradeLevel: null, comment: '' }] },
+            ...buildExtraStudents('h2_c7', 20250710, EXTRA_NAMES_7, { pending: 3, gradeA: 8, gradeB: 5, unsubmitted: 2 }, '2026-11-27')
+          ]
+        }
+      },
+      {
+        id: 'h3',
+        title: '绪言与反应热概念基础训练（期中前）',
+        time: '2026-10-25 16:30',
+        daysAgo: 44,
+        inSchoolScope: true,
+        studentsByClass: {
+          '高二(6)班': [
+            { id: 'h3_s1', code: '20250601', name: '张子轩', score: 73, status: 'graded', gradeLevel: 'A', wrongQuestions: [Q_BOX.q9], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-10-26 11:00', img: FULL_CORR, gradeLevel: 'A', comment: '订正认真，过程完整' }] },
+            { id: 'h3_s6', code: '20250606', name: '陈思远', score: 59, status: 'graded', gradeLevel: 'C', wrongQuestions: [Q_BOX.q9, Q_BOX.q13_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-10-26 11:10', img: FULL_CORR, gradeLevel: 'C', comment: '漏订部分错题' }] },
+            { id: 'h3_s2', code: '20250602', name: '李明哲', score: 75, status: 'graded', gradeLevel: 'B', wrongQuestions: [Q_BOX.q14_1], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-10-26 11:15', img: FULL_CORR, gradeLevel: 'B', comment: '红笔留痕清晰' }] }
+          ],
+          '高二(7)班': [
+            { id: 'h3_c7_1', code: '20250701', name: '许晨曦', score: 76, status: 'graded', gradeLevel: 'B', wrongQuestions: [Q_BOX.q10], initialImg: FULL_INIT, rounds: [{ round: 1, time: '2026-10-26 11:05', img: FULL_CORR, gradeLevel: 'B', comment: '红笔留痕清晰' }] }
+          ]
+        }
+      }
+    ],
 
     // 校级基础统计池（按年级独立统计：高一 / 高二 / 高三 均含多学科与各自近6周趋势）
     schoolBase: {

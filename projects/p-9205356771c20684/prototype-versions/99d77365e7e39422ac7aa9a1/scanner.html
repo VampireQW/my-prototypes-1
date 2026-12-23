@@ -1,11 +1,117 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-proto-page="review" data-proto-state="default" data-proto-preview="web">
+<html lang="zh-CN" data-proto-page="scanner" data-proto-state="default" data-proto-preview="web">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>作业订正评阅</title>
+<title>扫描仪端 · 作业订正扫描</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="review.css">
+<style>
+  .v2-tag {
+    padding: 1px 6px; border-radius: 4px; background: rgba(106, 77, 244, .28);
+    border: 1px solid rgba(167, 139, 250, .45); color: #ddd6fe; font-size: 10.5px; font-weight: 700;
+  }
+  .scanner-shell {
+    flex-direction: column;
+    justify-content: safe center;
+    gap: 14px;
+    padding: 16px 20px 20px;
+  }
+  .scanner-device { flex-shrink: 0; }
+  .sc-scheme-bar {
+    flex-shrink: 0;
+    width: min(1020px, 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, .86);
+    border: 1px solid #cbd9f5;
+    border-radius: 12px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 14px rgba(24, 58, 130, .06);
+  }
+  .sc-scheme-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sc-scheme-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 13px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+  }
+  .sc-scheme-btn:hover { background: #f1f5fe; color: #1e3a8a; }
+  .sc-scheme-btn.active {
+    background: #0052ff;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 82, 255, .24);
+  }
+  .sc-scheme-btn .sc-scheme-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(0, 82, 255, .1);
+    color: #0052ff;
+  }
+  .sc-scheme-btn.active .sc-scheme-pill {
+    background: rgba(255, 255, 255, .22);
+    color: #fff;
+  }
+  .sc-scheme-desc { font-size: 12px; color: #64748b; }
+  .scanner-device[data-layout="inline"] .sc-nav-corr { display: none; }
+  .scanner-device[data-layout="inline"] .sc-scope-badge { display: none; }
+  .scanner-device[data-layout="standalone"] .sc-mode-switch { display: none; }
+  .scanner-device[data-layout="standalone"] .sc-nav { gap: 13px; }
+  .scanner-device[data-layout="standalone"] .sc-nav-btn {
+    height: 70px;
+    font-size: 20px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+  .scanner-device[data-layout="standalone"] .sc-nav-corr.active {
+    background: #0052ff;
+    border-color: #0052ff;
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 82, 255, .28);
+  }
+  .scanner-device[data-layout="standalone"] .sc-nav-corr:not(.active):hover {
+    border-color: #7da6ff;
+    color: #0052ff;
+    box-shadow: 0 8px 18px rgba(0, 82, 255, .12);
+  }
+  .sc-scope-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .sc-scope-badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #0052ff;
+  }
+  .sc-scope-badge[hidden] { display: none; }
+</style>
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -315,276 +421,523 @@
 </script>
 </head>
 <body>
-  <div class="rw-app">
-    <!-- 顶部通栏：左侧=作业上下文+交卷进度+未交浮窗(含异常题卡)；右侧=学校目标+教师评阅进度 -->
-    <header class="rw-topbar">
-      <div class="rw-top-left">
-        <button type="button" class="rw-back-link" id="rwClosePageBtn">&lt; 返回</button>
-        <span class="rw-top-sep" aria-hidden="true"></span>
-        <span class="rw-hw-title" id="rwHwTitle">第一章 作业4 化学反应的热效应</span>
-        <span class="rw-cls-chip" id="rwClsChip">高二(6)班</span>
-        <span class="rw-top-sep" aria-hidden="true"></span>
-        <span class="rw-submit-inline" id="rwSubmitInline">已交 <b id="rwSubDone">9</b>/<span id="rwSubNeed">12</span></span>
+  <!-- 顶部演示角色切换条（与 v2.html 保持一致，当前页直达各端） -->
+  <div class="demo-bar" role="navigation" aria-label="演示视角切换">
+    <div class="demo-brand">
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-title">作业二次扫描订正</span>
+      <span class="v2-tag">最终版 · A/B/C/D 抽查闭环</span>
+    </div>
+    <div class="demo-tabs" role="tablist">
+      <button type="button" class="demo-tab active" role="tab" aria-selected="true" data-sc-jump="scanner">
+        <span class="demo-step">1</span>扫描仪端 · 首页
+      </button>
+      <a class="demo-tab" href="v2.html?role=teacher" style="text-decoration:none;">
+        <span class="demo-step">2</span>教师端 · 作业详情
+        <span class="demo-badge" id="demoTeacherPendingBadge">订正 24/30</span>
+      </a>
+      <a class="demo-tab" href="student.html" style="text-decoration:none;">
+        <span class="demo-step">3</span>学生端 · 作业与报告
+      </a>
+      <a class="demo-tab" href="mobile.html" style="text-decoration:none;">
+        <span class="demo-step">4</span>移动端 App（师/生）
+      </a>
+      <a class="demo-tab" href="v2.html?role=school" style="text-decoration:none;">
+        <span class="demo-step">5</span>校级端 · 订正情况统计
+      </a>
+    </div>
+    <div class="demo-actions">
+      <button type="button" class="demo-btn ghost" id="btnResetDemo" title="恢复初始演示数据">重置数据</button>
+    </div>
+  </div>
 
-        <!-- 未交按钮 + 跟随浮窗（内置异常题卡处理入口，紧挨交卷进度） -->
-        <div class="rw-unsub-wrap" id="rwUnsubWrap">
-          <button type="button" class="rw-unsub-btn" id="rwUnsubBtn" aria-haspopup="dialog" aria-expanded="false">
-            <span>未交 (<span id="rwUnsubCnt">0</span>)</span>
-            <span class="rw-unsub-caret">▾</span>
+  <main class="role-stage active" id="stageScanner">
+    <div class="scanner-shell">
+      <div class="sc-scheme-bar" role="region" aria-label="扫描仪入口方案对比">
+        <div class="sc-scheme-tabs" role="tablist" aria-label="扫描仪交互方案">
+          <button type="button" class="sc-scheme-btn" role="tab" aria-selected="false" data-sc-layout="inline">
+            <span>方案 1：一键扫描内切模式</span>
           </button>
-          <div class="rw-unsub-pop" id="rwUnsubPop" role="dialog" aria-label="未交订正名单" hidden>
-            <div class="rw-unsub-pop-hd">
-              <strong>未交订正名单</strong>
-              <span id="unsubPopCount">0 人</span>
+          <button type="button" class="sc-scheme-btn active" role="tab" aria-selected="true" data-sc-layout="standalone">
+            <span>方案 2：左侧独立「作业订正」入口</span>
+            <span class="sc-scheme-pill">仅支持作业</span>
+          </button>
+        </div>
+        <span class="sc-scheme-desc" id="scSchemeDesc">独立一级入口直观醒目，支持带二维码或数字串的作业答卷订正留痕</span>
+      </div>
+
+      <div class="scanner-device" id="scannerDevice" data-mode="correction" data-layout="standalone">
+        <header class="sc-topbar">
+          <div class="sc-school">
+            <svg class="sc-ic-school" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 21h18"/><path d="M5 21V9l7-4 7 4v12"/><path d="M9 21v-5h6v5"/>
+              <path d="M9 11h1M14 11h1M9 14h1M14 14h1"/><path d="M12 5V2.5M12 2.5h3v1.8h-3"/>
+            </svg>
+            <span>怀仁市第一中学</span>
+          </div>
+          <div class="sc-status-right">
+            <span class="sc-wifi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>
+              </svg>
+              <span>已连接</span>
+            </span>
+            <button type="button" class="sc-settings-btn" id="scSettingsBtn">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+              </svg>
+              <span>设置</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="sc-body">
+          <nav class="sc-nav" aria-label="扫描仪功能导航">
+            <button type="button" class="sc-nav-btn" data-sc-nav="quick">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="13" height="16" rx="2.5"/><path d="M8 9h5M8 13h5M8 17h3"/>
+                <path d="M17 7h1.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5H17"/>
+              </svg>
+              <span>一键扫描</span>
+            </button>
+            <button type="button" class="sc-nav-btn sc-nav-corr active" id="scNavCorrection" data-sc-nav="correction" data-proto-id="sc-nav-correction" data-proto-hotspot="true">
+              <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+              <span>作业订正</span>
+            </button>
+            <button type="button" class="sc-nav-btn" data-sc-nav="exam">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 14v3M12 11v6M16 8v9"/>
+              </svg>
+              <span>考试管理</span>
+            </button>
+            <button type="button" class="sc-nav-btn" data-sc-nav="research">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9.5" cy="9.5" r="3.5"/><path d="M4 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M16 7h4M16 11h3"/>
+              </svg>
+              <span>数字教研</span>
+            </button>
+          </nav>
+
+          <section class="sc-card" aria-label="一键扫描工作区">
+            <div class="sc-card-head">
+              <div class="sc-state-pill" id="scStatePill">
+                <span class="sc-state-dot"></span>
+                <span id="scStateText">待扫描…</span>
+              </div>
+              <div class="sc-scope-badge" id="scScopeBadge" data-proto-id="sc-scope-badge">仅支持作业</div>
+              <div class="sc-mode-switch" role="radiogroup" aria-label="扫描用途切换">
+                <button type="button" class="sc-mode-opt" role="radio" aria-checked="false" data-scan-mode="normal">
+                  <span class="sc-mode-main">常规扫描</span>
+                  <span class="sc-mode-sub">批改出分</span>
+                </button>
+                <button type="button" class="sc-mode-opt active" role="radio" aria-checked="true" data-scan-mode="correction" data-proto-id="sc-mode-corr" data-proto-hotspot="true">
+                  <span class="sc-mode-main">订正扫描</span>
+                  <span class="sc-mode-sub">留痕不批改</span>
+                </button>
+              </div>
             </div>
-            <div class="rw-unsub-pop-list" id="unsubListBody"></div>
-            <div class="rw-unsub-pop-ft">
-              <button type="button" class="rw-anom-entry-btn" id="rwOpenAnomBtn">
-                <span>异常题卡处理</span>
-                <span class="rw-anom-badge" id="rwAnomBadge" hidden>0</span>
+
+            <div class="sc-stage-visual">
+              <div class="sc-illustration" id="scIllustration">
+                <svg viewBox="0 0 320 238" width="290" height="216" aria-hidden="true">
+                  <rect x="64" y="34" width="192" height="72" rx="10" fill="#5e92ff"/>
+                  <rect x="74" y="40" width="172" height="62" rx="6" fill="#92b7ff"/>
+                  <g fill="#6b9bff" opacity="0.6">
+                    <rect x="82" y="46" width="5" height="48" rx="2"/><rect x="94" y="46" width="5" height="48" rx="2"/>
+                    <rect x="221" y="46" width="5" height="48" rx="2"/><rect x="233" y="46" width="5" height="48" rx="2"/>
+                  </g>
+                  <g class="sc-paper-sheet" id="scPaperSheet">
+                    <rect x="92" y="4" width="136" height="106" rx="4" fill="#ffffff" stroke="#dce6fb" stroke-width="1.5"/>
+                    <rect x="102" y="14" width="44" height="5" rx="2" fill="#cdd7ec"/>
+                    <rect x="102" y="23" width="32" height="4" rx="2" fill="#e2e9f7"/>
+                    <g fill="#b8c6e0">
+                      <rect x="158" y="14" width="8" height="4" rx="1"/><rect x="169" y="14" width="8" height="4" rx="1"/><rect x="180" y="14" width="8" height="4" rx="1"/>
+                      <rect x="158" y="21" width="8" height="4" rx="1"/><rect x="169" y="21" width="8" height="4" rx="1"/><rect x="180" y="21" width="8" height="4" rx="1"/>
+                      <rect x="158" y="28" width="8" height="4" rx="1"/><rect x="169" y="28" width="8" height="4" rx="1"/><rect x="180" y="28" width="8" height="4" rx="1"/>
+                    </g>
+                    <g transform="translate(194,13)">
+                      <rect width="22" height="22" rx="2" fill="#1e293b"/>
+                      <rect x="2" y="2" width="6" height="6" fill="#fff"/><rect x="3.5" y="3.5" width="3" height="3" fill="#1e293b"/>
+                      <rect x="14" y="2" width="6" height="6" fill="#fff"/><rect x="15.5" y="3.5" width="3" height="3" fill="#1e293b"/>
+                      <rect x="2" y="14" width="6" height="6" fill="#fff"/><rect x="3.5" y="15.5" width="3" height="3" fill="#1e293b"/>
+                      <rect x="11" y="11" width="4" height="4" fill="#fff"/><rect x="16" y="16" width="4" height="4" fill="#fff"/>
+                    </g>
+                    <line x1="102" y1="42" x2="218" y2="42" stroke="#e4eaf7" stroke-width="1.5"/>
+                    <rect x="102" y="50" width="22" height="4" rx="2" fill="#cfd8ea"/>
+                    <rect x="102" y="68" width="114" height="1.5" fill="#edf1fa"/>
+                    <rect x="102" y="84" width="28" height="4" rx="2" fill="#cfd8ea"/>
+                    <g class="sc-red-marks" id="scRedMarks" opacity="0">
+                      <path d="M132 52 l14 -5 l8 6 l18 -8" stroke="#ef4444" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M138 78 l12 4 l22 -9" stroke="#ef4444" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                      <circle cx="195" cy="76" r="6" stroke="#ef4444" stroke-width="2" fill="none"/>
+                    </g>
+                    <rect x="151" y="99" width="4" height="4" rx="1" fill="#334155"/><rect x="158" y="99" width="4" height="4" rx="1" fill="#334155"/><rect x="165" y="99" width="4" height="4" rx="1" fill="#334155"/>
+                  </g>
+                  <path d="M52 104 Q52 94 64 94 H256 Q268 94 268 104 L274 156 Q276 172 258 172 H62 Q44 172 46 156 Z" class="sc-body-fill" fill="#2f6bff"/>
+                  <path d="M60 98 H260 Q266 98 267 106 L270 148 Q271 156 260 156 H60 Q49 156 50 148 L53 106 Q54 98 60 98 Z" class="sc-body-top" fill="#3e7bff"/>
+                  <rect x="112" y="108" width="96" height="42" rx="6" fill="#edf4ff" stroke="#85b0ff" stroke-width="2"/>
+                  <text x="160" y="134" text-anchor="middle" font-size="13" font-weight="700" class="sc-mini-screen-txt" id="scMiniScreenTxt" fill="#0052ff">作业订正</text>
+                  <rect x="228" y="124" width="12" height="12" rx="3" fill="#2054d8" stroke="#9ec0ff" stroke-width="1.2"/>
+                  <circle cx="234" cy="130" r="2.2" fill="#e0ecff"/>
+                  <rect x="74" y="102" width="172" height="3.5" rx="2" fill="#38bdf8" class="sc-laser" id="scLaser" opacity="0"/>
+                  <path d="M68 172 H252 L268 224 Q270 232 260 232 H60 Q50 232 52 224 Z" fill="#dbe8ff" stroke="#91b5ff" stroke-width="2"/>
+                  <g stroke="#b8d0ff" stroke-width="1.6">
+                    <line x1="90" y1="178" x2="80" y2="225"/><line x1="125" y1="178" x2="120" y2="225"/><line x1="160" y1="178" x2="160" y2="225"/><line x1="195" y1="178" x2="200" y2="225"/><line x1="230" y1="178" x2="240" y2="225"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <p class="sc-hint" id="scHint">支持带二维码或数字串的作业答卷，留痕不重新批改</p>
+            <div class="sc-cta-group">
+              <button type="button" class="sc-primary-btn" id="scStartBtn" data-proto-id="sc-start-btn" data-proto-hotspot="true">开始订正扫描</button>
+            </div>
+            <div class="sc-footer-row">
+              <button type="button" class="sc-stat-link" id="scStatLink" data-proto-id="sc-stat-link" data-proto-hotspot="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="4" y="3" width="14" height="18" rx="2"/><path d="M8 8h6M8 12h6M8 16h3"/>
+                </svg>
+                <span>扫描统计</span><span class="sc-tri">▶</span><span class="sc-pending-num" id="scPendingUpload">52张待上传</span>
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 顶栏右侧：学校抽查目标 + 教师评阅进度（紧密相邻） -->
-      <div class="rw-top-right">
-        <div class="rw-top-goal" id="rwTopGoal">
-          <span class="rw-tg-target" id="rwGoalTarget">学校目标 30%（需评 3 份）</span>
-          <span class="rw-tg-sep" aria-hidden="true"></span>
-          <span class="rw-tg-prog">评阅进度 <b id="rwGoalProg">0 / 3</b></span>
-          <span class="rw-tg-track" aria-hidden="true"><i id="rwGoalFill" style="width:0%"></i></span>
-          <span class="rw-tg-badge" id="rwGoalBadge">还差 3 份</span>
-        </div>
-      </div>
-    </header>
-
-    <!-- 主体：超大整卷画布 + (逐份检查时)紧贴右栏左侧的名单列 + 右侧操作栏 -->
-    <div class="rw-main" id="rwMain">
-      <!-- 主画布区：顶部仅当前学生摘要 / 左右两侧翻页箭头(单双页通用) / 底部统一工具条 -->
-      <section class="rw-center" aria-label="订正卷画布">
-        <div class="rw-canvas-head">
-          <div class="rw-canvas-stu" id="rwCanvasStu">
-            <span class="rw-cs-name" id="rwCanvasStuName">张子轩</span>
-            <span class="rw-cs-sep" aria-hidden="true">·</span>
-            <span class="rw-cs-meta" id="rwCanvasStuMeta">得分 <b>66</b> 分 · 错 <b>3</b> 题</span>
-          </div>
-          <div class="rw-paper-seg" role="radiogroup" aria-label="卷面模式切换">
-            <button type="button" class="rw-pseg-btn active" data-paper-mode="corrected">订正卷</button>
-            <button type="button" class="rw-pseg-btn" data-paper-mode="initial">原卷</button>
-            <button type="button" class="rw-pseg-btn" data-paper-mode="compare">对比</button>
-          </div>
+          </section>
         </div>
 
-        <div class="rw-float-pill" id="rwFloatPill" hidden></div>
-
-        <!-- 图片左右两侧悬浮翻页箭头（单页与双页均可用） -->
-        <button type="button" class="rw-page-arrow prev" id="rvPrevPageBtn" title="上一页（快捷键 [）" aria-label="上一页">‹</button>
-        <button type="button" class="rw-page-arrow next" id="rvNextPageBtn" title="下一页（快捷键 ]）" aria-label="下一页">›</button>
-
-        <div class="rw-viewport" id="rvViewport">
-          <!-- 单页舞台 -->
-          <div class="rw-single-stage fit-page" id="rvSingleStage">
-            <div class="rw-img-wrap" id="rvImgWrap">
-              <img id="rvMainImg" src="" alt="学生订正卷">
-              <svg class="rv-marks-svg" id="rvMarksSvg1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <div class="rv-highlight-box" id="rvHighlightBox" hidden>
-                <span class="rv-hl-tag" id="rvHlTag"></span>
-              </div>
+        <!-- 防错拦截弹窗：重复扫描已批改答卷 -->
+        <div class="sc-modal-mask" id="scDetectMask" hidden>
+          <div class="sc-modal" role="dialog" aria-modal="true" aria-labelledby="scDetectTitle" data-proto-id="sc-detect-modal">
+            <div class="sc-modal-icon warn">!</div>
+            <h3 id="scDetectTitle">检测到重复扫描的已批改答卷</h3>
+            <p class="sc-modal-desc">本批扫描的 <b>5 份</b>答题卡（《第一章 作业4 化学反应的热效应》· 高二6班）已在 <b>2026-12-07 18:40</b> 完成批改。是否作为<strong>「学生订正留痕」</strong>上传？</p>
+            <div class="sc-modal-box">
+              <div>✓ 转为订正留痕：保留原卷与成绩，不重新批改，归档供教师按需评阅</div>
+              <div>· 仍按常规覆盖：重新识别并覆盖原批改结果（仅限初扫模糊/卡纸重扫）</div>
             </div>
-          </div>
-
-          <!-- 双页书本对开舞台（两页无缝拼合，支持左右翻页） -->
-          <div class="rw-dual-stage fit-page" id="rvDualStage" hidden>
-            <div class="rw-book-spread" id="rvBookSpread">
-              <div class="rw-book-page left" id="rvDualPage1">
-                <img id="rvDualImg1" src="" alt="左页">
-                <svg class="rv-marks-svg" id="rvDualMarks1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="rv-highlight-box" id="rvDualHl1" hidden>
-                  <span class="rv-hl-tag" id="rvDualHlTag1"></span>
-                </div>
-                <span class="rw-book-pgno" id="rvDualPgNo1">第 1 页</span>
-              </div>
-              <div class="rw-book-page right" id="rvDualPage2">
-                <img id="rvDualImg2" src="" alt="右页">
-                <svg class="rv-marks-svg" id="rvDualMarks2" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="rv-highlight-box" id="rvDualHl2" hidden>
-                  <span class="rv-hl-tag" id="rvDualHlTag2"></span>
-                </div>
-                <span class="rw-book-pgno" id="rvDualPgNo2">第 2 页</span>
-              </div>
+            <div class="sc-modal-actions">
+              <button type="button" class="sc-mbtn ghost" id="scDetectCancel">取消本次上传</button>
+              <button type="button" class="sc-mbtn outline" id="scDetectOverwrite">仍按常规重扫</button>
+              <button type="button" class="sc-mbtn primary" id="scDetectConvert" data-proto-id="sc-detect-convert" data-proto-hotspot="true">转为订正留痕上传（推荐）</button>
             </div>
           </div>
         </div>
 
-        <!-- 底部居中统一悬浮工具条：单双页 + 批阅痕迹开关 + 页码 + 适应/撑满/缩放/旋转/复位 -->
-        <div class="rw-bottom-dock" id="rvBottomDock" role="toolbar" aria-label="画布工具条">
-          <div class="rw-dock-seg" role="radiogroup" aria-label="单双页切换">
-            <button type="button" class="rw-dseg-btn active" data-layout-mode="single">单页</button>
-            <button type="button" class="rw-dseg-btn" data-layout-mode="dual">双页</button>
-          </div>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <button type="button" class="rw-marks-switch on" id="rvMarksToggle" role="switch" aria-checked="true" title="开关初扫批阅痕迹">
-            <span class="rw-sw-lbl">批阅痕迹</span>
-            <span class="rw-sw-track" aria-hidden="true"><i class="rw-sw-knob"></i></span>
-          </button>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <span class="rw-pd-txt" id="rvPageTxt">1 / 4 页</span>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <div class="rw-dock-group">
-            <button type="button" class="rw-dk-btn active" id="rvFitPageBtn" title="适应整屏">适应</button>
-            <button type="button" class="rw-dk-btn" id="rvFillWidthBtn" title="撑满宽度">撑满</button>
-            <button type="button" class="rw-dk-btn icon" id="rvZoomOut" title="缩小">−</button>
-            <span class="rw-dk-val" id="rvZoomVal">整页</span>
-            <button type="button" class="rw-dk-btn icon" id="rvZoomIn" title="放大">+</button>
-            <button type="button" class="rw-dk-btn icon" id="rvRotate" title="旋转 90°">↻</button>
-            <button type="button" class="rw-dk-btn" id="rvResetView" title="重置视图">复位</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 紧贴右栏左侧的学生名单列（默认收起；随机抽查列出抽中 N 人 / 逐份检查列出全部已交人数，均支持展开/收起） -->
-      <aside class="rw-roster" id="rwRoster" aria-label="学生名单" hidden>
-        <div class="rw-roster-head">
-          <span class="rw-roster-title" id="rwRosterTitle">抽查名单 (8)</span>
-          <span class="rw-roster-order" id="rwRosterOrder">随机抽取 30%</span>
-        </div>
-        <div class="rw-roster-top">
-          <input type="search" id="rwSearchInput" class="rw-search" placeholder="搜索姓名或学号…">
-          <div class="rw-filter-grid" id="rwFilterGrid" role="tablist" aria-label="按等级筛选"></div>
-        </div>
-        <div class="rw-stu-list" id="rwStuList"></div>
-      </aside>
-
-      <!-- 右侧操作栏：等级与未评统计 → 检查方式+规则+收起/展开名单 → 切人 → 姓名/状态/时间 → 错题 → 评语 → 一键 A/B/C/D -->
-      <aside class="rw-right" aria-label="评阅与一键评级面板">
-        <!-- 1. 教师已评等级（A/B/C/D）与未评数量 -->
-        <div class="rw-stats-strip" id="rwStatsStrip"></div>
-
-        <!-- 2. 检查方式（随机抽查 | 逐份检查）+ 规则提示 + (逐份时)收起/展开名单按钮 -->
-        <div class="rw-method-card">
-          <div class="rw-check-tabs" role="tablist" aria-label="检查方式">
-            <button type="button" class="rw-check-tab active" data-check-mode="spot" id="rwModeSpotBtn">随机抽查</button>
-            <button type="button" class="rw-check-tab" data-check-mode="all" id="rwModeAllBtn">逐份检查</button>
-          </div>
-          <div class="rw-method-rule-row">
-            <span class="rw-method-rule-txt" id="rwMethodRule">按学校要求随机抽取 8 份，与逐份去重累加达标</span>
-            <button type="button" class="rw-roster-toggle-btn collapsed" id="rwRosterToggleBtn">展开名单</button>
-          </div>
-        </div>
-
-        <!-- 3. 切人控制 + 精简学生信息（姓名、状态、扫描时间） -->
-        <div class="rw-stu-card">
-          <div class="rw-stu-nav">
-            <button type="button" class="rw-nav-btn" id="rwPrevBtn" title="上一位（快捷键 ←）">← 上一位</button>
-            <span class="rw-pos-txt" id="rwPosTxt">1 / 9</span>
-            <button type="button" class="rw-nav-btn" id="rwNextBtn" title="下一位（快捷键 →）">下一位 →</button>
-          </div>
-          <div class="rw-stu-card-top">
-            <div class="rw-stu-name-wrap">
-              <h2 id="rwStuName">学生姓名</h2>
-              <span class="rw-stu-score" id="rwStuScore">72 分</span>
+        <!-- 防错拦截弹窗：仅支持作业（误放学案/考试卡） -->
+        <div class="sc-modal-mask" id="scNonHwMask" hidden>
+          <div class="sc-modal" role="dialog" aria-modal="true" aria-labelledby="scNonHwTitle" data-proto-id="sc-nonhw-modal">
+            <div class="sc-modal-icon warn">!</div>
+            <h3 id="scNonHwTitle">仅支持扫描带二维码或数字串的作业答卷</h3>
+            <p class="sc-modal-desc">当前处于<strong>「作业订正」</strong>，仅支持带二维码或数字串的作业二次扫描留痕，不支持学案与考试答卷。系统检测到进纸为《高二化学期中考试答题卡》（考试答卷），已暂停上传。</p>
+            <div class="sc-modal-box">
+              <div>· 作业订正范围：仅支持带二维码或数字串的作业答卷，不重新批改、不覆盖原成绩</div>
+              <div id="scNonHwGuideLine">· 如需扫描学案或考试答卷，请返回左侧「一键扫描」</div>
             </div>
-            <span class="st-tag" id="rwStuStatusTag">未评</span>
-          </div>
-          <div class="rw-stu-time-row" id="rwTimeRow">
-            <span class="rw-latest-label">扫描时间</span>
-            <span class="rw-latest-time" id="rwLatestTime">2026-12-08 09:42</span>
-          </div>
-        </div>
-
-        <!-- 4. 错题 + 订正评语（最多 10 条可自定义） -->
-        <div class="rv-side-scroll" id="rwSideScroll">
-          <div class="rw-empty-notice" id="rwEmptyNotice" hidden></div>
-
-          <div class="rv-section" id="rvWrongSection">
-            <div class="rv-sec-hd"><span>错题<small class="rw-wrong-cnt" id="rvWrongCount">2 题</small></span><span class="rv-sec-hint">点击定位原卷</span></div>
-            <div class="rw-wrong-chips" id="rvWrongChips"></div>
-          </div>
-
-          <div class="rv-section" id="rvEvalSection">
-            <div class="rv-sec-hd">
-              <span>订正评语（选填）<small class="rw-cmt-cnt" id="rvCmtCount">8/10</small></span>
-              <button type="button" class="rw-cmt-edit-btn" id="rvManageCmtBtn">管理评语</button>
-            </div>
-
-            <div id="rvCmtPickMode">
-              <div class="rv-quick-tags" id="rvQuickTags"></div>
-              <textarea id="rvCommentInput" class="rv-textarea" rows="3" placeholder="点选快捷评语或手写评语（选填），将同步至学生/家长端…"></textarea>
-            </div>
-
-            <div class="rw-cmt-mgr" id="rvCmtMgrMode" hidden>
-              <div class="rw-cmt-mgr-list" id="rvCmtMgrList"></div>
-              <div class="rw-cmt-add-row" id="rvCmtAddRow">
-                <select id="rvNewCmtTone" class="rw-cmt-tone-sel" aria-label="评语倾向">
-                  <option value="pos">正向</option>
-                  <option value="neg">负向</option>
-                </select>
-                <input type="text" id="rvNewCmtInput" class="rw-cmt-add-inp" maxlength="24" placeholder="新增快捷评语…">
-                <button type="button" class="rw-cmt-add-btn" id="rvAddCmtBtn">添加</button>
-              </div>
-              <div class="rw-cmt-mgr-tip" id="rvCmtMgrTip">最多可保存 10 条常用评语</div>
+            <div class="sc-modal-actions">
+              <button type="button" class="sc-mbtn ghost" id="scNonHwCancel">取出纸张</button>
+              <button type="button" class="sc-mbtn primary" id="scNonHwSwitchNormal" data-proto-id="sc-nonhw-switch" data-proto-hotspot="true">切回「一键扫描」</button>
             </div>
           </div>
         </div>
 
-        <!-- 5. 一键 A/B/C/D 评级区 -->
-        <footer class="rv-footer" id="rwFooter">
-          <div class="rw-grade-hd">
-            <span class="rw-grade-title">一键评定订正等级</span>
-            <label class="rv-auto-next">
-              <input type="checkbox" id="rvAutoNext" checked>
-              <span>评后自动下一位</span>
-            </label>
+        <!-- 扫描统计弹窗 -->
+        <div class="sc-modal-mask" id="scStatMask" hidden>
+          <div class="sc-modal wide" role="dialog" aria-modal="true" aria-labelledby="scStatTitle" data-proto-id="sc-stat-modal">
+            <div class="sc-stat-hd">
+              <h3 id="scStatTitle">今日扫描上传统计</h3>
+              <button type="button" class="sc-close-x" id="scStatClose" aria-label="关闭">×</button>
+            </div>
+            <div class="sc-stat-tabs">
+              <span class="sc-stab active">全部批次</span>
+              <span class="sc-stab-meta">区分「常规批改」与「订正留痕」，避免混淆</span>
+            </div>
+            <table class="sc-stat-table">
+              <thead><tr><th>时间</th><th>用途</th><th>识别作业 / 班级</th><th>张数</th><th>状态</th></tr></thead>
+              <tbody id="scStatTbody"></tbody>
+            </table>
           </div>
-          <div class="rw-abcd-grid" id="rwAbcdGrid" role="group" aria-label="A/B/C/D 一键评级">
-            <button type="button" class="rw-grade-btn g-a" data-grade-level="A" title="快捷键 A">
-              <span class="rw-g-letter">A</span>
-              <span class="rw-g-desc">全部订正了</span>
-            </button>
-            <button type="button" class="rw-grade-btn g-b" data-grade-level="B" title="快捷键 B">
-              <span class="rw-g-letter">B</span>
-              <span class="rw-g-desc">大部分订正了</span>
-            </button>
-            <button type="button" class="rw-grade-btn g-c" data-grade-level="C" title="快捷键 C">
-              <span class="rw-g-letter">C</span>
-              <span class="rw-g-desc">小部分订正了</span>
-            </button>
-            <button type="button" class="rw-grade-btn g-d" data-grade-level="D" title="快捷键 D">
-              <span class="rw-g-letter">D</span>
-              <span class="rw-g-desc">未订正</span>
-            </button>
-          </div>
-        </footer>
-      </aside>
-    </div>
-  </div>
-
-  <!-- 异常题卡核对与处理弹窗 -->
-  <div class="modal-mask rw-modal-mask" id="anomalyMask" hidden>
-    <div class="anomaly-modal" role="dialog" aria-modal="true" aria-labelledby="anomModalTitle">
-      <div class="sm-modal-hd">
-        <div class="anom-hd-left">
-          <h3 id="anomModalTitle">异常题卡处理</h3>
-          <span class="anom-hd-count" id="anomModalProgress">1 / 1</span>
         </div>
-        <button type="button" class="sc-close-x" id="anomModalClose" aria-label="关闭">×</button>
-      </div>
-      <div class="anom-body">
-        <div class="anom-list" id="anomList"></div>
-        <div class="anom-detail" id="anomDetail"></div>
       </div>
     </div>
-  </div>
+  </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script src="review.js"></script>
+  <script>
+    (function () {
+      const S = window.V2Store;
+      const $ = (id) => document.getElementById(id);
+      let state = S.loadState();
+      let scannerLayout = 'standalone';
+      let scanningTimer = null;
+      let autoResetTimer = null;
+      let toastTimer = null;
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      }
+
+      function persist() { S.saveState(state); }
+
+      function updateTeacherBadge() {
+        const stats = S.computeClassStats(state.classes['高二(6)班'], state.schoolSpotRatio);
+        $('demoTeacherPendingBadge').textContent = '订正 ' + stats.submittedCorr + '/' + stats.need;
+      }
+
+      function setScannerLayout(layout) {
+        if (scanningTimer) return;
+        if (autoResetTimer) { clearTimeout(autoResetTimer); autoResetTimer = null; }
+        scannerLayout = layout === 'inline' ? 'inline' : 'standalone';
+        $('scannerDevice').setAttribute('data-layout', scannerLayout);
+        document.querySelectorAll('.sc-scheme-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-sc-layout') === scannerLayout;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        $('scSchemeDesc').textContent = scannerLayout === 'standalone'
+          ? '独立一级入口直观醒目，支持带二维码或数字串的作业答卷订正留痕'
+          : '保留原 3 个左侧入口，在「一键扫描」右上角快速切换常规批改与订正留痕';
+        setScannerMode(state.scannerMode || 'correction');
+      }
+
+      function setScannerMode(mode) {
+        if (autoResetTimer) { clearTimeout(autoResetTimer); autoResetTimer = null; }
+        state.scannerMode = mode;
+        const isCorr = mode === 'correction';
+        const isStandalone = scannerLayout === 'standalone';
+
+        $('scannerDevice').setAttribute('data-mode', mode);
+        document.querySelectorAll('.sc-mode-opt').forEach((btn) => {
+          const active = btn.getAttribute('data-scan-mode') === mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', String(active));
+        });
+        document.querySelectorAll('.sc-nav-btn').forEach((btn) => {
+          const key = btn.getAttribute('data-sc-nav');
+          const active = isStandalone
+            ? (isCorr ? key === 'correction' : key === 'quick')
+            : (key === 'quick');
+          btn.classList.toggle('active', active);
+        });
+
+        $('scScopeBadge').hidden = !(isStandalone && isCorr);
+        $('scMiniScreenTxt').textContent = isCorr ? '作业订正' : '开始扫描';
+        $('scHint').textContent = isCorr
+          ? '支持带二维码或数字串的作业答卷，留痕不重新批改'
+          : '可扫描作业、学案以及新教育平台制作带二维码的考试答卷';
+        $('scStartBtn').textContent = isCorr ? '开始订正扫描' : '开始扫描';
+        $('scNonHwGuideLine').textContent = isStandalone
+          ? '· 如需扫描学案或考试答卷，请返回左侧「一键扫描」'
+          : '· 如需扫描学案或考试答卷，请切换至右上角「常规扫描」';
+        $('scNonHwSwitchNormal').textContent = isStandalone ? '切回「一键扫描」' : '切回「常规扫描」';
+        syncProtoState();
+      }
+
+      function renderScannerStatModal() {
+        $('scStatTbody').innerHTML = (state.scannerBatches || []).map((b) => {
+          const pill = b.type === 'correction'
+            ? '<span class="st-tag st-pending">订正留痕</span>'
+            : '<span class="st-tag st-resubmit">常规批改</span>';
+          return '<tr><td>' + S.escHtml(b.time) + '</td><td>' + pill + '</td><td>' + S.escHtml(b.title) + '</td><td>' + b.count + ' 张</td><td>' + S.escHtml(b.status) + '</td></tr>';
+        }).join('');
+      }
+
+      function runCorrectionScanBatch(viaAutoConvert) {
+        if (scanningTimer) return;
+        if (state.scannerBatchScanned) {
+          toast('本批 5 张演示订正卷已同步至教师端');
+          return;
+        }
+        if (viaAutoConvert) setScannerMode('correction');
+        $('scStatePill').className = 'sc-state-pill scanning';
+        $('scStateText').textContent = '正在扫描…（0 / 5 张）';
+        $('scIllustration').classList.add('is-scanning');
+        $('scStartBtn').disabled = true;
+
+        const totalSheets = 5;
+        let idx = 0;
+        scanningTimer = setInterval(() => {
+          idx += 1;
+          $('scStateText').textContent = '正在扫描…（' + idx + ' / ' + totalSheets + ' 张）';
+          $('scPendingUpload').textContent = (52 + idx) + '张待上传';
+          if (idx >= totalSheets) {
+            clearInterval(scanningTimer);
+            scanningTimer = null;
+            finishCorrectionScanBatch();
+          }
+        }, 480);
+      }
+
+      function finishCorrectionScanBatch() {
+        $('scIllustration').classList.remove('is-scanning');
+        $('scStatePill').className = 'sc-state-pill done';
+        $('scStateText').textContent = '扫描完成 · 已上传 5 张';
+        $('scPendingUpload').textContent = '52张待上传';
+        $('scStartBtn').disabled = false;
+
+        const cls6 = state.classes['高二(6)班'];
+        const nowLabel = S.formatNowExact();
+        const s6 = cls6.find((s) => s.id === 's6');
+        if (s6) { s6.status = 'pending'; s6.gradeLevel = null; s6.rounds.push({ round: (s6.rounds?.length || 0) + 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
+        const s10 = cls6.find((s) => s.id === 's10');
+        if (s10) { s10.status = 'pending'; s10.gradeLevel = null; s10.rounds.push({ round: 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
+        const s11 = cls6.find((s) => s.id === 's11');
+        if (s11) { s11.status = 'pending'; s11.gradeLevel = null; s11.rounds.push({ round: 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
+
+        state.scannerBatchScanned = true;
+        state.scannerBatches.unshift({
+          time: nowLabel,
+          type: 'correction',
+          title: '第一章 作业4 化学反应的热效应 · 高二(6)班',
+          count: 5,
+          status: '已同步（3归档/1分流/1异常）'
+        });
+        persist();
+        updateTeacherBadge();
+        toast('已扫描上传 5 张订正答卷至教师端');
+
+        autoResetTimer = setTimeout(() => {
+          autoResetTimer = null;
+          if (state.scannerMode === 'correction') {
+            setScannerMode('normal');
+            $('scStatePill').className = 'sc-state-pill';
+            $('scStateText').textContent = scannerLayout === 'standalone'
+              ? '已自动返回「一键扫描」· 待扫描…'
+              : '已自动恢复常规模式 · 待扫描…';
+          }
+        }, 3200);
+      }
+
+      function closeAllModals() {
+        $('scDetectMask').hidden = true;
+        $('scNonHwMask').hidden = true;
+        $('scStatMask').hidden = true;
+      }
+
+      function getProtoState() {
+        if (!$('scDetectMask').hidden) return 'detect-modal';
+        if (!$('scNonHwMask').hidden) return 'nonhw-modal';
+        if (!$('scStatMask').hidden) return 'stat-modal';
+        if (state.scannerMode === 'normal') return 'normal';
+        if (scannerLayout === 'inline') return 'inline';
+        return 'default';
+      }
+
+      function syncProtoState() {
+        document.documentElement.dataset.protoState = getProtoState();
+      }
+
+      function enterProtoState(stateId) {
+        const valid = new Set(['default', 'inline', 'normal', 'detect-modal', 'nonhw-modal', 'stat-modal']);
+        if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+        closeAllModals();
+        if (stateId === 'default') {
+          state.scannerMode = 'correction';
+          setScannerLayout('standalone');
+        } else if (stateId === 'inline') {
+          state.scannerMode = 'correction';
+          setScannerLayout('inline');
+        } else if (stateId === 'normal') {
+          state.scannerMode = 'normal';
+          setScannerLayout('standalone');
+        } else if (stateId === 'detect-modal') {
+          state.scannerMode = 'normal';
+          setScannerLayout('standalone');
+          $('scDetectMask').hidden = false;
+        } else if (stateId === 'nonhw-modal') {
+          state.scannerMode = 'correction';
+          setScannerLayout('standalone');
+          $('scNonHwMask').hidden = false;
+        } else if (stateId === 'stat-modal') {
+          renderScannerStatModal();
+          $('scStatMask').hidden = false;
+        }
+        syncProtoState();
+      }
+
+      document.querySelectorAll('.sc-scheme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (scanningTimer) { toast('正在扫描中，请等待本批结束后切换方案'); return; }
+          setScannerLayout(btn.getAttribute('data-sc-layout'));
+        });
+      });
+      document.querySelectorAll('.sc-mode-opt').forEach((btn) => {
+        btn.addEventListener('click', () => { if (!scanningTimer) setScannerMode(btn.getAttribute('data-scan-mode')); });
+      });
+      document.querySelectorAll('.sc-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nav = btn.getAttribute('data-sc-nav');
+          if (scanningTimer) { toast('正在扫描中，请等待本批结束'); return; }
+          if (scannerLayout === 'standalone') {
+            if (nav === 'quick') { setScannerMode('normal'); return; }
+            if (nav === 'correction') { setScannerMode('correction'); return; }
+            toast('演示聚焦「一键扫描」与「作业订正」流程');
+          } else {
+            if (nav !== 'quick') toast('演示聚焦「一键扫描」订正流程');
+          }
+        });
+      });
+      $('scSettingsBtn').addEventListener('click', () => {
+        toast(scannerLayout === 'standalone'
+          ? '扫描仪设置：「作业订正」扫完或闲置 3 分钟自动返回「一键扫描」'
+          : '扫描仪设置：订正模式闲置 3 分钟自动恢复常规扫描');
+      });
+      $('scStartBtn').addEventListener('click', () => {
+        if (state.scannerMode === 'correction') runCorrectionScanBatch(false);
+        else toast(scannerLayout === 'standalone'
+          ? '常规批改扫描：点击左侧「作业订正」体验二次扫描留痕'
+          : '常规批改扫描：切到「订正扫描」体验二次扫描留痕');
+      });
+      $('scDetectCancel').addEventListener('click', () => { $('scDetectMask').hidden = true; syncProtoState(); });
+      $('scDetectOverwrite').addEventListener('click', () => { $('scDetectMask').hidden = true; syncProtoState(); toast('已按常规重扫覆盖原扫描图'); });
+      $('scDetectConvert').addEventListener('click', () => { $('scDetectMask').hidden = true; runCorrectionScanBatch(true); syncProtoState(); });
+      $('scNonHwCancel').addEventListener('click', () => { $('scNonHwMask').hidden = true; syncProtoState(); });
+      $('scNonHwSwitchNormal').addEventListener('click', () => {
+        $('scNonHwMask').hidden = true;
+        setScannerMode('normal');
+        toast(scannerLayout === 'standalone' ? '已切回「一键扫描」，可扫描学案与考试答卷' : '已切回「常规扫描」，可扫描学案与考试答卷');
+      });
+      $('scNonHwMask').addEventListener('click', (e) => { if (e.target === $('scNonHwMask')) { $('scNonHwMask').hidden = true; syncProtoState(); } });
+      $('scStatLink').addEventListener('click', () => { renderScannerStatModal(); $('scStatMask').hidden = false; syncProtoState(); });
+      $('scStatClose').addEventListener('click', () => { $('scStatMask').hidden = true; syncProtoState(); });
+      $('scStatMask').addEventListener('click', (e) => { if (e.target === $('scStatMask')) { $('scStatMask').hidden = true; syncProtoState(); } });
+
+      $('btnResetDemo').addEventListener('click', () => {
+        if (scanningTimer) { clearInterval(scanningTimer); scanningTimer = null; }
+        if (autoResetTimer) { clearTimeout(autoResetTimer); autoResetTimer = null; }
+        state = S.resetState();
+        closeAllModals();
+        $('scStatePill').className = 'sc-state-pill';
+        $('scStateText').textContent = '待扫描…';
+        $('scPendingUpload').textContent = '52张待上传';
+        $('scIllustration').classList.remove('is-scanning');
+        $('scStartBtn').disabled = false;
+        state.scannerMode = 'correction';
+        setScannerLayout('standalone');
+        updateTeacherBadge();
+        toast('已重置全部演示数据');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { closeAllModals(); syncProtoState(); }
+      });
+      window.addEventListener('storage', (e) => { if (e.key === S.STORE_KEY) { state = S.loadState(); updateTeacherBadge(); } });
+
+      window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+      state.scannerMode = 'correction';
+      setScannerLayout('standalone');
+      updateTeacherBadge();
+      syncProtoState();
+    })();
+  </script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "review", "aiNavigation": null, "states": [{"id": "default", "title": "订正评阅 · 单页（默认）", "kind": "default"}, {"id": "dual", "title": "订正评阅 · 双页对开", "kind": "adapter"}, {"id": "compare", "title": "原卷 / 订正卷对比", "kind": "adapter"}, {"id": "roster", "title": "逐份检查 · 展开名单", "kind": "adapter"}, {"id": "unsubmitted", "title": "未交订正名单弹层", "kind": "adapter"}, {"id": "anomaly", "title": "异常题卡处理弹窗", "kind": "adapter"}, {"id": "comment-mgr", "title": "管理快捷评语", "kind": "adapter"}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "scanner", "aiNavigation": null, "states": [{"id": "default", "title": "作业订正（方案2 · 左侧独立入口）", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["sc-nav-correction", "sc-start-btn", "sc-stat-link"]}}, {"id": "inline", "title": "一键扫描内切（方案1）", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sc-mode-corr", "sc-start-btn"]}}, {"id": "normal", "title": "一键扫描 · 常规批改模式", "kind": "adapter"}, {"id": "detect-modal", "title": "防错拦截 · 重复扫描转订正弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sc-detect-convert"]}}, {"id": "nonhw-modal", "title": "防错拦截 · 仅支持作业弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sc-nonhw-switch"]}}, {"id": "stat-modal", "title": "今日扫描上传统计弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": []}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {
@@ -723,6 +1076,7 @@
         ['#fbfbfb', '白色'], ['#ec4954', '红色'], ['#ff9f29', '橙色']
     ];
     const DEFAULT_PIN = '#2563eb', INK = '#191919', STROKE = '#4e5560', ON_BLUE = '#ffffff';
+    const DEFAULT_PIN_SIZE = 26, MIN_PIN_SIZE = 14, MAX_PIN_SIZE = 56;
     const PIN_COLORS = [
         [DEFAULT_PIN, '默认蓝色'],
         ['#acbcd1', '灰蓝'], ['#ff9e93', '珊瑚'], ['#ff9e47', '橙色'], ['#fdd143', '黄色'], ['#9dc4ff', '浅蓝'],
@@ -735,7 +1089,7 @@
     }
     function pinStyle(value) {
         const style = value && typeof value === 'object' ? value : {};
-        return { size: Number.isInteger(style.size) && style.size >= 24 && style.size <= 56 ? style.size : 36,
+        return { size: Number.isInteger(style.size) && style.size >= MIN_PIN_SIZE && style.size <= MAX_PIN_SIZE ? style.size : DEFAULT_PIN_SIZE,
             ...(/^#[0-9a-f]{6}$/i.test(style.color || '') ? { color: style.color.toLowerCase() } : {}) };
     }
     function applyPin(element, note, value) {
@@ -753,10 +1107,11 @@
     function applyPinSize(element, value) {
         const {size} = pinStyle(value);
         element.style.setProperty('--pin-size', size + 'px');
-        element.style.setProperty('--pin-font', Math.round(size*13/36) + 'px');
-        element.style.setProperty('--pin-padding', Math.round(size*8/36) + 'px');
+        element.style.setProperty('--pin-font', Math.max(10, Math.round(7 + size * 6 / 36)) + 'px');
+        element.style.setProperty('--pin-padding', Math.max(4, Math.round(size * 8 / 36)) + 'px');
+        element.style.setProperty('--pin-border', Math.max(1.5, Math.min(3, Math.round(size / 6) / 2)) + 'px');
     }
-    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, pinColor, pinStyle, applyPin, applyPinSize };
+    window.ProtoAppearance = { TEXT_COLORS, PIN_COLORS, DEFAULT_PIN, DEFAULT_PIN_SIZE, MIN_PIN_SIZE, MAX_PIN_SIZE, pinColor, pinStyle, applyPin, applyPinSize };
 })();
 
 </script>
@@ -1073,6 +1428,101 @@
         }
         occupied.push({ left: placed.x, right: placed.x + width, top: placed.y - height, bottom: placed.y });
         return placed;
+    }
+    const GUIDE_CONTENT_TAGS = new Set(['IMG', 'SVG', 'CANVAS', 'VIDEO', 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A', 'I']);
+    const GUIDE_CONTENT_ROLES = new Set(['button', 'tab', 'checkbox', 'radio', 'switch', 'menuitem', 'link', 'option']);
+    function rectsOverlap(a, b, pad = 0) {
+        return a.left < b.right + pad && a.right + pad > b.left && a.top < b.bottom + pad && a.bottom + pad > b.top;
+    }
+    function textOverlapsRect(el, target) {
+        if (!el || !el.childNodes?.length || typeof document.createRange !== 'function') return false;
+        let range = null;
+        for (const child of el.childNodes) {
+            if (child.nodeType !== 3 || !child.nodeValue || !child.nodeValue.trim()) continue;
+            try {
+                if (!range) range = document.createRange();
+                range.selectNodeContents(child);
+                for (const r of range.getClientRects()) {
+                    if (r.width > 0.5 && r.height > 0.5 && rectsOverlap(r, target, 1)) return true;
+                }
+            } catch (_) { /* ignore */ }
+        }
+        return false;
+    }
+    function guideTagPosition(box, tagWidth, tagHeight, occupied = [], viewportWidth = innerWidth, viewportHeight = innerHeight, triggerEl = null) {
+        const gap = 4, margin = 2;
+        const w = Math.max(tagWidth || 30, 16), h = Math.max(tagHeight || 18, 14);
+        const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
+        const cx = box.left + (box.width - w) / 2;
+        const cy = box.top + (box.height - h) / 2;
+        const candidates = [
+            { placement: 'bottom', x: cx, y: box.bottom + gap, bias: 0 },
+            { placement: 'bottom-start', x: box.left, y: box.bottom + gap, bias: 1 },
+            { placement: 'bottom-end', x: box.right - w, y: box.bottom + gap, bias: 2 },
+            { placement: 'bottom-far', x: cx, y: box.bottom + gap + 8, bias: 3 },
+            { placement: 'top', x: cx, y: box.top - h - gap, bias: 5 },
+            { placement: 'top-start', x: box.left, y: box.top - h - gap, bias: 6 },
+            { placement: 'top-end', x: box.right - w, y: box.top - h - gap, bias: 7 },
+            { placement: 'right', x: box.right + gap, y: cy, bias: 9 },
+            { placement: 'left', x: box.left - w - gap, y: cy, bias: 10 },
+        ];
+        const samples = [[0.5, 0.5], [0.12, 0.2], [0.88, 0.2], [0.12, 0.8], [0.88, 0.8]];
+        const maxContainerArea = Math.max(1, viewportWidth * viewportHeight * 0.35);
+
+        function contentPenalty(cand) {
+            let penalty = 0;
+            if (cand.left < margin || cand.top < margin || cand.right > viewportWidth - margin || cand.bottom > viewportHeight - margin) {
+                penalty += 1000;
+            }
+            if (rectsOverlap(cand, box, 0)) penalty += 120;
+            for (const occ of occupied) {
+                if (rectsOverlap(cand, occ, 3)) penalty += 90;
+            }
+            if (typeof document.elementsFromPoint !== 'function') return penalty;
+            const seen = new Set();
+            let hitText = false, hitControl = false;
+            for (const [u, v] of samples) {
+                const px = cand.left + w * u, py = cand.top + h * v;
+                if (px < 0 || py < 0 || px > viewportWidth || py > viewportHeight) continue;
+                let stack;
+                try { stack = document.elementsFromPoint(px, py); } catch (_) { continue; }
+                for (const el of stack) {
+                    if (!el || seen.has(el) || el === document.documentElement || el === document.body || owned(el)) continue;
+                    seen.add(el);
+                    if (!hitText && textOverlapsRect(el, cand)) hitText = true;
+                    if (!hitControl) {
+                        const isTriggerAncestor = triggerEl && (el === triggerEl || (typeof el.contains === 'function' && el.contains(triggerEl)));
+                        const tag = el.tagName;
+                        const role = (el.getAttribute?.('role') || '').toLowerCase();
+                        if (!isTriggerAncestor && (GUIDE_CONTENT_TAGS.has(tag) || GUIDE_CONTENT_ROLES.has(role))) {
+                            const er = el.getBoundingClientRect?.();
+                            const ew = er ? (Number.isFinite(er.width) ? er.width : (er.right - er.left)) : 0;
+                            const eh = er ? (Number.isFinite(er.height) ? er.height : (er.bottom - er.top)) : 0;
+                            if (!er || ew * eh <= maxContainerArea) hitControl = true;
+                        }
+                    }
+                    if (hitText && hitControl) break;
+                }
+                if (hitText && hitControl) break;
+            }
+            if (hitText) penalty += 100;
+            if (hitControl) penalty += 80;
+            return penalty;
+        }
+
+        let best = null;
+        for (const item of candidates) {
+            const cand = { left: item.x, top: item.y, right: item.x + w, bottom: item.y + h };
+            const collision = contentPenalty(cand);
+            const score = collision + item.bias;
+            if (!best || score < best.score) best = { ...item, cand, score, collision };
+            if (collision === 0 && item.bias === 0) break;
+        }
+        const finalLeft = clamp(best.cand.left, margin, viewportWidth - w - margin);
+        const finalTop = clamp(best.cand.top, margin, viewportHeight - h - margin);
+        const rect = { left: finalLeft, top: finalTop, right: finalLeft + w, bottom: finalTop + h };
+        occupied.push(rect);
+        return { left: finalLeft, top: finalTop, dx: finalLeft - box.left, dy: finalTop - box.top, placement: best.placement, rect };
     }
     function inBox(box) {
         const nodes = [
@@ -1521,6 +1971,7 @@
         placement,
         point,
         pinPosition,
+        guideTagPosition,
         at,
         inBox,
         currentIds,
@@ -1796,12 +2247,12 @@
     const style = document.createElement('style');
     style.setAttribute('data-prototype-owned', '');
     style.textContent = `
-.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,36px);height:var(--pin-size,36px);padding:0 var(--pin-padding,8px);border:3px solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,13px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(16,24,40,.24);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
+.__review_pin{position:absolute;box-sizing:border-box;display:grid;place-items:center;min-width:var(--pin-size,26px);height:var(--pin-size,26px);padding:0 var(--pin-padding,6px);border:var(--pin-border,2px) solid #fff;border-radius:50% 50% 50% 2px;background:#2563eb;color:#fff;font:600 var(--pin-font,11px)/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 3px 10px rgba(16,24,40,.22);transform:translateY(-100%);cursor:pointer;pointer-events:auto;}
 .__review_pin:hover{background:#1d4ed8;}
 .__review_pin:not(.__stale){background:var(--pin-fill);color:var(--pin-ink);border-color:var(--pin-stroke);}
 .__review_pin:not(.__stale):hover{background:var(--pin-fill);filter:brightness(.96);}
 .__review_pin.__stale{background:#626b78;cursor:default;}
-.__review_pin.__review_selected{outline:3px solid #2563eb;outline-offset:3px;z-index:2;}
+.__review_pin.__review_selected{outline:2px solid #2563eb;outline-offset:2px;z-index:2;}
 @media(prefers-color-scheme:dark){.__review_pin{border-color:#121519;}}
 .__review_pop{position:fixed;box-sizing:border-box;z-index:2147482001;width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);overflow:visible;border:1px solid #d8dee3;border-radius:10px;background:#fff;color:#1a1d23;font:14px/1.7 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 8px 24px rgba(16,24,40,.24);display:none;}
 .__review_pop_body{box-sizing:border-box;max-height:calc(100vh - 36px);overflow:auto;overscroll-behavior:contain;padding:4px 14px 12px;border-radius:inherit;}
@@ -1828,27 +2279,23 @@
 .__review_pop table{border-collapse:collapse;width:100%;}.__review_pop th,.__review_pop td{border:1px solid #d8dee3;padding:6px;text-align:left;}
 @media(prefers-color-scheme:dark){.__review_pop th,.__review_pop td{border-color:#363c44;}}
 .__review_pop blockquote{border-left:3px solid #d8dee3;margin:8px 0;padding:2px 12px;color:#4e5560;}.__review_pop a{color:#2563eb;}.__review_pop hr{border:0;border-top:1px solid #d8dee3;}
-/* 点击引导：与操作界面 .pa-guide 同式——亮黄色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
-   描边让原型继续接收真实 hover 和 click。仅设置特定值的角标可点击。
-   偏离 DESIGN_MASTER --accent-amber #b45309（实看发褐）：框线 #d97706（白底 3.19:1），标签 #fbbf24 配深棕字 #5c3300（6.52:1）。
-   固定浅色、不随 prefers-color-scheme 切换：引导叠在原型页面上，颜色跟随页面而非系统。 */
-.__review_guide{--g-line:#d97706;--g-fill:#fbbf24;--g-ink:#5c3300;position:absolute;box-sizing:border-box;margin:0;padding:0;border:2px dashed var(--g-line);border-radius:0 8px 8px 8px;background:rgba(251,191,36,.10);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
-.__review_guide:hover{border-style:solid;background:rgba(251,191,36,.30);box-shadow:0 0 0 3px rgba(251,191,36,.38);}
-.__review_guide:active{background:rgba(251,191,36,.45);}
+/* 点击引导：与操作界面 .pa-guide 同式——醒目暖橙色系，与蓝色水滴序号在 色相 / 形状 / 动效 三方面区分。
+   描边让原型继续接收真实 hover 和 click；外置于右上外侧的紧凑暖橙胶囊（白边实底 + 动态点击小图标 + 隐藏标注数），与目标元素错开不遮挡。
+   完整说明保留在 title / aria-label；固定浅色、不随 prefers-color-scheme 切换。 */
+.__review_guide{--g-line:#ea580c;--g-fill:#ea580c;--g-ink:#ffffff;position:absolute;box-sizing:border-box;margin:0;padding:0;border:1.5px dashed rgba(234,88,12,.78);border-radius:8px;background:rgba(249,115,22,.07);pointer-events:none;transition:background-color 150ms ease-out,border-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide:hover{border-style:solid;border-color:var(--g-line);background:rgba(249,115,22,.18);box-shadow:0 0 0 2px rgba(234,88,12,.26);}
+.__review_guide:active{background:rgba(249,115,22,.28);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
-.__review_guide_tag{position:absolute;box-sizing:border-box;left:-2px;top:-2px;transform:translateY(-100%);display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 5px;border:1px solid var(--g-line);border-radius:6px 6px 6px 0;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none;animation:__rvGuideTag 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
-.__review_guide_tag svg{width:10px;height:10px;animation:__rvGuideBob 1.8s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag svg{width:11px;height:11px;flex:none;overflow:visible;}
+.__review_guide_ptr{transform-origin:4.5px 4.5px;animation:__rvGuideTap 2s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_ring{transform-origin:4.5px 4.5px;opacity:0;animation:__rvGuideRipple 2s ease-out infinite;animation-delay:var(--g-delay,0s);}
+.__review_guide_count{line-height:1;}
 .__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
-.__review_guide:hover .__review_guide_tag{animation:none;box-shadow:0 0 0 3px rgba(251,191,36,.38);}
-.__review_guide.__review_guide_below{border-radius:8px 8px 8px 0;}
-.__review_guide.__review_guide_below .__review_guide_tag{top:auto;bottom:-2px;transform:translateY(100%);border-radius:0 6px 6px 6px;}
-.__review_guide.__review_guide_end{border-radius:8px 0 8px 8px;}
-.__review_guide.__review_guide_end .__review_guide_tag{left:auto;right:-2px;border-radius:6px 6px 0 6px;}
-.__review_guide.__review_guide_below.__review_guide_end{border-radius:8px 8px 0 8px;}
-.__review_guide.__review_guide_below.__review_guide_end .__review_guide_tag{border-radius:6px 0 6px 6px;}
-@keyframes __rvGuideTag{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,0),0 1px 2px rgba(92,51,0,.18);}50%{box-shadow:0 0 0 4px rgba(251,191,36,.42),0 1px 2px rgba(92,51,0,.18);}}
-@keyframes __rvGuideBob{0%,100%{transform:translateY(-1px);}50%{transform:translateY(1px);}}
-@media(prefers-reduced-motion:reduce){.__review_guide_tag,.__review_guide_tag svg{animation:none;}}
+.__review_guide:hover .__review_guide_tag{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+@keyframes __rvGuideTap{0%,55%,100%{transform:translate(0,0) scale(1);}18%{transform:translate(-.4px,-.4px) scale(.86);}32%{transform:translate(0,0) scale(1);}}
+@keyframes __rvGuideRipple{0%,14%{opacity:0;transform:scale(.45);}22%{opacity:.85;transform:scale(.75);}56%,100%{opacity:0;transform:scale(1.75);}}
+@media(prefers-reduced-motion:reduce){.__review_guide_ptr,.__review_guide_ring{animation:none;}.__review_guide_ring{opacity:.45;transform:scale(1);}}
 `;
     (document.head || document.documentElement).appendChild(style);
 
@@ -2090,7 +2537,7 @@
             pin.setAttribute('aria-controls', '__review_popover');
             pin.setAttribute('aria-expanded', String(popNoteId === n.id && pop?.style.display === 'block'));
             const placed = window.ProtoAnchors.pinPosition
-                ? window.ProtoAnchors.pinPosition(found.point.x, found.point.y, pin.offsetWidth || 36, pin.offsetHeight || 36, occupied)
+                ? window.ProtoAnchors.pinPosition(found.point.x, found.point.y, pin.offsetWidth || 22, pin.offsetHeight || 22, occupied)
                 : found.point;
             pin.style.left = placed.x + 'px';
             pin.style.top = placed.y + 'px';
@@ -2128,7 +2575,7 @@
             if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
             if (g.actionKey === actionKey) g.notes.push(n);
         }
-        const GICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+        const GICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle class="__review_guide_ring" cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.35"/><path class="__review_guide_ptr" d="M4.5 4.5L7.4 13.4L9.2 10.1L12.6 8.3L4.5 4.5Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>';
         const existing = [...glayer.querySelectorAll('.__review_guide')];
         const alive = new Set();
         let gi = existing.length;   // 新建引导错峰呼吸（与 proto-annotate.js 一致）：负 delay 立处不同相位
@@ -2151,18 +2598,23 @@
                 glayer.appendChild(guide);
             }
             guide.__rvTarget = g.target;
-            const safeLabel = String(g.label).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
-            const html = '<span class="__review_guide_tag">' + GICON + '<span>' + safeLabel + ' · ' + g.notes.length + '</span></span>';
+            const html = '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
             const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
             guide.toggleAttribute('data-action', actionable);
             guide.toggleAttribute('inert', !actionable);
             guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
             guide.setAttribute('aria-label', guide.title);
-            guide.style.left = left + 'px'; guide.style.top = top + 'px';
-            guide.style.width = (right - left) + 'px'; guide.style.height = (bottom - top) + 'px';
-            guide.classList.toggle('__review_guide_below', top < 24);            // 贴顶时标签改挂底边，不被视口切掉
-            guide.classList.toggle('__review_guide_end', left + 84 > innerWidth); // 贴右时标签改挂右角
+            const box = { left, top, right, bottom, width: right - left, height: bottom - top };
+            guide.style.left = box.left + 'px'; guide.style.top = box.top + 'px';
+            guide.style.width = box.width + 'px'; guide.style.height = box.height + 'px';
+            const tagEl = guide.querySelector('.__review_guide_tag');
+            if (tagEl && window.ProtoAnchors?.guideTagPosition) {
+                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || 32, tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
+                tagEl.style.left = placedTag.dx + 'px';
+                tagEl.style.top = placedTag.dy + 'px';
+                tagEl.dataset.placement = placedTag.placement;
+            }
             alive.add(guide);
         });
         existing.forEach(x => { if (!alive.has(x)) x.remove(); });

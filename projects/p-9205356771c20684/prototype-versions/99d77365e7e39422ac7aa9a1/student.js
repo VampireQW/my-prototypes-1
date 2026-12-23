@@ -5,7 +5,7 @@
   const S = window.V2Store;
   const $ = (id) => document.getElementById(id);
   const qs = new URLSearchParams(window.location.search);
-  const isEmbed = qs.get('embed') === '1' || (window.self !== window.top);
+  const isEmbed = qs.get('embed') === '1';
   if (isEmbed) document.body.classList.add('is-embed');
 
   let state = S.loadState();
