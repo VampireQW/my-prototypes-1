@@ -467,8 +467,22 @@
 .marker-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .marker-name .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); opacity: .25; flex: none; }
 .marker-row.drawn .dot { opacity: 1; }
-.marker-row-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.marker-row-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .marker-row-actions .link { font-size: 12px; }
+.marker-digits {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--text-3); white-space: nowrap;
+}
+.marker-digits select {
+  height: 24px; padding: 0 2px;
+  border: 1px solid var(--line); border-radius: 4px;
+  background: #fff; color: var(--text); font-size: 12px;
+  cursor: pointer;
+}
+.marker-digits select:focus-visible {
+  outline: none; border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(22, 119, 255, .12);
+}
 
 /* 保存表单 */
 .save-form { margin-top: 2px; }

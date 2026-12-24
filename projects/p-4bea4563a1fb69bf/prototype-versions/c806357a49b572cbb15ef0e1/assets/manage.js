@@ -33,6 +33,7 @@
   var confirmOk = $('#confirmOk');
   var confirmAction = null;
 
+  var appEl = $('#app');
   var editorMask = $('#editorMask');
   var editorBody = $('#editorBody');
   var editorTitle = $('#editorTitle');
@@ -77,6 +78,9 @@
   var pdfNext = $('#pdfNext');
   var pdfPageInfo = $('#pdfPageInfo');
 
+  var STUDENT_NO_DIGITS = [5, 6, 7, 8, 9, 10, 11, 12];
+  var DEFAULT_STUDENT_NO_DIGITS = 5;
+
   var ed = newEditorState();
 
   function newEditorState() {
@@ -89,6 +93,7 @@
       cropped: '',
       regions: [],
       activeType: null,
+      studentNoDigits: DEFAULT_STUDENT_NO_DIGITS,
       defaultGroup: '',
       editingId: null,
       original: null,
@@ -493,12 +498,29 @@
   });
 
   /* ---- 卡头预览 ---- */
+  function normalizeStudentNoDigits(value) {
+    var n = parseInt(value, 10);
+    return STUDENT_NO_DIGITS.indexOf(n) > -1 ? n : DEFAULT_STUDENT_NO_DIGITS;
+  }
+
+  function cloneRegion(r) {
+    var out = { type: r.type, x: r.x, y: r.y, w: r.w, h: r.h };
+    if (r.type === 'studentNo') out.digits = normalizeStudentNoDigits(r.digits);
+    return out;
+  }
+
+  function regionLabel(r) {
+    var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
+    if (!def) return '';
+    return r.type === 'studentNo' ? def.name + ' ' + normalizeStudentNoDigits(r.digits) + '位' : def.name;
+  }
+
   function regionsHtml(regions) {
     return (regions || []).map(function (r) {
       var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
       if (!def) return '';
       return '<div class="region" style="--c:' + def.color + ';left:' + (r.x * 100) + '%;top:' + (r.y * 100) + '%;width:' + (r.w * 100) + '%;height:' + (r.h * 100) + '%">' +
-        '<span class="region-tag">' + def.name + '</span></div>';
+        '<span class="region-tag">' + regionLabel(r) + '</span></div>';
     }).join('');
   }
 
@@ -511,7 +533,7 @@
     var chips = (card.regions || []).map(function (r) {
       var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
       if (!def) return '';
-      return '<span class="region-chip" style="--c:' + def.color + '"><i></i>' + def.name + '</span>';
+      return '<span class="region-chip" style="--c:' + def.color + '"><i></i>' + regionLabel(r) + '</span>';
     }).join('');
     previewMeta.innerHTML =
       '<div class="pm-row"><span class="g-tag">' + CH.esc(CH.groupName(state, card.groupId)) + '</span>' +
@@ -669,6 +691,13 @@
   function syncBodyLock() {
     var locked = !editorMask.hidden || !previewMask.hidden || !confirmMask.hidden;
     document.body.classList.toggle('modal-open', locked);
+    if (editorMask.hidden) {
+      appEl.removeAttribute('aria-hidden');
+      appEl.removeAttribute('inert');
+    } else {
+      appEl.setAttribute('aria-hidden', 'true');
+      appEl.setAttribute('inert', '');
+    }
   }
 
   /* ================= 卡头编辑器 ================= */
@@ -747,13 +776,16 @@
       ? card.groupId : '';
     ed.defaultGroup = origGid;
     ed.handwritten = !!card.handwritten;
+    var savedDigits = DEFAULT_STUDENT_NO_DIGITS;
+    (card.regions || []).forEach(function (r) {
+      if (r.type === 'studentNo') savedDigits = normalizeStudentNoDigits(r.digits);
+    });
+    ed.studentNoDigits = savedDigits;
     ed.original = {
       name: card.name,
       groupId: origGid,
       handwritten: !!card.handwritten,
-      regions: JSON.stringify((card.regions || []).map(function (r) {
-        return { type: r.type, x: r.x, y: r.y, w: r.w, h: r.h };
-      })),
+      regions: JSON.stringify((card.regions || []).map(cloneRegion)),
       thumb: card.thumb
     };
     resetDzText();
@@ -771,9 +803,7 @@
       ed.originalCrop = cloneCrop(ed.crop);
       ed.cropDirty = false;
       ed.cropped = card.thumb;
-      ed.regions = (card.regions || []).map(function (r) {
-        return { type: r.type, x: r.x, y: r.y, w: r.w, h: r.h };
-      });
+      ed.regions = (card.regions || []).map(cloneRegion);
       cropImg.src = card.thumb;
       cropFloatTip.hidden = true;
       editorMask.hidden = false;
@@ -891,6 +921,7 @@
       if (cropChanged && hadRegions) {
         ed.regions = [];
         ed.activeType = null;
+        ed.studentNoDigits = DEFAULT_STUDENT_NO_DIGITS;
         toast('框选区域已更新，基础标识已重置');
       }
     }
@@ -920,10 +951,7 @@
   }
 
   function renderSummary() {
-    var names = ed.regions.map(function (r) {
-      var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
-      return def ? def.name : '';
-    }).filter(Boolean);
+    var names = ed.regions.map(regionLabel).filter(Boolean);
     var regionLine = names.length
       ? '已绘制 ' + names.length + '/4 个基础标识（' + names.join(' / ') + '）'
       : '未绘制基础标识';
@@ -970,7 +998,7 @@
     if (ed.crop) goStep(2);
     else toast('请先框选卡头区域');
   });
-  $('#btnNewCard').addEventListener('click', function () { openEditor(); });
+  $('#btnNewCard').addEventListener('click', function () { if (!editorMask.hidden) return; openEditor(); });
   btnNext.addEventListener('click', function () {
     if (ed.step === 1) goStep(2);
     else if (ed.step === 2) goStep(3);
@@ -1134,6 +1162,7 @@
       var hadRegions = ed.regions.length > 0;
       ed.regions = [];
       ed.activeType = null;
+      ed.studentNoDigits = DEFAULT_STUDENT_NO_DIGITS;
       loadEditorImage(dataUrl, function () {
         updatePdfPager();
         toast('已切换到第 ' + target + ' 页' + (hadRegions ? '，基础标识已重置' : ''));
@@ -1161,6 +1190,7 @@
       ed.cropped = '';
       ed.regions = [];
       ed.activeType = null;
+      ed.studentNoDigits = DEFAULT_STUDENT_NO_DIGITS;
       cropImg.src = url;
       cropFloatTip.hidden = false;
       goStep(2);
@@ -1339,10 +1369,20 @@
     markerList.innerHTML = CH.TYPE_DEFS.map(function (def) {
       var drawn = ed.regions.some(function (r) { return r.type === def.key; });
       var active = ed.activeType === def.key;
+      var digitsHtml = '';
+      if (def.key === 'studentNo') {
+        var currentDigits = normalizeStudentNoDigits(ed.studentNoDigits);
+        digitsHtml = '<label class="marker-digits">位数' +
+          '<select data-role="digits" aria-label="填涂学号区位数">' +
+          STUDENT_NO_DIGITS.map(function (n) {
+            return '<option value="' + n + '"' + (n === currentDigits ? ' selected' : '') + '>' + n + '位</option>';
+          }).join('') +
+          '</select></label>';
+      }
       return '<div class="marker-row' + (drawn ? ' drawn' : '') + (active ? ' active' : '') +
         '" data-type="' + def.key + '" style="--c:' + def.color + '">' +
         '<span class="marker-name"><i class="dot"></i>' + def.name + '</span>' +
-        '<span class="marker-row-actions">' +
+        '<span class="marker-row-actions">' + digitsHtml +
         '<button class="link" type="button" data-act="draw">绘制</button>' +
         '<button class="link" type="button" data-act="clear"' + (drawn ? '' : ' disabled') + '>清除</button>' +
         '</span></div>';
@@ -1379,6 +1419,18 @@
     regionLayer.innerHTML = regionsHtml(ed.regions);
     finalRegionLayer.innerHTML = regionsHtml(ed.regions);
     renderMarkers();
+  });
+
+  markerList.addEventListener('change', function (e) {
+    var sel = e.target.closest('select[data-role="digits"]');
+    if (!sel) return;
+    ed.studentNoDigits = normalizeStudentNoDigits(sel.value);
+    var region = ed.regions.find(function (r) { return r.type === 'studentNo'; });
+    if (region) {
+      region.digits = ed.studentNoDigits;
+      regionLayer.innerHTML = regionsHtml(ed.regions);
+      finalRegionLayer.innerHTML = regionsHtml(ed.regions);
+    }
   });
 
   btnClearAll.addEventListener('click', function () {
@@ -1432,7 +1484,9 @@
     drawRect.hidden = true;
     if (!rect || rect.w < 0.02 || rect.h < 0.012) return;
     ed.regions = ed.regions.filter(function (r) { return r.type !== type; });
-    ed.regions.push({ type: type, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+    var region = { type: type, x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    if (type === 'studentNo') region.digits = normalizeStudentNoDigits(ed.studentNoDigits);
+    ed.regions.push(region);
     ed.activeType = null;
     regionLayer.innerHTML = regionsHtml(ed.regions);
     finalRegionLayer.innerHTML = regionsHtml(ed.regions);
