@@ -475,14 +475,14 @@
     </div>
 
     <div class="content">
-      <section class="card job-card">
+      <section class="card job-card" data-proto-id="job-card">
         <header class="card-head">
           <h2>作业管理</h2>
           <a class="link" href="index.html">管理卡头模板</a>
         </header>
         <div class="tpl-row">
           <span class="tpl-row-label">默认模板类型：</span>
-          <button class="tpl-select" id="tplSelect" type="button" aria-haspopup="dialog">
+          <button class="tpl-select" id="tplSelect" type="button" aria-haspopup="dialog" data-proto-id="tpl-select">
             <span class="tpl-select-text" id="tplSelectText">请选择模板类型</span>
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 6l4 4 4-4"/></svg>
           </button>
@@ -503,8 +503,8 @@
 </div>
 
 <!-- 模板类型选择弹窗 -->
-<div class="modal-mask" id="pickerMask" hidden>
-  <div class="picker-dialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+<div class="modal-mask" id="pickerMask" data-proto-reveal-by='[data-proto-id="tpl-select"]' data-proto-reveal-label="默认模板类型" hidden>
+  <div class="picker-dialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" data-proto-id="picker-dialog">
     <header class="picker-head">
       <div>
         <h2 id="pickerTitle">模板类型</h2>

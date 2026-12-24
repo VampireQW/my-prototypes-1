@@ -179,7 +179,8 @@ svg { display: block; }
 .btn.danger:hover { background: #f03e40; border-color: #f03e40; color: #fff; }
 .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
 .btn[hidden] { display: none; }
-.btn:disabled { background: #f2f3f5; border-color: #e5e6eb; color: #b4bac4; cursor: not-allowed; }
+.btn:disabled,
+.btn:disabled:hover { background: #f2f3f5; border-color: #e5e6eb; color: #b4bac4; cursor: not-allowed; }
 
 .link {
   display: inline-flex; align-items: center; gap: 3px;

@@ -476,16 +476,16 @@
 
     <div class="content">
       <section class="card page-head">
-        <div class="ph-text">
+        <div class="ph-text" data-proto-id="card-page-intro">
           <h1>卡头管理</h1>
           <p>维护答题卡卡头模板，供校本作业创建时选择；分组顺序决定模板选择弹窗中的展示顺序。</p>
         </div>
         <div class="ph-actions">
-          <div class="search">
+          <div class="search" data-proto-id="card-search">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7.2" cy="7.2" r="4.6"/><path d="M10.7 10.7L14 14"/></svg>
             <input id="searchInput" type="text" placeholder="搜索卡头名称" aria-label="搜索卡头名称">
           </div>
-          <button class="btn primary" id="btnNewCard">
+          <button class="btn primary" id="btnNewCard" data-proto-id="card-new-btn">
             <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>
             新建卡头
           </button>
@@ -493,7 +493,7 @@
       </section>
 
       <div class="manage-cols">
-        <section class="card groups-card">
+        <section class="card groups-card" data-proto-id="groups-panel">
           <header class="card-head groups-head">
             <h2>分组</h2>
             <div class="groups-head-right">
@@ -504,18 +504,18 @@
               </button>
             </div>
           </header>
-          <div class="group-list" id="groupList"></div>
-          <div class="group-foot">拖拽分组可调整顺序，模板选择弹窗将按此顺序展示；删除分组时，组内卡头会移至「未分组」。</div>
+          <div class="group-list" id="groupList" data-proto-id="groups-list"></div>
+          <div class="group-foot" data-proto-id="groups-foot-tip">拖拽分组可调整顺序，模板选择弹窗将按此顺序展示；删除分组时，组内卡头会移至「未分组」。</div>
         </section>
 
         <section class="card cards-card">
-          <header class="card-head">
+          <header class="card-head" data-proto-id="cards-list-head">
             <div>
               <h2 id="cardsTitle">全部卡头</h2>
               <span class="muted" id="cardsCountText">共 8 个卡头</span>
             </div>
           </header>
-          <div class="cards-grid" id="cardsGrid"></div>
+          <div class="cards-grid" id="cardsGrid" data-proto-id="cards-grid"></div>
         </section>
       </div>
     </div>
@@ -524,6 +524,8 @@
 
 <!-- 分组操作菜单 -->
 <div class="popmenu" id="groupMenu" hidden></div>
+<!-- 卡头分组下拉菜单 -->
+<div class="popmenu card-group-menu" id="cardGroupMenu" role="menu" aria-label="调整分组" hidden></div>
 
 <!-- 卡头预览 -->
 <div class="modal-mask" id="previewMask" hidden>
@@ -557,9 +559,9 @@
 </div>
 
 <!-- 新建卡头编辑器 -->
-<div class="modal-mask editor-mask" id="editorMask" hidden>
-  <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
-    <header class="editor-head">
+<div class="modal-mask editor-mask" id="editorMask" data-proto-reveal-by='[data-proto-id="card-new-btn"]' data-proto-reveal-label="新建卡头" hidden>
+  <div class="editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editorTitle" data-proto-id="editor-shell">
+    <header class="editor-head" data-proto-id="editor-head">
       <div class="editor-head-left">
         <button class="editor-back" id="editorClose" type="button" aria-label="返回卡头管理" title="返回卡头管理">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9.8 3.2L5 8l4.8 4.8"/></svg>
@@ -568,8 +570,8 @@
         <span class="editor-divider" aria-hidden="true"></span>
         <h2 id="editorTitle">新建卡头</h2>
       </div>
-      <div class="editor-steps" id="editorSteps" aria-label="制作步骤">
-        <button class="estep" type="button" data-step="1"><span class="num">1</span>上传图片</button>
+      <div class="editor-steps" id="editorSteps" aria-label="制作步骤" data-proto-id="editor-steps">
+        <button class="estep" type="button" data-step="1"><span class="num">1</span>上传 PDF</button>
         <span class="eline"></span>
         <button class="estep" type="button" data-step="2"><span class="num">2</span>框选卡头</button>
         <span class="eline"></span>
@@ -581,28 +583,34 @@
 
     <div class="editor-body" id="editorBody" data-step="1">
       <div class="editor-stage">
-        <div class="stage-pane pane-upload" data-pane="1">
-          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="上传卡头图片">
-            <svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.6">
-              <rect x="7" y="9" width="34" height="30" rx="3"/><circle cx="17" cy="19" r="3.2"/>
-              <path d="M7 33l9.5-9 7.5 7 6.5-6L41 33"/><path d="M24 22v-7M21 17.5l3-3 3 3"/>
+        <div class="stage-pane pane-upload" data-pane="1" data-proto-reveal-by='#editorSteps [data-step="1"]' data-proto-reveal-label="上传 PDF">
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="上传 PDF 文件" data-proto-id="pdf-dropzone">
+            <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M13 6h14l9 9v27H13z"/><path d="M27 6v9h9"/>
+              <path d="M18 27h12M18 33h8"/><path d="M24 39v-7M21 35l3-3 3 3"/>
             </svg>
-            <p class="dz-title">点击或拖拽上传卡头图片</p>
-            <p class="dz-sub">支持 JPG、PNG，建议使用清晰的扫描件，单张不超过 10MB</p>
-            <input type="file" id="fileInput" accept="image/*" hidden>
+            <p class="dz-title">点击或拖拽上传 PDF 文件</p>
+            <p class="dz-sub">支持 PDF 格式的试卷或答题卡，单份不超过 20MB</p>
+            <input type="file" id="fileInput" accept=".pdf,application/pdf" hidden>
           </div>
-          <button class="linkbtn" id="btnSample" type="button">使用示例图片</button>
+          <button class="linkbtn" id="btnSample" type="button">使用示例 PDF</button>
         </div>
 
         <div class="stage-pane pane-crop" data-pane="2">
           <div class="stage-toolbar">
-            <span class="stage-tip" id="cropTip">在图片上按住并拖动，框选卡头区域</span>
-            <button class="btn sm" id="btnUseFull" type="button">使用整张图片</button>
+            <span class="stage-tip" id="cropTip">在 PDF 页面上按住并拖动，框选卡头区域</span>
+            <div class="stage-tools">
+              <div class="pdf-pager" id="pdfPager" hidden>
+                <button class="btn sm" id="pdfPrev" type="button">上一页</button>
+                <span class="pdf-page-info" id="pdfPageInfo">第 1 / 1 页</span>
+                <button class="btn sm" id="pdfNext" type="button">下一页</button>
+              </div>
+            </div>
           </div>
           <div class="canvas-area" id="cropCanvasArea">
             <div class="crop-tip" id="cropFloatTip">拖拽框选卡头区域</div>
             <div class="img-wrap" id="cropWrap">
-              <img id="cropImg" alt="待框选的卡头图片" draggable="false">
+              <img id="cropImg" alt="待框选的 PDF 页面" draggable="false">
               <div class="crop-box hidden" id="cropBox">
                 <span class="handle" data-h="nw"></span>
                 <span class="handle" data-h="ne"></span>
@@ -615,7 +623,7 @@
 
         <div class="stage-pane pane-draw" data-pane="3">
           <div class="stage-toolbar">
-            <span class="stage-tip" id="drawTip">在右侧选择基础标识，然后在图片上拖拽绘制</span>
+            <span class="stage-tip" id="drawTip">在右侧选择基础标识，然后在页面上拖拽绘制</span>
             <button class="btn sm" id="btnRecrop" type="button">重新框选</button>
           </div>
           <div class="canvas-area draw-area" id="drawCanvasArea">
@@ -644,11 +652,11 @@
         <div class="side-pane" data-side="1">
           <h3>上传说明</h3>
           <ul class="tip-list">
-            <li>卡头图片可来源于扫描件或拍照原图</li>
-            <li>上传后先框选卡头区域，再绘制基础标识</li>
-            <li>建议图片清晰、无明显倾斜</li>
+            <li>支持上传 PDF 格式的试卷或答题卡原卷</li>
+            <li>上传后可切换页面，框选卡头区域并绘制基础标识</li>
+            <li>建议 PDF 页面清晰、无明显倾斜</li>
           </ul>
-          <p class="side-note">基础标识用于扫描识别定位，包括条形码区、学号、班级姓名学号区与手写学号区。</p>
+          <p class="side-note">基础标识用于扫描识别定位，包括条形码区、填涂学号区、班级姓名学号区与手写学号区。</p>
         </div>
 
         <div class="side-pane" data-side="2">
@@ -660,23 +668,32 @@
             </div>
             <div class="crop-meta" id="cropMeta">—</div>
           </div>
-          <p class="side-note">在图片上拖拽可绘制框选范围，拖拽框内可移动位置，拖动四角可调整大小。</p>
+          <p class="side-note">在页面上拖拽可绘制框选范围，拖拽框内可移动位置，拖动四角可调整大小。</p>
         </div>
 
         <div class="side-pane" data-side="3">
+          <div class="hand-card">
+            <label class="hand-switch-row" for="handwrittenSwitch">
+              <span class="hand-switch-text">
+                <span class="hand-switch-title">是否为手写题卡</span>
+                <span class="hand-switch-sub">开启后，该卡头将标记为手写题卡</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="handwrittenSwitch">
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
           <div class="marker-card" id="markerCard">
             <div class="marker-head">
               <span class="marker-title">基础标识 <span id="markerCount">(0/4)</span></span>
               <span class="marker-actions">
                 <button class="link" id="btnClearAll" type="button">全部清除</button>
-                <button class="link dark" id="btnCollapse" type="button">收起
-                  <svg class="collapse-chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.8 4.6L6 7.8l3.2-3.2"/></svg>
-                </button>
               </span>
             </div>
             <div class="marker-list" id="markerList"></div>
           </div>
-          <p class="side-note">同一标识重复绘制会替换原有区域；未绘制的基础标识不影响保存。</p>
+          <p class="side-note" id="markerNote">条形码区、填涂学号区、手写学号区至少绘制 1 个；班级、姓名、学号区可选，同一标识重复绘制会替换原有区域。</p>
         </div>
 
         <div class="side-pane" data-side="4">
@@ -706,7 +723,7 @@
     </div>
 
     <footer class="editor-foot">
-      <span class="foot-hint" id="footHint">上传卡头图片后开始制作</span>
+      <span class="foot-hint" id="footHint">上传 PDF 后开始制作</span>
       <div class="foot-actions">
         <button class="btn" id="btnCancel" type="button">取消</button>
         <button class="btn" id="btnPrev" type="button" hidden>上一步</button>
@@ -720,6 +737,7 @@
 
 <script src="assets/data.js"></script>
 <script src="assets/shell.js"></script>
+<script src="assets/vendor/pdf.min.js"></script>
 <script src="assets/manage.js"></script>
 <!-- proto-review-bundle -->
 <script data-proto-review="appearance">

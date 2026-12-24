@@ -5,7 +5,7 @@
 
   var TYPE_DEFS = [
     { key: 'barcode', name: '条形码区', color: '#1677ff' },
-    { key: 'studentNo', name: '学号', color: '#00a870' },
+    { key: 'studentNo', name: '填涂学号区', color: '#00a870' },
     { key: 'classInfo', name: '班级、姓名、学号区', color: '#fa8c16' },
     { key: 'handNo', name: '手写学号区', color: '#722ed1' }
   ];
@@ -18,7 +18,8 @@
     eye: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.6 8s2.4-4.1 6.4-4.1S14.4 8 14.4 8s-2.4 4.1-6.4 4.1S1.6 8 1.6 8z"/><circle cx="8" cy="8" r="2.1"/></svg>',
     pencil: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M9.9 2.6l3.5 3.5L6.1 13.4l-4.1.7.7-4.1L9.9 2.6z"/><path d="M8.4 4.1l3.5 3.5"/></svg>',
     trash: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2.5 4.5h11"/><path d="M5.5 4.5v-2h5v2"/><path d="M4 4.5l.7 9h6.6l.7-9"/><path d="M6.6 7v4.4M9.4 7v4.4"/></svg>',
-    chevDown: '<svg class="collapse-chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.8 4.6L6 7.8l3.2-3.2"/></svg>',
+    caret: '<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.2 3.8L5 6.6l2.8-2.8"/></svg>',
+    check: '<svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6.2l2.6 2.6L10 3.4"/></svg>',
     plus: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>',
     close: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>',
     upload: '<svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="9" width="34" height="30" rx="3"/><circle cx="17" cy="19" r="3.2"/><path d="M7 33l9.5-9 7.5 7 6.5-6L41 33"/><path d="M24 22v-7M21 17.5L24 14.5l3 3"/></svg>',
@@ -224,6 +225,7 @@
           st.cards.forEach(function (c) {
             if (SEED_CARD_IDS.indexOf(c.id) > -1) c.builtin = true;
             else if (typeof c.builtin !== 'boolean') c.builtin = false;
+            c.handwritten = !!c.handwritten;
           });
           return st;
         }

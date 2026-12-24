@@ -19,6 +19,7 @@
   var cardsGrid = $('#cardsGrid');
   var searchInput = $('#searchInput');
   var groupMenu = $('#groupMenu');
+  var cardGroupMenu = $('#cardGroupMenu');
 
   var previewMask = $('#previewMask');
   var previewTitle = $('#previewTitle');
@@ -53,11 +54,10 @@
   var regionLayer = $('#regionLayer');
   var finalImg = $('#finalImg');
   var finalRegionLayer = $('#finalRegionLayer');
-  var markerCard = $('#markerCard');
   var markerList = $('#markerList');
   var markerCount = $('#markerCount');
+  var markerNote = $('#markerNote');
   var btnClearAll = $('#btnClearAll');
-  var btnCollapse = $('#btnCollapse');
   var cardNameInput = $('#cardNameInput');
   var nameError = $('#nameError');
   var groupSelect = $('#groupSelect');
@@ -71,6 +71,14 @@
   var footHint = $('#footHint');
   var btnPrev = $('#btnPrev');
   var btnNext = $('#btnNext');
+  var handSwitch = $('#handwrittenSwitch');
+  var pdfPager = $('#pdfPager');
+  var pdfPrev = $('#pdfPrev');
+  var pdfNext = $('#pdfNext');
+  var pdfPageInfo = $('#pdfPageInfo');
+
+  var STUDENT_NO_DIGITS = [5, 6, 7, 8, 9, 10, 11, 12];
+  var DEFAULT_STUDENT_NO_DIGITS = 5;
 
   var ed = newEditorState();
 
@@ -84,12 +92,18 @@
       cropped: '',
       regions: [],
       activeType: null,
-      collapsed: false,
+      studentNoDigits: DEFAULT_STUDENT_NO_DIGITS,
       defaultGroup: '',
       editingId: null,
       original: null,
       baseCrop: null,
-      originalCrop: null
+      originalCrop: null,
+      handwritten: false,
+      sourceDirty: false,
+      pdfDoc: null,
+      pdfPages: 0,
+      pdfPage: 1,
+      pdfBusy: false
     };
   }
 
@@ -222,6 +236,7 @@
   var menuGid = null;
 
   function openGroupMenu(btn, gid) {
+    closeCardGroupMenu(false);
     menuGid = gid;
     var i = state.groups.findIndex(function (g) { return g.id === gid; });
     groupMenu.innerHTML =
@@ -297,6 +312,10 @@
     closeGroupMenu();
   });
   window.addEventListener('scroll', closeGroupMenu, true);
+  window.addEventListener('scroll', function (e) {
+    if (e.target === cardGroupMenu) return;
+    closeCardGroupMenu(false);
+  }, true);
 
   /* ---- 分组拖拽排序 ---- */
   var dragGid = null;
@@ -385,6 +404,7 @@
   }
 
   function renderCards() {
+    closeCardGroupMenu(false);
     var list = filteredCards();
     $('#cardsTitle').textContent = filter === 'all' ? '全部卡头'
       : filter === 'ungrouped' ? '未分组'
@@ -417,7 +437,10 @@
         '<div class="card-actions">' + actions + '</div></div>' +
         '<div class="card-body">' +
         '<div class="card-name" title="' + CH.esc(c.name) + '">' + CH.esc(c.name) + '</div>' +
-        '<div class="card-meta"><span class="g-tag">' + CH.esc(CH.groupName(state, c.groupId)) + '</span>' +
+        '<div class="card-meta">' +
+        '<button class="g-tag g-tag-btn" type="button" data-act="move" aria-haspopup="menu" aria-expanded="false" title="调整分组" aria-label="调整分组，当前分组：' + CH.esc(CH.groupName(state, c.groupId)) + '">' +
+        '<span>' + CH.esc(CH.groupName(state, c.groupId)) + '</span>' + CH.ICON.caret + '</button>' +
+        (c.handwritten ? '<span class="g-tag blue">手写题卡</span>' : '') +
         '<span class="c-date">' + CH.esc(c.createdAt) + '</span></div>' +
         '</div></article>';
     }).join('');
@@ -432,6 +455,10 @@
       el.querySelector('[data-act="preview"]').addEventListener('click', function (e) {
         e.stopPropagation();
         openPreview(id);
+      });
+      el.querySelector('[data-act="move"]').addEventListener('click', function (e) {
+        e.stopPropagation();
+        openCardGroupMenu(this, id);
       });
       var editBtn = el.querySelector('[data-act="edit"]');
       if (editBtn) editBtn.addEventListener('click', function (e) {
@@ -470,12 +497,29 @@
   });
 
   /* ---- 卡头预览 ---- */
+  function normalizeStudentNoDigits(value) {
+    var n = parseInt(value, 10);
+    return STUDENT_NO_DIGITS.indexOf(n) > -1 ? n : DEFAULT_STUDENT_NO_DIGITS;
+  }
+
+  function cloneRegion(r) {
+    var out = { type: r.type, x: r.x, y: r.y, w: r.w, h: r.h };
+    if (r.type === 'studentNo') out.digits = normalizeStudentNoDigits(r.digits);
+    return out;
+  }
+
+  function regionLabel(r) {
+    var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
+    if (!def) return '';
+    return r.type === 'studentNo' ? def.name + ' ' + normalizeStudentNoDigits(r.digits) + '位' : def.name;
+  }
+
   function regionsHtml(regions) {
     return (regions || []).map(function (r) {
       var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
       if (!def) return '';
       return '<div class="region" style="--c:' + def.color + ';left:' + (r.x * 100) + '%;top:' + (r.y * 100) + '%;width:' + (r.w * 100) + '%;height:' + (r.h * 100) + '%">' +
-        '<span class="region-tag">' + def.name + '</span></div>';
+        '<span class="region-tag">' + regionLabel(r) + '</span></div>';
     }).join('');
   }
 
@@ -488,10 +532,11 @@
     var chips = (card.regions || []).map(function (r) {
       var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
       if (!def) return '';
-      return '<span class="region-chip" style="--c:' + def.color + '"><i></i>' + def.name + '</span>';
+      return '<span class="region-chip" style="--c:' + def.color + '"><i></i>' + regionLabel(r) + '</span>';
     }).join('');
     previewMeta.innerHTML =
       '<div class="pm-row"><span class="g-tag">' + CH.esc(CH.groupName(state, card.groupId)) + '</span>' +
+      (card.handwritten ? '<span class="g-tag blue">手写题卡</span>' : '') +
       '<span>创建于 ' + CH.esc(card.createdAt) + '</span></div>' +
       '<div class="pm-row">基础标识：' + (chips || '<span>未绘制</span>') + '</div>';
     previewMask.hidden = false;
@@ -533,6 +578,115 @@
     if (e.target === confirmMask) closeConfirm();
   });
 
+  /* ---- 卡头分组下拉菜单 ---- */
+  var cardGroupId = null;
+  var cardGroupBtn = null;
+
+  function normalizedGid(card) {
+    return card.groupId && state.groups.some(function (g) { return g.id === card.groupId; }) ? card.groupId : '';
+  }
+  function closeCardGroupMenu(refocus) {
+    if (cardGroupMenu.hidden) return;
+    cardGroupMenu.hidden = true;
+    if (cardGroupBtn) {
+      cardGroupBtn.setAttribute('aria-expanded', 'false');
+      if (refocus && cardGroupBtn.isConnected) cardGroupBtn.focus();
+    }
+    cardGroupId = null;
+    cardGroupBtn = null;
+  }
+  function openCardGroupMenu(btn, id) {
+    var card = state.cards.find(function (c) { return c.id === id; });
+    if (!card) return;
+    var same = !cardGroupMenu.hidden && cardGroupId === id;
+    closeCardGroupMenu(false);
+    if (same) return;
+    closeGroupMenu();
+    cardGroupId = id;
+    cardGroupBtn = btn;
+    var curGid = normalizedGid(card);
+    function option(gid, name) {
+      var active = gid === curGid;
+      return '<button type="button" role="menuitemradio" aria-checked="' + active + '" data-gid="' + CH.esc(gid) + '"' +
+        (active ? ' class="active"' : '') + '>' +
+        '<span class="cg-name">' + CH.esc(name) + '</span>' + (active ? CH.ICON.check : '') + '</button>';
+    }
+    cardGroupMenu.innerHTML = state.groups.map(function (g) {
+      return option(g.id, g.name);
+    }).join('') + option('', '未分组');
+    btn.setAttribute('aria-expanded', 'true');
+    cardGroupMenu.style.left = '0px';
+    cardGroupMenu.style.top = '0px';
+    cardGroupMenu.hidden = false;
+    var r = btn.getBoundingClientRect();
+    var mw = cardGroupMenu.offsetWidth;
+    var mh = cardGroupMenu.offsetHeight;
+    var left = Math.max(8, Math.min(r.left, window.innerWidth - mw - 8));
+    var top = r.bottom + 6;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+    cardGroupMenu.style.left = left + 'px';
+    cardGroupMenu.style.top = top + 'px';
+    var activeItem = cardGroupMenu.querySelector('.active');
+    if (activeItem) activeItem.focus({ preventScroll: true });
+  }
+  function moveCardToGroup(id, rawGid) {
+    var card = state.cards.find(function (c) { return c.id === id; });
+    if (!card) return;
+    var gid = rawGid && state.groups.some(function (g) { return g.id === rawGid; }) ? rawGid : '';
+    var curGid = normalizedGid(card);
+    if (gid === curGid) return;
+    card.groupId = gid || null;
+    var ok = CH.save(state);
+    var stillVisible = filter === 'all' ||
+      (filter === 'ungrouped' ? !card.groupId : card.groupId === filter);
+    if (!stillVisible) filter = card.groupId || 'ungrouped';
+    renderGroups();
+    renderCards();
+    toast('已移至「' + CH.groupName(state, card.groupId) + '」');
+    if (!ok) setTimeout(function () {
+      toast('本地存储空间不足，刷新后分组调整会丢失');
+    }, 300);
+    var node = cardsGrid.querySelector('.card-item[data-id="' + card.id + '"]');
+    if (node) {
+      node.classList.add('flash');
+      node.scrollIntoView({ block: 'nearest' });
+      setTimeout(function () { node.classList.remove('flash'); }, 1900);
+    }
+  }
+  cardGroupMenu.addEventListener('click', function (e) {
+    var item = e.target.closest('button[data-gid]');
+    if (!item || !cardGroupId) return;
+    var id = cardGroupId;
+    var gid = item.dataset.gid;
+    closeCardGroupMenu(false);
+    moveCardToGroup(id, gid);
+  });
+  cardGroupMenu.addEventListener('keydown', function (e) {
+    var keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (keys.indexOf(e.key) < 0) return;
+    var items = $$('button[data-gid]', cardGroupMenu);
+    if (!items.length) return;
+    e.preventDefault();
+    var idx = items.indexOf(document.activeElement);
+    if (e.key === 'Home') idx = 0;
+    else if (e.key === 'End') idx = items.length - 1;
+    else if (e.key === 'ArrowDown') idx = (idx + 1) % items.length;
+    else idx = (idx - 1 + items.length) % items.length;
+    items[idx].focus();
+  });
+  cardGroupMenu.addEventListener('focusout', function (e) {
+    if (cardGroupMenu.hidden) return;
+    var next = e.relatedTarget;
+    if (next && (cardGroupMenu.contains(next) || next === cardGroupBtn)) return;
+    closeCardGroupMenu(false);
+  });
+  document.addEventListener('click', function (e) {
+    if (cardGroupMenu.hidden) return;
+    if (e.target.closest('#cardGroupMenu') || e.target.closest('[data-act="move"]')) return;
+    closeCardGroupMenu(false);
+  });
+  window.addEventListener('resize', function () { closeCardGroupMenu(false); });
+
   function syncBodyLock() {
     var locked = !editorMask.hidden || !previewMask.hidden || !confirmMask.hidden;
     document.body.classList.toggle('modal-open', locked);
@@ -540,8 +694,41 @@
 
   /* ================= 卡头编辑器 ================= */
 
-  var DZ_DEFAULT_TITLE = '点击或拖拽上传卡头图片';
-  var DZ_DEFAULT_SUB = '支持 JPG、PNG，建议使用清晰的扫描件，单张不超过 10MB';
+  var DZ_DEFAULT_TITLE = '点击或拖拽上传 PDF 文件';
+  var DZ_DEFAULT_SUB = '支持 PDF 格式的试卷或答题卡，单份不超过 20MB';
+  var pdfLoadSeq = 0;
+  var pdfPageSeq = 0;
+
+  function resetDzText() {
+    if (ed.editingId) {
+      dzTitle.textContent = '点击或拖拽上传新的 PDF';
+      dzSub.textContent = '上传后将替换当前卡头，并需重新框选与绘制基础标识';
+    } else {
+      dzTitle.textContent = DZ_DEFAULT_TITLE;
+      dzSub.textContent = DZ_DEFAULT_SUB;
+    }
+  }
+  function releasePdfDoc() {
+    pdfLoadSeq++;
+    pdfPageSeq++;
+    ed.pdfBusy = false;
+    if (ed.pdfDoc && ed.pdfDoc.destroy) {
+      try { ed.pdfDoc.destroy(); } catch (e) { /* empty */ }
+    }
+    ed.pdfDoc = null;
+    ed.pdfPages = 0;
+    ed.pdfPage = 1;
+    dropzone.classList.remove('loading');
+    updatePdfPager();
+  }
+  function updatePdfPager() {
+    var show = !!(ed.pdfDoc && ed.pdfPages > 1);
+    pdfPager.hidden = !show;
+    if (!ed.pdfDoc || ed.pdfPages <= 1) return;
+    pdfPageInfo.textContent = '第 ' + ed.pdfPage + ' / ' + ed.pdfPages + ' 页';
+    pdfPrev.disabled = ed.pdfBusy || ed.pdfPage <= 1;
+    pdfNext.disabled = ed.pdfBusy || ed.pdfPage >= ed.pdfPages;
+  }
 
   function cloneCrop(c) {
     return c ? { x: c.x, y: c.y, w: c.w, h: c.h } : null;
@@ -560,10 +747,10 @@
 
   function openEditor(editId) {
     if (editId) { openEditEditor(editId); return; }
+    releasePdfDoc();
     ed = newEditorState();
     ed.defaultGroup = (filter !== 'all' && filter !== 'ungrouped') ? filter : '';
-    dzTitle.textContent = DZ_DEFAULT_TITLE;
-    dzSub.textContent = DZ_DEFAULT_SUB;
+    resetDzText();
     resetEditorUI();
     editorTitle.textContent = '新建卡头';
     editorMask.hidden = false;
@@ -574,21 +761,26 @@
   function openEditEditor(id) {
     var card = state.cards.find(function (c) { return c.id === id; });
     if (!card || card.builtin) return;
+    releasePdfDoc();
     ed = newEditorState();
     ed.editingId = card.id;
     var origGid = (card.groupId && state.groups.some(function (g) { return g.id === card.groupId; }))
       ? card.groupId : '';
     ed.defaultGroup = origGid;
+    ed.handwritten = !!card.handwritten;
+    var savedDigits = DEFAULT_STUDENT_NO_DIGITS;
+    (card.regions || []).forEach(function (r) {
+      if (r.type === 'studentNo') savedDigits = normalizeStudentNoDigits(r.digits);
+    });
+    ed.studentNoDigits = savedDigits;
     ed.original = {
       name: card.name,
       groupId: origGid,
-      regions: JSON.stringify((card.regions || []).map(function (r) {
-        return { type: r.type, x: r.x, y: r.y, w: r.w, h: r.h };
-      })),
+      handwritten: !!card.handwritten,
+      regions: JSON.stringify((card.regions || []).map(cloneRegion)),
       thumb: card.thumb
     };
-    dzTitle.textContent = '点击或拖拽上传新图片';
-    dzSub.textContent = '上传后将替换当前卡头图片，并需重新框选与绘制基础标识';
+    resetDzText();
     resetEditorUI();
     cardNameInput.value = card.name;
     groupSelect.value = ed.defaultGroup;
@@ -603,9 +795,7 @@
       ed.originalCrop = cloneCrop(ed.crop);
       ed.cropDirty = false;
       ed.cropped = card.thumb;
-      ed.regions = (card.regions || []).map(function (r) {
-        return { type: r.type, x: r.x, y: r.y, w: r.w, h: r.h };
-      });
+      ed.regions = (card.regions || []).map(cloneRegion);
       cropImg.src = card.thumb;
       cropFloatTip.hidden = true;
       editorMask.hidden = false;
@@ -618,7 +808,8 @@
 
   function resetEditorUI() {
     fileInput.value = '';
-    dropzone.classList.remove('dragover');
+    dropzone.classList.remove('dragover', 'loading');
+    ed.pdfBusy = false;
     cropBox.classList.add('hidden');
     cropImg.removeAttribute('src');
     drawImg.removeAttribute('src');
@@ -644,20 +835,31 @@
     newGroupError.textContent = '';
     summaryImg.removeAttribute('src');
     summaryMeta.textContent = '';
+    handSwitch.checked = !!ed.handwritten;
     ed.activeType = null;
-    ed.collapsed = false;
+    updatePdfPager();
     renderMarkers();
   }
 
+  var REQUIRED_REGION_TYPES = ['barcode', 'studentNo', 'handNo'];
+  var REQUIRED_REGION_TIP = '请至少绘制' + CH.TYPE_DEFS.filter(function (t) {
+    return REQUIRED_REGION_TYPES.indexOf(t.key) > -1;
+  }).map(function (t) { return t.name; }).join('、') + '中的 1 个';
+
+  function hasRequiredRegion() {
+    return ed.regions.some(function (r) { return REQUIRED_REGION_TYPES.indexOf(r.type) > -1; });
+  }
+
   var STEP_HINTS = {
-    1: '上传卡头图片后开始制作',
+    1: '上传 PDF 后开始制作',
     2: '框选卡头区域后可进入下一步',
-    3: '在右侧选择基础标识绘制，也可直接进入下一步',
+    3: REQUIRED_REGION_TIP,
     4: '确认名称与分组后保存'
   };
 
   function goStepRender() {
     var n = ed.step;
+    var missingRequired = !hasRequiredRegion();
     editorBody.dataset.step = String(n);
     $$('.stage-pane').forEach(function (p) { p.classList.toggle('active', Number(p.dataset.pane) === n); });
     $$('.side-pane').forEach(function (p) { p.classList.toggle('active', Number(p.dataset.side) === n); });
@@ -665,19 +867,26 @@
       var s = Number(b.dataset.step);
       b.classList.toggle('active', s === n);
       b.classList.toggle('done', s < n);
-      b.disabled = (s === 2 && !ed.image) || (s >= 3 && (!ed.image || !ed.crop));
+      b.disabled = (s === 2 && (!ed.image || ed.pdfBusy)) || (s >= 3 && (!ed.image || !ed.crop || ed.pdfBusy)) ||
+        (s === 4 && missingRequired);
     });
     btnPrev.hidden = n === 1;
     btnNext.textContent = n === 4 ? (ed.editingId ? '保存修改' : '保存卡头') : '下一步';
-    btnNext.disabled = (n === 1 && !ed.image) || (n === 2 && !ed.crop);
+    btnNext.disabled = (n === 1 && (!ed.image || ed.pdfBusy)) || (n === 2 && (!ed.crop || ed.pdfBusy)) ||
+      (n === 3 && (ed.pdfBusy || missingRequired));
+    updatePdfPager();
     syncFootHint();
   }
 
   function syncFootHint() {
-    if (ed.step === 1 && ed.editingId && ed.image) { footHint.textContent = '如需更换图片可重新上传，否则直接进入下一步'; return; }
+    var missingRequired = ed.step === 3 && !hasRequiredRegion();
+    footHint.classList.toggle('warn', missingRequired);
+    if (ed.step === 1 && ed.editingId && ed.image) { footHint.textContent = '如需更换页面可重新上传 PDF，否则直接进入下一步'; return; }
     if (ed.step === 2 && ed.crop) { footHint.textContent = '已框选卡头区域，可进入下一步'; return; }
-    if (ed.step === 3 && ed.regions.length) {
-      footHint.textContent = '已绘制 ' + ed.regions.length + ' 个基础标识，可进入下一步';
+    if (ed.step === 3) {
+      footHint.textContent = missingRequired
+        ? REQUIRED_REGION_TIP
+        : '已绘制 ' + ed.regions.length + ' 个基础标识，可进入下一步';
       return;
     }
     footHint.textContent = STEP_HINTS[ed.step];
@@ -685,13 +894,18 @@
 
   function goStep(n) {
     if (n === ed.step) { goStepRender(); return; }
+    if (ed.pdfBusy) return;
     if (n >= 2 && !ed.image) return;
     if (n >= 3 && !ed.crop) return;
+    if (n === 4 && !hasRequiredRegion()) {
+      toast(REQUIRED_REGION_TIP);
+      return;
+    }
 
     if (n >= 3 && (ed.cropDirty || !ed.cropped)) {
       var cropChanged = !cropEquals(ed.crop, ed.baseCrop);
       var hadRegions = ed.regions.length > 0;
-      ed.cropped = (ed.editingId && ed.originalCrop && cropEquals(ed.crop, ed.originalCrop))
+      ed.cropped = (ed.editingId && !ed.sourceDirty && ed.originalCrop && cropEquals(ed.crop, ed.originalCrop))
         ? ed.original.thumb
         : makeCrop(1000);
       ed.baseCrop = cloneCrop(ed.crop);
@@ -699,6 +913,7 @@
       if (cropChanged && hadRegions) {
         ed.regions = [];
         ed.activeType = null;
+        ed.studentNoDigits = DEFAULT_STUDENT_NO_DIGITS;
         toast('框选区域已更新，基础标识已重置');
       }
     }
@@ -728,13 +943,12 @@
   }
 
   function renderSummary() {
-    var names = ed.regions.map(function (r) {
-      var def = CH.TYPE_DEFS.find(function (t) { return t.key === r.type; });
-      return def ? def.name : '';
-    }).filter(Boolean);
-    summaryMeta.textContent = names.length
+    var names = ed.regions.map(regionLabel).filter(Boolean);
+    var regionLine = names.length
       ? '已绘制 ' + names.length + '/4 个基础标识（' + names.join(' / ') + '）'
-      : '未绘制基础标识，可保存后再补充';
+      : '未绘制基础标识';
+    summaryMeta.innerHTML = '<div>卡头类型：' + (ed.handwritten ? '手写题卡' : '普通卡头') + '</div>' +
+      '<div>' + CH.esc(regionLine) + '</div>';
   }
 
   function requestCloseEditor() {
@@ -743,10 +957,11 @@
       var gid = groupSelect.value === '__new__' ? '__new__' : (groupSelect.value || '');
       dirty = cardNameInput.value.trim() !== ed.original.name ||
         gid !== ed.original.groupId ||
+        ed.handwritten !== ed.original.handwritten ||
         JSON.stringify(ed.regions) !== ed.original.regions ||
         ed.cropped !== ed.original.thumb;
     } else {
-      dirty = !!ed.image || !!cardNameInput.value.trim() || ed.regions.length > 0;
+      dirty = !!ed.image || !!cardNameInput.value.trim() || ed.regions.length > 0 || ed.handwritten;
     }
     if (!dirty) { forceCloseEditor(); return; }
     openConfirm({
@@ -757,6 +972,7 @@
     });
   }
   function forceCloseEditor() {
+    releasePdfDoc();
     editorMask.hidden = true;
     syncBodyLock();
     fileInput.value = '';
@@ -774,7 +990,7 @@
     if (ed.crop) goStep(2);
     else toast('请先框选卡头区域');
   });
-  $('#btnNewCard').addEventListener('click', function () { openEditor(); });
+  $('#btnNewCard').addEventListener('click', function () { if (!editorMask.hidden) return; openEditor(); });
   btnNext.addEventListener('click', function () {
     if (ed.step === 1) goStep(2);
     else if (ed.step === 2) goStep(3);
@@ -789,13 +1005,24 @@
     });
   });
 
+  handSwitch.addEventListener('change', function () {
+    ed.handwritten = handSwitch.checked;
+    renderSummary();
+  });
+
   /* ---- 上传 ---- */
-  dropzone.addEventListener('click', function () { fileInput.click(); });
+  dropzone.addEventListener('click', function () {
+    if (dropzone.classList.contains('loading')) return;
+    fileInput.click();
+  });
   dropzone.addEventListener('keydown', function (e) {
+    if (dropzone.classList.contains('loading')) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
   });
   fileInput.addEventListener('change', function () {
-    if (fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]);
+    var file = fileInput.files && fileInput.files[0];
+    fileInput.value = '';
+    if (file) handleFile(file);
   });
   ['dragenter', 'dragover'].forEach(function (ev) {
     dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -808,39 +1035,174 @@
     if (file) handleFile(file);
   });
 
+  function resetDzIdle() {
+    dropzone.classList.remove('loading');
+    resetDzText();
+  }
+  function abortPdfLoadUI() {
+    ed.pdfBusy = false;
+    resetDzIdle();
+    goStepRender();
+  }
   function handleFile(file) {
-    if (!file.type || file.type.indexOf('image/') !== 0) { toast('请选择图片文件'); return; }
-    if (file.size > 10 * 1024 * 1024) { toast('图片需小于 10MB'); return; }
+    if (!file) return;
+    var name = file.name || '';
+    var isPdfName = /\.pdf$/i.test(name);
+    var isPdfType = file.type === 'application/pdf';
+    if (!isPdfName && !isPdfType) { toast('请选择 PDF 文件'); return; }
+    if (file.size > 20 * 1024 * 1024) { toast('PDF 文件需小于 20MB'); return; }
+    var seq = ++pdfLoadSeq;
+    ed.pdfBusy = true;
+    dzTitle.textContent = '正在解析 PDF…';
+    dzSub.textContent = '请稍候，正在加载页面预览';
+    dropzone.classList.add('loading');
+    goStepRender();
     var reader = new FileReader();
-    reader.onload = function () { loadEditorImage(reader.result); };
-    reader.onerror = function () { toast('图片读取失败，请重试'); };
-    reader.readAsDataURL(file);
+    reader.onload = function () {
+      if (seq !== pdfLoadSeq) return;
+      var bytes = new Uint8Array(reader.result);
+      var head = '';
+      var n = Math.min(bytes.length, 1024);
+      for (var i = 0; i < n; i++) head += String.fromCharCode(bytes[i]);
+      if (head.indexOf('%PDF-') < 0) {
+        abortPdfLoadUI();
+        toast('请选择有效的 PDF 文件');
+        return;
+      }
+      loadPdfBytes(bytes, seq);
+    };
+    reader.onerror = function () {
+      if (seq !== pdfLoadSeq) return;
+      abortPdfLoadUI();
+      toast('PDF 读取失败，请重试');
+    };
+    reader.readAsArrayBuffer(file);
   }
 
-  function loadEditorImage(url) {
+  function renderPdfPageData(pdf, num) {
+    return pdf.getPage(num).then(function (page) {
+      var base = page.getViewport({ scale: 1 });
+      var scale = Math.min(2.5, 1600 / base.width);
+      var viewport = page.getViewport({ scale: scale });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+        return canvas.toDataURL('image/jpeg', 0.92);
+      });
+    });
+  }
+
+  function loadPdfBytes(bytes, seq) {
+    if (!window.pdfjsLib) {
+      abortPdfLoadUI();
+      toast('PDF 组件未加载，请刷新页面后重试');
+      return;
+    }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/vendor/pdf.worker.min.js';
+    var loadedPdf = null;
+    window.pdfjsLib.getDocument({ data: bytes }).promise.then(function (pdf) {
+      if (seq !== pdfLoadSeq) {
+        try { pdf.destroy(); } catch (e) { /* empty */ }
+        return null;
+      }
+      loadedPdf = pdf;
+      return renderPdfPageData(pdf, 1).then(function (dataUrl) {
+        if (seq !== pdfLoadSeq) {
+          try { pdf.destroy(); } catch (e) { /* empty */ }
+          return;
+        }
+        if (ed.pdfDoc && ed.pdfDoc !== pdf) {
+          try { ed.pdfDoc.destroy(); } catch (e) { /* empty */ }
+        }
+        ed.pdfDoc = pdf;
+        ed.pdfPages = pdf.numPages;
+        ed.pdfPage = 1;
+        ed.pdfBusy = false;
+        resetDzIdle();
+        loadEditorImage(dataUrl, function () {
+          updatePdfPager();
+          toast(pdf.numPages > 1
+            ? 'PDF 已加载，共 ' + pdf.numPages + ' 页，可在框选步骤切换页面'
+            : 'PDF 已加载');
+        });
+      });
+    }).catch(function (err) {
+      if (loadedPdf) { try { loadedPdf.destroy(); } catch (e) { /* empty */ } }
+      if (seq !== pdfLoadSeq) return;
+      abortPdfLoadUI();
+      if (err && err.name === 'PasswordException') toast('暂不支持带密码的 PDF，请解除密码后重试');
+      else toast('PDF 解析失败，请更换文件后重试');
+    });
+  }
+
+  function switchPdfPage(delta) {
+    if (!ed.pdfDoc || ed.pdfBusy) return;
+    var target = ed.pdfPage + delta;
+    if (target < 1 || target > ed.pdfPages) return;
+    var seq = ++pdfPageSeq;
+    var loadSeq = pdfLoadSeq;
+    var pdf = ed.pdfDoc;
+    ed.pdfBusy = true;
+    goStepRender();
+    renderPdfPageData(pdf, target).then(function (dataUrl) {
+      if (seq !== pdfPageSeq || loadSeq !== pdfLoadSeq || ed.pdfDoc !== pdf) return;
+      ed.pdfPage = target;
+      var hadRegions = ed.regions.length > 0;
+      ed.regions = [];
+      ed.activeType = null;
+      ed.studentNoDigits = DEFAULT_STUDENT_NO_DIGITS;
+      loadEditorImage(dataUrl, function () {
+        updatePdfPager();
+        toast('已切换到第 ' + target + ' 页' + (hadRegions ? '，基础标识已重置' : ''));
+      });
+    }).catch(function () {
+      if (seq !== pdfPageSeq || loadSeq !== pdfLoadSeq) return;
+      ed.pdfBusy = false;
+      goStepRender();
+      toast('页面加载失败，请重试');
+    });
+  }
+  pdfPrev.addEventListener('click', function () { switchPdfPage(-1); });
+  pdfNext.addEventListener('click', function () { switchPdfPage(1); });
+
+  function loadEditorImage(url, onLoaded) {
     var img = new Image();
     img.onload = function () {
+      ed.pdfBusy = false;
       ed.image = img;
       ed.imgUrl = url;
+      ed.sourceDirty = true;
       ed.crop = null;
       ed.baseCrop = null;
       ed.cropDirty = true;
       ed.cropped = '';
       ed.regions = [];
       ed.activeType = null;
+      ed.studentNoDigits = DEFAULT_STUDENT_NO_DIGITS;
       cropImg.src = url;
       cropFloatTip.hidden = false;
       goStep(2);
       requestAnimationFrame(function () {
         renderCropBox();
         updateCropPreview();
+        updatePdfPager();
       });
+      if (typeof onLoaded === 'function') onLoaded();
     };
-    img.onerror = function () { toast('图片加载失败，请更换图片'); };
+    img.onerror = function () {
+      ed.pdfBusy = false;
+      if (!editorMask.hidden) goStepRender();
+      toast('页面加载失败，请重试');
+    };
     img.src = url;
   }
 
   btnSample.addEventListener('click', function () {
+    releasePdfDoc();
     loadEditorImage(CH.sampleImage());
   });
 
@@ -848,7 +1210,7 @@
   var cropDrag = null;
 
   cropWrap.addEventListener('pointerdown', function (e) {
-    if (ed.step !== 2 || !ed.image || e.button !== 0) return;
+    if (ed.step !== 2 || !ed.image || ed.pdfBusy || e.button !== 0) return;
     var rect = cropWrap.getBoundingClientRect();
     if (!rect.width) return;
     var scale = ed.image.naturalWidth / rect.width;
@@ -973,16 +1335,6 @@
     if (ed.step === 2) syncFootHint();
   }
 
-  $('#btnUseFull').addEventListener('click', function () {
-    if (!ed.image) return;
-    ed.crop = { x: 0, y: 0, w: ed.image.naturalWidth, h: ed.image.naturalHeight };
-    syncCropState();
-    renderCropBox();
-    updateCropPreview();
-    btnNext.disabled = false;
-    syncFootHint();
-  });
-
   function makeCrop(maxW) {
     var rect = ed.crop;
     var scale = Math.min(1, maxW / rect.w);
@@ -1009,28 +1361,37 @@
     markerList.innerHTML = CH.TYPE_DEFS.map(function (def) {
       var drawn = ed.regions.some(function (r) { return r.type === def.key; });
       var active = ed.activeType === def.key;
+      var digitsHtml = '';
+      if (def.key === 'studentNo') {
+        var currentDigits = normalizeStudentNoDigits(ed.studentNoDigits);
+        digitsHtml = '<label class="marker-digits">位数' +
+          '<select data-role="digits" aria-label="填涂学号区位数">' +
+          STUDENT_NO_DIGITS.map(function (n) {
+            return '<option value="' + n + '"' + (n === currentDigits ? ' selected' : '') + '>' + n + '位</option>';
+          }).join('') +
+          '</select></label>';
+      }
       return '<div class="marker-row' + (drawn ? ' drawn' : '') + (active ? ' active' : '') +
         '" data-type="' + def.key + '" style="--c:' + def.color + '">' +
         '<span class="marker-name"><i class="dot"></i>' + def.name + '</span>' +
-        '<span class="marker-row-actions">' +
+        '<span class="marker-row-actions">' + digitsHtml +
         '<button class="link" type="button" data-act="draw">绘制</button>' +
         '<button class="link" type="button" data-act="clear"' + (drawn ? '' : ' disabled') + '>清除</button>' +
         '</span></div>';
     }).join('');
-    markerCard.classList.toggle('collapsed', ed.collapsed);
-    btnCollapse.innerHTML = (ed.collapsed ? '展开 ' : '收起 ') + CH.ICON.chevDown;
+    markerNote.classList.toggle('warn', !hasRequiredRegion());
     updateDrawTip();
-    syncFootHint();
+    goStepRender();
   }
 
   function updateDrawTip() {
     var def = CH.TYPE_DEFS.find(function (t) { return t.key === ed.activeType; });
     if (def) {
-      drawTip.textContent = '正在绘制「' + def.name + '」：在图片上拖拽，松开完成，Esc 取消';
+      drawTip.textContent = '正在绘制「' + def.name + '」：在页面上拖拽，松开完成，Esc 取消';
       drawTip.classList.add('strong');
       drawCanvasArea.classList.add('drawing');
     } else {
-      drawTip.textContent = '在右侧选择基础标识，然后在图片上拖拽绘制';
+      drawTip.textContent = '在右侧选择基础标识，然后在页面上拖拽绘制';
       drawTip.classList.remove('strong');
       drawCanvasArea.classList.remove('drawing');
     }
@@ -1052,17 +1413,24 @@
     renderMarkers();
   });
 
+  markerList.addEventListener('change', function (e) {
+    var sel = e.target.closest('select[data-role="digits"]');
+    if (!sel) return;
+    ed.studentNoDigits = normalizeStudentNoDigits(sel.value);
+    var region = ed.regions.find(function (r) { return r.type === 'studentNo'; });
+    if (region) {
+      region.digits = ed.studentNoDigits;
+      regionLayer.innerHTML = regionsHtml(ed.regions);
+      finalRegionLayer.innerHTML = regionsHtml(ed.regions);
+    }
+  });
+
   btnClearAll.addEventListener('click', function () {
     if (!ed.regions.length) return;
     ed.regions = [];
     ed.activeType = null;
     regionLayer.innerHTML = '';
     finalRegionLayer.innerHTML = '';
-    renderMarkers();
-  });
-
-  btnCollapse.addEventListener('click', function () {
-    ed.collapsed = !ed.collapsed;
     renderMarkers();
   });
 
@@ -1108,7 +1476,9 @@
     drawRect.hidden = true;
     if (!rect || rect.w < 0.02 || rect.h < 0.012) return;
     ed.regions = ed.regions.filter(function (r) { return r.type !== type; });
-    ed.regions.push({ type: type, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+    var region = { type: type, x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    if (type === 'studentNo') region.digits = normalizeStudentNoDigits(ed.studentNoDigits);
+    ed.regions.push(region);
     ed.activeType = null;
     regionLayer.innerHTML = regionsHtml(ed.regions);
     finalRegionLayer.innerHTML = regionsHtml(ed.regions);
@@ -1167,6 +1537,11 @@
       toast('该卡头不可编辑');
       return;
     }
+    if (!hasRequiredRegion()) {
+      toast(REQUIRED_REGION_TIP);
+      if (ed.step !== 3) goStep(3);
+      return;
+    }
 
     var name = cardNameInput.value.trim();
     nameError.textContent = '';
@@ -1207,6 +1582,7 @@
       card.groupId = gid || null;
       card.thumb = ed.cropped;
       card.regions = ed.regions.slice();
+      card.handwritten = !!ed.handwritten;
     } else {
       card = {
         id: CH.uid('c'),
@@ -1214,6 +1590,7 @@
         groupId: gid || null,
         thumb: ed.cropped,
         regions: ed.regions.slice(),
+        handwritten: !!ed.handwritten,
         createdAt: CH.nowStr(),
         builtin: false
       };
@@ -1250,6 +1627,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!groupMenu.hidden) { closeGroupMenu(); return; }
+    if (!cardGroupMenu.hidden) { closeCardGroupMenu(true); return; }
     if (!confirmMask.hidden) { closeConfirm(); return; }
     if (!previewMask.hidden) { closePreview(); return; }
     if (!editorMask.hidden) {
