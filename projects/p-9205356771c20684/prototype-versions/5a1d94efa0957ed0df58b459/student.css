@@ -575,35 +575,97 @@ body.is-embed .demo-btn.ghost:hover { color: #1e293b; background: #e2e8f0; }
   max-width: 100%; max-height: calc(100vh - 340px); width: auto; height: auto; border-radius: 2px;
 }
 
-/* 列表页「查看原卷」弹层 */
-.stu-sheet-modal {
-  width: min(1040px, 95vw);
-  height: min(720px, 90vh);
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 24px 64px rgba(15, 23, 42, .35);
+/* 列表页「查看原卷」全屏纯白弹窗（还原学生 Web 现状并融入订正卷/批阅痕迹） */
+.stu-sheet-mask { padding: 0 !important; background: #ffffff !important; }
+.stu-sheet-modal.full-white {
+  width: 100vw; height: 100vh; max-width: none; max-height: none;
+  background: #ffffff; border-radius: 0; overflow: hidden;
+  display: flex; flex-direction: column; box-shadow: none;
 }
-.stu-sheet-hd {
-  padding: 12px 18px;
-  border-bottom: 1px solid #edf0f6;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.stu-sheet-topbar {
+  height: 46px; padding: 0 18px; flex-shrink: 0;
+  background: #f2f5fb; border-bottom: 1px solid #e4eaf3;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
 }
+.stu-sheet-topbar .sc-close-x { justify-self: end; color: #64748b; }
 .stu-sheet-hd-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.stu-sheet-hd h3 { font-size: 15px; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stu-sheet-banner {
-  padding: 8px 18px;
-  font-size: 12.5px;
-  border-bottom: 1px solid #edf0f6;
+.stu-sheet-hd-left h3 { font-size: 14px; font-weight: 600; color: #1e293b; white-space: nowrap; }
+.stu-sheet-hw-sub { font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 现状一致的浅蓝白工具条控件（同时复用于原卷弹窗与订正详情查看器） */
+.sm-tools-center { display: inline-flex; align-items: center; gap: 7px; }
+.sm-ic-btn {
+  height: 26px; min-width: 26px; padding: 0 6px; border-radius: 5px;
+  border: 1px solid #d7dfec; background: #ffffff; color: #475569;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .12s;
 }
-.stu-sheet-banner.rejected { background: #fef2f2; color: #b91c1c; }
-.stu-sheet-banner.passed { background: #ecfdf5; color: #166534; }
-.stu-sheet-banner.submitted { background: #f5f3ff; color: #5b3ce0; }
+.sm-ic-btn.sm-ic-txt { font-size: 11.5px; padding: 0 8px; }
+.sm-ic-btn:hover { border-color: #3b82f6; color: #2563eb; background: #f8fbff; }
+.sm-ic-btn.active { border-color: #93c5fd; background: #eff6ff; color: #2563eb; }
+.sm-bar-sep { width: 1px; height: 15px; background: #dce3ef; margin: 0 2px; }
+.sm-ab-group {
+  display: inline-flex; background: #ffffff; border: 1px solid #d7dfec;
+  border-radius: 5px; padding: 2px; gap: 2px;
+}
+.sm-ab-btn {
+  min-width: 24px; height: 22px; padding: 0 7px; border: 0; border-radius: 4px;
+  background: transparent; color: #475569; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.sm-ab-btn:hover { color: #2563eb; }
+.sm-ab-btn.active { background: #e6f0ff; color: #2563eb; }
+.sm-seg-group {
+  display: inline-flex; background: #e8eef8; border-radius: 6px; padding: 2px; gap: 2px;
+}
+.sm-seg-btn {
+  height: 24px; padding: 0 10px; border: 0; border-radius: 5px;
+  background: transparent; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.sm-seg-btn:hover { color: #1e293b; }
+.sm-seg-btn.active { background: #ffffff; color: #2563eb; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+.sm-zoom-val, .sm-page-txt { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.stu-sheet-canvas-wrap {
+  position: relative; flex: 1; min-height: 0; background: #ffffff;
+  display: flex; align-items: stretch; justify-content: center; overflow: auto;
+}
+.stu-sheet-stage {
+  width: 100%; min-height: 100%; padding: 14px 64px 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+}
+.stu-sheet-stage.fit-page .sr-viewer-img-wrap img {
+  display: block; max-height: calc(100vh - 108px); max-width: 100%; width: auto; height: auto;
+}
+.stu-sheet-stage.fill-width { justify-content: flex-start; }
+.stu-sheet-stage.fill-width .sr-viewer-img-wrap { width: min(860px, 100%); }
+.stu-sheet-stage.fill-width .sr-viewer-img-wrap img { display: block; width: 100%; height: auto; }
+.sm-bottom-pg { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+.sm-side-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+  width: 34px; height: 34px; border-radius: 50%; border: 0;
+  background: rgba(148, 163, 184, .28); color: #475569; font-size: 20px; line-height: 1;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  transition: background .14s, color .14s;
+}
+.sm-side-arrow.prev { left: 18px; }
+.sm-side-arrow.next { right: 18px; }
+.sm-side-arrow:hover:not(:disabled) { background: rgba(148, 163, 184, .46); color: #0f172a; }
+.sm-side-arrow:disabled { opacity: .28; cursor: not-allowed; }
+
+/* 订正详情页同步升级为清爽白底查看器 */
+.sr-viewer-box.light { background: #ffffff; border: 1px solid #e4eaf3; border-radius: 10px; overflow: hidden; }
+.sr-viewer-bar.light {
+  background: #f2f5fb; border-bottom: 1px solid #e4eaf3; color: #334155;
+  padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.sr-viewer-body.light { background: #ffffff; position: relative; }
+.sr-viewer-img-wrap.light {
+  box-shadow: 0 2px 14px rgba(15, 23, 42, .08); border: 1px solid #edf0f5; border-radius: 2px;
+}
+.sr-compare-col.light {
+  box-shadow: 0 2px 14px rgba(15, 23, 42, .08); border: 1px solid #edf0f5; background: #ffffff;
+}
 
 /* 历史轮次悬浮浮窗与独立占位样式 */
 .sr-hist-wrap { position: relative; }

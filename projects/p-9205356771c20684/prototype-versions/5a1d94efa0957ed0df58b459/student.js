@@ -5,7 +5,7 @@
   const S = window.V2Store;
   const $ = (id) => document.getElementById(id);
   const qs = new URLSearchParams(window.location.search);
-  const isEmbed = qs.get('embed') === '1' || (window.self !== window.top);
+  const isEmbed = qs.get('embed') === '1';
   if (isEmbed) document.body.classList.add('is-embed');
 
   let state = S.loadState();
@@ -257,11 +257,6 @@
   /* ================= 视图 1：作业列表 ================= */
   function renderListView() {
     const all = buildStudentHomeworkList();
-    const attList = all.filter(isAttention);
-
-    $('stuReworkTab').hidden = attList.length === 0;
-    $('stuReworkCount').textContent = String(attList.length);
-    if (listTab === 'attention' && attList.length === 0) listTab = 'all';
 
     document.querySelectorAll('.stu-ltab').forEach((t) => {
       t.classList.toggle('active', t.getAttribute('data-list-tab') === listTab);
@@ -269,7 +264,6 @@
 
     const kw = searchKw.trim();
     const rows = all.filter((h) => {
-      if (listTab === 'attention' && !isAttention(h)) return false;
       if (kw && !h.title.includes(kw)) return false;
       return true;
     });
@@ -452,7 +446,10 @@
     const curPg = pages[viewer.pageIndex];
     const vb = curPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
 
-    $('srPageTxt').textContent = '第 ' + curPg.no + ' / ' + pages.length + ' 页';
+    $('srPageTxt').textContent = '第 ' + curPg.no + ' 页 共 ' + pages.length + ' 页';
+    document.querySelectorAll('#srAbGroup [data-sr-ab]').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-sr-ab')) === viewer.pageIndex);
+    });
     $('srPrevPageBtn').disabled = viewer.pageIndex <= 0;
     $('srNextPageBtn').disabled = viewer.pageIndex >= pages.length - 1;
 
@@ -487,35 +484,27 @@
       S.applyCorrStamp($('srCmpCorrStamp'), false);
       $('srViewerImgWrap').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
     }
-    $('srZoomVal').textContent = viewer.zoom === 1 ? (viewer.fit === 'fit' ? '整页' : '撑满') : Math.round(viewer.zoom * 100) + '%';
+    $('srZoomVal').textContent = viewer.zoom === 1 ? (viewer.fit === 'fit' ? '适应' : '1:1') : Math.round(viewer.zoom * 100) + '%';
   }
 
-  /* ================= 原卷弹层（列表「查看原卷」 / 题目「我的作答」） ================= */
+  /* ================= 原卷弹层（全屏白底答题卡弹窗，还原现状 + 订正卷/批阅痕迹） ================= */
+  let modalZoom = 1;
+  let modalFit = 'fit';
+
   function openSheetModal(hwId) {
     modalHw = buildStudentHomeworkList().find((h) => h.id === hwId);
     if (!modalHw) return;
+    const stu = getCurrentStudent();
     const hasCorr = modalHw.rounds && modalHw.rounds.length > 0;
     modalImgMode = hasCorr ? 'corrected' : 'initial';
     modalPageIndex = 0;
+    modalZoom = 1;
+    modalFit = 'fit';
 
-    $('sheetModalTitle').textContent = modalHw.title;
-    const badge = corrBadgeInfo(modalHw);
-    $('sheetModalBadge').hidden = !badge;
-    if (badge) {
-      $('sheetModalBadge').textContent = badge.label;
-      $('sheetModalBadge').className = 'stu-corr-badge ' + badge.cls;
-    }
-
-    const banner = $('sheetModalBanner');
-    if (hasCorr && modalHw.comment) {
-      banner.hidden = false;
-      banner.className = 'stu-sheet-banner ' + (modalHw.gradeLevel === 'D' ? 'rejected' : 'passed');
-      banner.textContent = '老师评语：' + modalHw.comment;
-    } else {
-      banner.hidden = true;
-    }
-
+    $('sheetModalTitle').textContent = (stu ? stu.name : '学生') + '的答题卡';
+    $('sheetModalHwSub').textContent = modalHw.title;
     $('sheetModalModes').hidden = !hasCorr;
+    $('sheetModalCorrSep').hidden = !hasCorr;
     renderSheetModalImg();
     $('sheetModalMask').hidden = false;
   }
@@ -531,9 +520,16 @@
     const curPg = pages[modalPageIndex];
     const vb = curPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
 
-    $('modalPageTxt').textContent = '第 ' + curPg.no + ' / ' + pages.length + ' 页';
+    document.querySelectorAll('#modalAbGroup [data-modal-ab]').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-modal-ab')) === modalPageIndex);
+    });
+    $('modalPageTxt').textContent = '第 ' + curPg.no + ' 页 共 ' + pages.length + ' 页';
     $('modalPrevPageBtn').disabled = modalPageIndex <= 0;
     $('modalNextPageBtn').disabled = modalPageIndex >= pages.length - 1;
+    $('modalZoomFit').classList.toggle('active', modalFit === 'fit' && modalZoom === 1);
+    $('modalZoom11').classList.toggle('active', modalFit === 'fill' && modalZoom === 1);
+    $('sheetModalStage').className = 'stu-sheet-stage ' + (modalFit === 'fit' ? 'fit-page' : 'fill-width');
+    $('sheetModalImgWrap').style.transform = modalZoom === 1 ? '' : ('scale(' + modalZoom + ')');
 
     $('sheetModalImg').src = (modalImgMode === 'corrected' && curPg.corrected) ? curPg.corrected : curPg.initial;
     $('sheetModalMarksSvg').setAttribute('viewBox', vb);
@@ -593,16 +589,24 @@
   document.querySelectorAll('[data-stu-img]').forEach((b) => {
     b.addEventListener('click', () => { viewer.mode = b.getAttribute('data-stu-img'); viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
   });
+  document.querySelectorAll('#srAbGroup [data-sr-ab]').forEach((b) => {
+    b.addEventListener('click', () => { viewer.pageIndex = Number(b.getAttribute('data-sr-ab')); renderReportView(); });
+  });
   $('srPrevPageBtn').addEventListener('click', () => { if (viewer.pageIndex > 0) { viewer.pageIndex -= 1; renderReportView(); } });
   $('srNextPageBtn').addEventListener('click', () => { if (viewer.pageIndex < 1) { viewer.pageIndex += 1; renderReportView(); } });
   $('srFitBtn').addEventListener('click', () => { viewer.fit = 'fit'; viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
   $('srFillBtn').addEventListener('click', () => { viewer.fit = 'fill'; viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
   $('srZoomIn').addEventListener('click', () => { viewer.fit = 'fill'; viewer.zoom = Math.min(1.8, +(viewer.zoom + 0.15).toFixed(2)); renderReportView(); });
   $('srZoomOut').addEventListener('click', () => { viewer.zoom = Math.max(0.7, +(viewer.zoom - 0.15).toFixed(2)); renderReportView(); });
-  $('srRotate').addEventListener('click', () => { viewer.rotate = (viewer.rotate + 90) % 360; renderReportView(); });
-  $('srReset').addEventListener('click', () => { viewer.fit = 'fit'; viewer.zoom = 1; viewer.rotate = 0; renderReportView(); });
 
   $('sheetModalClose').addEventListener('click', () => { $('sheetModalMask').hidden = true; });
+  $('modalZoomIn').addEventListener('click', () => { modalFit = 'fill'; modalZoom = Math.min(1.8, +(modalZoom + 0.15).toFixed(2)); renderSheetModalImg(); });
+  $('modalZoomOut').addEventListener('click', () => { modalZoom = Math.max(0.7, +(modalZoom - 0.15).toFixed(2)); renderSheetModalImg(); });
+  $('modalZoom11').addEventListener('click', () => { modalFit = 'fill'; modalZoom = 1; renderSheetModalImg(); });
+  $('modalZoomFit').addEventListener('click', () => { modalFit = 'fit'; modalZoom = 1; renderSheetModalImg(); });
+  document.querySelectorAll('#modalAbGroup [data-modal-ab]').forEach((b) => {
+    b.addEventListener('click', () => { modalPageIndex = Number(b.getAttribute('data-modal-ab')); renderSheetModalImg(); });
+  });
   $('modalPrevPageBtn').addEventListener('click', () => { if (modalPageIndex > 0) { modalPageIndex -= 1; renderSheetModalImg(); } });
   $('modalNextPageBtn').addEventListener('click', () => { if (modalPageIndex < 1) { modalPageIndex += 1; renderSheetModalImg(); } });
   $('sheetModalMarksToggle').addEventListener('click', () => {

@@ -70,6 +70,7 @@
     state.scannerMode = prevScannerMode;
     renderTeacherAll();
     renderSchoolAll();
+    syncDemoRandomSpotBtn();
   }
 
   // 监听独立评阅页（review.html）的实时回传
@@ -103,6 +104,7 @@
         renderTeacherAll();
         renderSchoolAll();
         updateGlobalBadges();
+        syncDemoRandomSpotBtn();
       } else {
         reloadFromStorage();
       }
@@ -113,22 +115,24 @@
   });
 
   /* ================= 打开独立全屏评阅页 / 班级电子作业本 ================= */
-  function openReviewNewTab(studentId) {
+  function openReviewNewTab(studentId, dimMode) {
     persist();
     const params = new URLSearchParams();
     params.set('scope', state.activeAssignmentScope);
     params.set('cls', S.getActiveClassForScope(state));
     if (studentId) params.set('student', studentId);
+    if (dimMode === 'student') params.set('mode', 'student');
     const url = 'review.html?' + params.toString();
+    // 在标注平台/评审壳 iframe 内直接同框跳转，让外层自动跟随切换至 review.html 的 PRD 与标注
     if (isHostedInIframe()) {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
       return;
     }
     const win = window.open(url, 'duxue_correction_review');
     if (win) {
       try { win.focus(); } catch (e) {}
     } else {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
     }
   }
 
@@ -142,19 +146,35 @@
     if (ver) params.set('ver', ver);
     const url = 'workbook.html?' + params.toString();
     if (isHostedInIframe()) {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
       return;
     }
     const win = window.open(url, 'duxue_class_workbook');
     if (win) {
       try { win.focus(); } catch (e) {}
     } else {
-      openSubpageOverlay(url, false);
+      window.location.href = url;
     }
   }
 
   /* ================= 顶部角色切换 ================= */
   function switchRole(role) {
+    // 扫描仪 / 学生端 / 移动端 App 各自对应独立 HTML 与 PRD，直接同框跳转以同步工作台左侧目录与右侧 PRD
+    if (role === 'scanner') {
+      persist();
+      window.location.href = 'scanner.html';
+      return;
+    }
+    if (role === 'student') {
+      persist();
+      window.location.href = 'student.html';
+      return;
+    }
+    if (role === 'mobile') {
+      persist();
+      window.location.href = 'mobile.html';
+      return;
+    }
     state.activeRole = role;
     hideUnlinkedPop();
     closeAnomalyModal();
@@ -163,24 +183,16 @@
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', String(on));
     });
-    $('stageScanner').classList.toggle('active', role === 'scanner');
+    $('stageScanner').classList.toggle('active', false);
     $('stageTeacher').classList.toggle('active', role === 'teacher');
-    $('stageStudent').classList.toggle('active', role === 'student');
-    $('stageMobile').classList.toggle('active', role === 'mobile');
+    $('stageStudent').classList.toggle('active', false);
+    $('stageMobile').classList.toggle('active', false);
     $('stageSchool').classList.toggle('active', role === 'school');
+    $('stageAdmin').classList.toggle('active', role === 'admin');
 
     if (role === 'teacher') renderTeacherAll();
     if (role === 'school') renderSchoolAll();
-    if (role === 'student') {
-      const f = $('studentFrame');
-      if (!f.getAttribute('src')) f.setAttribute('src', 'student.html?embed=1');
-      else broadcastToEmbeddedFrames();
-    }
-    if (role === 'mobile') {
-      const f = $('mobileFrame');
-      if (!f.getAttribute('src')) f.setAttribute('src', 'mobile.html?embed=1');
-      else broadcastToEmbeddedFrames();
-    }
+    if (role === 'admin') renderAdminAll();
     updateGlobalBadges();
   }
 
@@ -191,6 +203,7 @@
 
     $('demoTeacherPendingBadge').textContent = '订正 ' + stats.submittedCorr + '/' + stats.need;
     $('treeLessonCorrTag').textContent = stats.submittedCorr + '/' + stats.need;
+    $('treeLessonCorrTag').hidden = stats.submittedCorr === 0;
 
     const bellTotal = anom6 + unlinkedAnom + 2;
     $('dxBellBadge').textContent = String(bellTotal);
@@ -455,11 +468,31 @@
     }).join('');
   }
 
+  let stuEntryScheme = 'panel-top'; // panel-top（方案A：右侧最上方） | workbook-top（方案B：作业本Tab最上方）
+
+  function syncStuEntrySchemeBtn() {
+    const btn = $('btnDemoStuEntryScheme');
+    if (!btn) return;
+    btn.textContent = stuEntryScheme === 'panel-top' ? '入口方案A：右侧顶部' : '入口方案B：作业本顶部';
+    btn.classList.toggle('is-on', stuEntryScheme === 'workbook-top');
+  }
+
   function renderReportPanel(students, stats, anomalies) {
     document.querySelectorAll('.rp-tab').forEach((t) => {
       t.classList.toggle('active', t.getAttribute('data-rp-tab') === state.teacherRpTab);
     });
     const body = $('rpBody');
+
+    // 仅当本班有已交未评订正时显示「按学生评阅」入口；支持演示切换 方案A（右侧最上方）与 方案B（作业本Tab最上方）
+    const cls = S.getActiveClassForScope(state);
+    const stuCat = S.getStudentReviewCatalog(state, cls, '30d');
+    const pendingTotal = stuCat.students.reduce((sum, s) => sum + s.pendingCount, 0);
+    const hasPending = pendingTotal > 0;
+    const entryTxt = '有 ' + pendingTotal + ' 份订正待评';
+    if ($('rpCorrEntryLabel')) $('rpCorrEntryLabel').textContent = entryTxt;
+    if ($('rpCorrEntryLabelWb')) $('rpCorrEntryLabelWb').textContent = entryTxt;
+    if ($('rpCorrEntryBar')) $('rpCorrEntryBar').hidden = !(hasPending && stuEntryScheme === 'panel-top');
+    if ($('rpCorrEntryBarWb')) $('rpCorrEntryBarWb').hidden = !(hasPending && stuEntryScheme === 'workbook-top' && state.teacherRpTab === 'workbook');
 
     if (state.teacherRpTab === 'report') {
       body.innerHTML =
@@ -477,7 +510,7 @@
       const switchHtml =
         '<div class="rp-switch" role="tablist">' +
           '<button type="button" class="rp-switch-item ' + (workbookSubTab === 'initial' ? 'active' : '') + '" data-wb-sub="initial">作答原卷</button>' +
-          '<button type="button" class="rp-switch-item ' + (workbookSubTab === 'correction' ? 'active' : '') + '" data-wb-sub="correction">订正情况</button>' +
+          '<button type="button" class="rp-switch-item ' + (workbookSubTab === 'correction' ? 'active' : '') + '" data-wb-sub="correction" data-proto-id="rp-sub-correction" data-proto-hotspot="true">订正情况</button>' +
         '</div>';
 
       if (workbookSubTab === 'initial') {
@@ -530,7 +563,7 @@
 
         body.innerHTML =
           switchHtml +
-          '<div class="rp-corr-summary-card">' +
+          '<div class="rp-corr-summary-card" data-proto-id="rp-corr-summary">' +
             '<div class="rp-corr-grades-row">' +
               '<div class="rp-cc-item"><div class="rp-g-val ga">' + stats.gradeA + '</div><div class="rp-g-lbl">A级</div></div>' +
               '<div class="rp-cc-item"><div class="rp-g-val gb">' + stats.gradeB + '</div><div class="rp-g-lbl">B级</div></div>' +
@@ -608,20 +641,9 @@
       const clsList = Array.isArray(u.classes) && u.classes.length ? u.classes : [u.classesText];
       const previewCls = clsList.includes(state.teacherClass) ? state.teacherClass : clsList[0];
       const st = S.computeClassStats(S.getUnlinkedStudents(u, previewCls), state.schoolSpotRatio);
-      const anoms = S.getUnlinkedAnomalies(state, u, previewCls);
       const isActive = state.activeAssignmentScope === ('unlinked:' + u.id);
-      const corrInline = (st.submittedCorr > 0 || anoms.length > 0)
-        ? '<span class="upi-meta-corr">' +
-            '<span class="upi-tag prog">订正 ' + st.submittedCorr + '/' + st.need + '</span>' +
-            (anoms.length > 0
-              ? '<button type="button" class="aw-anom-icon-btn sm" data-unlinked-anom="' + u.id + '" data-tip="处理异常题卡" aria-label="处理异常题卡">' +
-                  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                    '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>' +
-                    '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' +
-                  '</svg>' +
-                '</button>'
-              : '') +
-          '</span>'
+      const corrInline = st.submittedCorr > 0
+        ? '<span class="upi-meta-corr"><span class="upi-tag prog">订正 ' + st.submittedCorr + '/' + st.need + '</span></span>'
         : '';
 
       return (
@@ -652,16 +674,6 @@
   window.addEventListener('resize', () => { if (unlinkedPop.classList.contains('show')) positionUnlinkedPop(); });
 
   unlinkedPop.addEventListener('click', (e) => {
-    const anomBtn = e.target.closest('[data-unlinked-anom]');
-    if (anomBtn) {
-      e.stopPropagation();
-      state.activeAssignmentScope = 'unlinked:' + anomBtn.getAttribute('data-unlinked-anom');
-      hideUnlinkedPop();
-      persist();
-      renderTeacherAll();
-      openAnomalyModal();
-      return;
-    }
     const card = e.target.closest('[data-unlinked-id]');
     if (card) {
       state.activeAssignmentScope = 'unlinked:' + card.getAttribute('data-unlinked-id');
@@ -841,7 +853,7 @@
     const mul = rangeMul * yearMul;
     const gradeFilter = schoolActiveGrade;
     const subjectFilter = ignoreSubject ? 'all' : schoolActiveSubject;
-    const ratio = state.schoolSpotRatio || 0.3;
+    const ratio = state.schoolSpotRatio || 1;
 
     return getSchoolBaseClasses().map((row) => {
       const assignments = Math.max(1, Math.round((row.assignments || 0) * mul));
@@ -1266,8 +1278,16 @@
     });
   }
 
+  function syncDemoRandomSpotBtn() {
+    const btn = $('btnDemoRandomSpot');
+    if (!btn) return;
+    const on = Boolean(state.enableRandomSpot);
+    btn.classList.toggle('is-on', on);
+    btn.textContent = on ? '随机抽查：开' : '随机抽查：关';
+  }
+
   function openSpotCfgModal() {
-    const pct = Math.round((state.schoolSpotRatio || 0.3) * 100);
+    const pct = Math.round((state.schoolSpotRatio || 1) * 100);
     $('spotRatioInput').value = String(pct);
     $('spotRatioErr').textContent = '';
     syncSpotPresetActive(pct);
@@ -1292,11 +1312,28 @@
     persist();
     closeSpotCfgModal();
     renderSchoolAll();
-    toast('全校抽查比例已保存为 ' + num + '%（评阅页与移动端实时同步）');
+    toast('全校抽查比例已保存为 ' + num + '%，并已同步至教师评阅工作台');
+  }
+
+  function renderAdminAll() {
+    const on = state.schoolCorrectionServiceEnabled !== false;
+    const btn = $('adminCorrServiceToggle');
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-checked', String(on));
+    $('adminCorrServiceTxt').textContent = on ? '开通' : '不开通';
+    $('adminCorrNote').classList.toggle('is-off', !on);
+    $('adminCorrNoteTxt').innerHTML = on
+      ? '<b>当前已开通「作业订正」服务：</b>扫描仪显示「作业订正」入口，校级后台显示「扫描管理 → 作业订正统计」菜单，师/生 Web 与 App 正常使用全部订正评阅与查看能力。'
+      : '<b>当前已关闭「作业订正」服务（方案 A 生效中）：</b>① 扫描仪隐藏「作业订正」入口并阻断新订正产生；② 校级后台隐藏「扫描管理 → 作业订正统计」菜单；③ 师/生 Web 与 App 按有无订正数据驱动——新作业不展示订正板块，历史已产生订正保留只读查看。';
   }
 
   function renderSchoolAll() {
-    const ratio = state.schoolSpotRatio || 0.3;
+    const serviceOn = state.schoolCorrectionServiceEnabled !== false;
+    $('snavCorrStatsItem').hidden = !serviceOn;
+    $('schMainStatsBody').hidden = !serviceOn;
+    $('schServiceClosedBanner').hidden = serviceOn;
+    if (!serviceOn) return;
+    const ratio = state.schoolSpotRatio || 1;
     const ratioPct = Math.round(ratio * 100);
     if ($('schSpotCfgVal')) $('schSpotCfgVal').textContent = String(ratioPct);
     document.querySelectorAll('#schGradeTabs .sch-flat-btn').forEach((btn) => {
@@ -1427,7 +1464,6 @@
         sortThHtml('实订正人次', 'sub') +
         sortThHtml('学生订正率', 'submitRate') +
         sortThHtml('抽查达标率', 'spotRate') +
-        sortThHtml('全量检查占比', 'fullRate') +
         sortThHtml('A级', 'a', 'sch-th-grade ga') +
         sortThHtml('B级', 'b', 'sch-th-grade gb') +
         sortThHtml('C级', 'c', 'sch-th-grade gc') +
@@ -1435,8 +1471,8 @@
         '</tr>';
       const list = sortSchoolList(subjectList, 'subject');
       body.innerHTML = list.map((s) =>
-        '<tr><td><b>' + s.name + '</b></td><td>' + s.assignments + ' 份</td><td>' + s.need + '</td><td><b>' + s.sub + '</b></td><td><b>' + s.submitRate + '%</b></td><td class="' + (s.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + s.spotRate + '%</b></td><td>' + s.fullRate + '%</td>' + gradeCellsHtml(s.a, s.b, s.c, s.d, 'subject', s.name) + '</tr>'
-      ).join('') || '<tr><td colspan="11" style="text-align:center;padding:22px;color:#8a94ab;">暂无学科数据</td></tr>';
+        '<tr><td><b>' + s.name + '</b></td><td>' + s.assignments + ' 份</td><td>' + s.need + '</td><td><b>' + s.sub + '</b></td><td><b>' + s.submitRate + '%</b></td><td class="' + (s.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + s.spotRate + '%</b></td>' + gradeCellsHtml(s.a, s.b, s.c, s.d, 'subject', s.name) + '</tr>'
+      ).join('') || '<tr><td colspan="10" style="text-align:center;padding:22px;color:#8a94ab;">暂无学科数据</td></tr>';
     } else {
       head.innerHTML = '<tr><th>教师</th><th>学科 / 班级</th>' +
         sortThHtml('实订正人次', 'submitted') +
@@ -1444,7 +1480,6 @@
         sortThHtml('应抽查份数', 'spotTarget') +
         sortThHtml('已评份数', 'reviewed') +
         sortThHtml('抽查达标率', 'spotRate') +
-        sortThHtml('全量检查占比', 'fullRate') +
         sortThHtml('A级', 'gradeA', 'sch-th-grade ga') +
         sortThHtml('B级', 'gradeB', 'sch-th-grade gb') +
         sortThHtml('C级', 'gradeC', 'sch-th-grade gc') +
@@ -1453,22 +1488,47 @@
       const list = sortSchoolList(rows, 'teacher');
       body.innerHTML = list.map((r) =>
         '<tr><td><b>' + r.teacher + '</b>' + (r.liveClassKey ? ' <span class="st-tag st-resubmit">实时联动</span>' : '') + '</td><td>' + r.subject + ' · ' + r.name + '</td><td><b>' + r.submitted + '</b></td>' +
-        '<td><span class="sch-rate-bar"><span class="sch-rate-track ' + (r.submitRate < 75 ? 'low' : '') + '"><i style="width:' + r.submitRate + '%"></i></span><span class="' + (r.submitRate < 75 ? 'sch-warn-txt' : '') + '">' + r.submitRate + '%</span></span></td>' +
-        '<td>' + r.spotTarget + ' 份</td><td>' + r.reviewed + ' 份</td><td class="' + (r.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + r.spotRate + '%</b></td><td>' + r.fullRate + '%</td>' + gradeCellsHtml(r.gradeA, r.gradeB, r.gradeC, r.gradeD, 'teacher', r.name) + '</tr>'
-      ).join('') || '<tr><td colspan="12" style="text-align:center;padding:22px;color:#8a94ab;">暂无教师数据</td></tr>';
+        '<td class="' + (r.submitRate < 75 ? 'sch-warn-txt' : '') + '"><b>' + r.submitRate + '%</b></td>' +
+        '<td>' + r.spotTarget + ' 份</td><td>' + r.reviewed + ' 份</td><td class="' + (r.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + r.spotRate + '%</b></td>' + gradeCellsHtml(r.gradeA, r.gradeB, r.gradeC, r.gradeD, 'teacher', r.name) + '</tr>'
+      ).join('') || '<tr><td colspan="11" style="text-align:center;padding:22px;color:#8a94ab;">暂无教师数据</td></tr>';
     }
   }
 
   /* ================= 事件绑定 ================= */
   document.querySelectorAll('.demo-tab[data-role-view]').forEach((btn) => btn.addEventListener('click', () => switchRole(btn.getAttribute('data-role-view'))));
   $('subpageFloatClose').addEventListener('click', closeSubpageOverlay);
-  $('btnCompareV1').addEventListener('click', (e) => {
-    if (isHostedInIframe()) {
-      e.preventDefault();
-      openSubpageOverlay('index.html', true);
+  $('btnDemoStuEntryScheme').addEventListener('click', () => {
+    stuEntryScheme = stuEntryScheme === 'panel-top' ? 'workbook-top' : 'panel-top';
+    syncStuEntrySchemeBtn();
+    if (stuEntryScheme === 'workbook-top') {
+      state.teacherRpTab = 'workbook';
+    }
+    renderTeacherAll();
+    toast(stuEntryScheme === 'panel-top' ? '已切至入口方案 A：右侧面板最上方（跨 Tab 可见）' : '已切至入口方案 B：「作业本」Tab 最上方');
+  });
+  $('btnDemoRandomSpot').addEventListener('click', () => {
+    state.enableRandomSpot = !Boolean(state.enableRandomSpot);
+    persist();
+    syncDemoRandomSpotBtn();
+    toast(state.enableRandomSpot ? '演示开关：已开启评阅页「随机抽查」展示' : '演示开关：已隐藏评阅页「随机抽查」');
+  });
+  $('btnDemoMoreMenu').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = $('demoMorePop').hidden;
+    $('demoMorePop').hidden = !open;
+    $('btnDemoMoreMenu').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (e) => {
+    if (!$('demoMorePop').hidden && !$('demoMenuWrap').contains(e.target)) {
+      $('demoMorePop').hidden = true;
+      $('btnDemoMoreMenu').setAttribute('aria-expanded', 'false');
     }
   });
-  $('btnOpenGuide').addEventListener('click', () => { $('guideMask').hidden = false; });
+  $('btnOpenGuide').addEventListener('click', () => {
+    $('demoMorePop').hidden = true;
+    $('btnDemoMoreMenu').setAttribute('aria-expanded', 'false');
+    $('guideMask').hidden = false;
+  });
   $('guideClose').addEventListener('click', () => { $('guideMask').hidden = true; });
   $('guideMask').addEventListener('click', (e) => { if (e.target === $('guideMask')) $('guideMask').hidden = true; });
 
@@ -1501,6 +1561,7 @@
     hideUnlinkedPop();
     renderTeacherAll();
     renderSchoolAll();
+    syncDemoRandomSpotBtn();
     broadcastToEmbeddedFrames();
     toast('已重置全部 V2 演示数据（含独立评阅页）');
   });
@@ -1574,6 +1635,8 @@
     renderTeacherAll();
   });
   $('btnOpenReviewTab').addEventListener('click', () => openReviewNewTab(''));
+  if ($('rpStuReviewBtn')) $('rpStuReviewBtn').addEventListener('click', () => openReviewNewTab('', 'student'));
+  if ($('rpStuReviewBtnWb')) $('rpStuReviewBtnWb').addEventListener('click', () => openReviewNewTab('', 'student'));
   $('tbCorrLink').addEventListener('click', () => {
     state.teacherRpTab = 'workbook';
     workbookSubTab = 'correction';
@@ -1823,7 +1886,16 @@
   });
 
   $('schSpotCfgBtn').addEventListener('click', openSpotCfgModal);
-  $('snavSpotCfg').addEventListener('click', openSpotCfgModal);
+  $('schGoAdminBtn').addEventListener('click', () => switchRole('admin'));
+  $('adminCorrServiceToggle').addEventListener('click', () => {
+    state.schoolCorrectionServiceEnabled = state.schoolCorrectionServiceEnabled === false;
+    persist();
+    renderAdminAll();
+    renderSchoolAll();
+    toast(state.schoolCorrectionServiceEnabled ? '已为「怀仁市第一中学」开通作业订正服务' : '已关闭作业订正服务（扫描仪入口与校级统计菜单已隐藏）');
+  });
+  $('adminJumpScannerBtn').addEventListener('click', () => switchRole('scanner'));
+  $('adminJumpSchoolBtn').addEventListener('click', () => switchRole('school'));
   $('spotCfgClose').addEventListener('click', closeSpotCfgModal);
   $('spotCfgCancel').addEventListener('click', closeSpotCfgModal);
   $('spotCfgSaveBtn').addEventListener('click', saveSpotCfgModal);
@@ -1903,6 +1975,7 @@
     if (!$('scopeCfgMask').hidden) return 'school-scope';
     if (!$('spotCfgMask').hidden) return 'school-spot';
     if (!$('schGradeViewerMask').hidden) return 'school-viewer';
+    if (state.activeRole === 'admin') return 'admin';
     if (state.activeRole === 'school') return 'school';
     if (state.activeRole === 'teacher' && state.teacherRpTab === 'workbook' && workbookSubTab === 'correction') {
       return 'teacher-correction';
@@ -1917,7 +1990,7 @@
   function enterProtoState(stateId) {
     const valid = new Set([
       'default', 'teacher-correction', 'teacher-anomaly',
-      'school', 'school-scope', 'school-spot', 'school-viewer'
+      'school', 'school-scope', 'school-spot', 'school-viewer', 'admin'
     ]);
     if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
     closeSubpageOverlay();
@@ -1956,6 +2029,8 @@
       schoolActiveSubject = 'all';
       switchRole('school');
       openSchoolGradeViewer('teacher', '高二(6)班', 'A', 150);
+    } else if (stateId === 'admin') {
+      switchRole('admin');
     }
     syncProtoState();
   }
@@ -1968,12 +2043,15 @@
   state.scannerMode = 'correction';
   setScannerLayout('standalone');
   const initRoleParam = new URLSearchParams(window.location.search).get('role');
-  if (['scanner', 'teacher', 'student', 'mobile', 'school'].includes(initRoleParam)) {
+  if (['scanner', 'teacher', 'student', 'mobile', 'school', 'admin'].includes(initRoleParam)) {
     switchRole(initRoleParam);
   } else {
     renderTeacherAll();
     renderSchoolAll();
+    renderAdminAll();
     updateGlobalBadges();
   }
+  syncStuEntrySchemeBtn();
+  syncDemoRandomSpotBtn();
   syncProtoState();
 })();

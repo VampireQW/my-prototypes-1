@@ -10,7 +10,7 @@
 
   let state = S.loadState();
   const qs = new URLSearchParams(window.location.search);
-  const isEmbed = qs.get('embed') === '1' || (window.self !== window.top);
+  const isEmbed = qs.get('embed') === '1';
   if (isEmbed) document.body.classList.add('is-embed');
 
   let role = qs.get('role') === 'student' ? 'student' : 'teacher';
@@ -19,13 +19,15 @@
   // 教师端状态
   let t1OnlyCorr = false;
   let t3Tab = 'dist'; // dist | rate | corr
-  let t2CheckMode = 'spot'; // spot | all
+  let t2CheckMode = 'spot'; // 仅在 state.enableRandomSpot === true 时生效：spot | all
   let t2StuId = '';
+  let t2BackTarget = 't3';
   let t2PageIdx = 0; // 0 | 1
   let t2PaperMode = 'corrected'; // corrected（默认） | initial
   let t2ShowMarks = true;
   let t2ActiveWrongIdx = -1;
   let t2DraftComment = '';
+  let protoPreviewBackup = null;
 
   let tpStuId = '';
   let tpVersion = 'initial';
@@ -168,11 +170,11 @@
   function getT2Students() {
     const allStudents = S.getScopeStudents(state);
     const allSub = allStudents.filter(S.isSubmittedCorr);
-    if (t2CheckMode === 'spot') {
+    if (Boolean(state.enableRandomSpot) && t2CheckMode === 'spot') {
       const spotIds = S.getSpotCheckIds(allStudents, state.schoolSpotRatio);
-      const byId = new Map(allSub.map((s) => [s.id, s]));
-      const drawn = spotIds.map((id) => byId.get(id)).filter(Boolean);
-      return drawn.filter((s) => s.status === 'pending').concat(drawn.filter((s) => s.status !== 'pending'));
+      const idMap = new Map(allSub.map((s) => [s.id, s]));
+      const ordered = spotIds.map((id) => idMap.get(id)).filter(Boolean);
+      return ordered.filter((s) => s.status === 'pending').concat(ordered.filter((s) => s.status !== 'pending'));
     }
     const byTime = allSub.slice().sort((a, b) => {
       const diff = submitTimeOrder(a) - submitTimeOrder(b);
@@ -180,6 +182,12 @@
       return String(a.code || a.id).localeCompare(String(b.code || b.id));
     });
     return byTime.filter((s) => s.status === 'pending').concat(byTime.filter((s) => s.status !== 'pending'));
+  }
+
+  function getT2CurrentSubject() {
+    const list = getT2Students();
+    const stu = list.find((s) => s.id === t2StuId) || list[0] || null;
+    return stu ? { dim: 'hw', stu, stuRef: stu } : null;
   }
 
   function getDemoStudent() {
@@ -345,6 +353,12 @@
     });
     $('mobStuPickerWrap').hidden = role !== 'student';
     $('mobStuSelect').value = demoStudentId;
+    const rsBtn = $('mobRandomSpotToggle');
+    if (rsBtn) {
+      const rsOn = Boolean(state.enableRandomSpot);
+      rsBtn.classList.toggle('on', rsOn);
+      rsBtn.textContent = rsOn ? '随机抽查：开' : '随机抽查：关';
+    }
 
     const navItems = role === 'teacher'
       ? [
@@ -458,6 +472,7 @@
     $('t3SubmitSummary').textContent = '共' + students.length + '人，已交' + scored.length + '份';
     $('t3AvgScore').textContent = avg;
     $('t3SumCorr').textContent = '订正 ' + stats.submittedCorr + '/' + stats.need;
+    $('t3SumCorr').hidden = stats.submittedCorr === 0;
     $('t3AnomBtn').hidden = anomList.length === 0;
     $('t3CorrTabBtn').textContent = '订正情况';
 
@@ -539,23 +554,27 @@
     }
   }
 
-  /* ==================== 教师 App · 横屏一键 A/B/C/D 抽查评阅 ==================== */
+  /* ==================== 教师 App · 横屏一键 A/B/C/D 订正评阅（按作业评阅） ==================== */
   function renderT2() {
+    const randomOn = Boolean(state.enableRandomSpot);
+    $('t2SpotToggle').hidden = !randomOn;
+
+    const gp = $('t2GoalPill');
     const allStudents = S.getScopeStudents(state);
     const stats = S.computeClassStats(allStudents, state.schoolSpotRatio);
     const list = getT2Students();
-    const ratioPct = Math.round((state.schoolSpotRatio || 0.3) * 100);
-    const remain = Math.max(0, stats.spotTotal - stats.spotDone);
-    $('t2ModeLabel').textContent = t2CheckMode === 'spot'
-      ? ('随机(' + stats.spotTotal + ')')
-      : ('逐份(' + stats.submittedCorr + ')');
-    const gp = $('t2GoalPill');
+    const ratioPct = Math.round((state.schoolSpotRatio || 1) * 100);
+
+    if (randomOn) {
+      const spotCnt = S.getSpotCheckIds(allStudents, state.schoolSpotRatio).length;
+      $('t2SpotToggleLbl').textContent = t2CheckMode === 'spot' ? ('随机(' + spotCnt + ')') : ('逐份(' + stats.submittedCorr + ')');
+    }
     gp.classList.toggle('met', stats.spotMet);
     gp.textContent = stats.spotTotal === 0
       ? ('目标 ' + ratioPct + '% · 暂无')
       : (stats.spotMet
-          ? ('目标 ' + ratioPct + '% · ' + stats.spotDone + '/' + stats.spotTotal + ' 已达标✓')
-          : ('目标 ' + ratioPct + '% · ' + stats.spotDone + '/' + stats.spotTotal + ' 还差' + remain));
+          ? ('目标 ' + ratioPct + '% · ' + stats.spotDone + '/' + stats.spotTotal + ' ✓')
+          : ('目标 ' + ratioPct + '% · ' + stats.spotDone + '/' + stats.spotTotal));
 
     if (!t2StuId || !list.some((s) => s.id === t2StuId)) {
       t2StuId = list[0] ? list[0].id : '';
@@ -574,16 +593,17 @@
       '</div>'
     ).join('') : '<div style="padding:12px 4px;font-size:11px;color:#94a3b8;text-align:center;">无已交订正</div>';
 
-    const stu = list.find((s) => s.id === t2StuId);
+    const stu = list.find((s) => s.id === t2StuId) || null;
+
     if (!stu) {
       $('t2MetaScore').textContent = '—';
-      $('t2MetaStatus').textContent = '无学生';
+      $('t2MetaStatus').textContent = '无记录';
       $('t2WrongBox').hidden = true;
       $('t2WrongChips').innerHTML = '';
       $('t2HlBox').hidden = true;
       $('t2SingleBox').hidden = true;
       $('t2FloatNote').hidden = false;
-      $('t2FloatNote').textContent = '当前模式暂无已交订正';
+      $('t2FloatNote').textContent = '当前筛选暂无已交订正';
       document.querySelectorAll('[data-t2-grade]').forEach((b) => { b.disabled = true; });
       $('t2CommentBtn').disabled = true;
       return;
@@ -661,11 +681,7 @@
     const stu = prevList.find((s) => s.id === t2StuId);
     if (!stu || !stu.rounds.length) return;
     const curIdx = prevList.findIndex((s) => s.id === stu.id);
-    const latest = stu.rounds[stu.rounds.length - 1];
-    stu.status = 'graded';
-    stu.gradeLevel = level;
-    latest.gradeLevel = level;
-    latest.comment = t2DraftComment.trim();
+    S.gradeStudentRecord(stu, level, t2DraftComment.trim());
     persist();
     toast('已评「' + stu.name + '」为 ' + gm.fullLabel);
 
@@ -740,8 +756,8 @@
     const stu = getDemoStudent();
     const items = getStudentHwItems(stu);
 
-    const filterLabels = { all: '筛选', attention: 'C·D关注', submitted: '已订正', good: 'A·B优良' };
-    $('s4FilterBtn').textContent = filterLabels[s4Filter] + (s4Filter === 'all' ? '' : ' ▾');
+    const filterLabels = { all: '筛选', submitted: '已订正', good: 'A·B优良' };
+    $('s4FilterBtn').textContent = (filterLabels[s4Filter] || '筛选') + (s4Filter === 'all' ? '' : ' ▾');
     $('s4FilterSheet').hidden = !s4FilterOpen;
     document.querySelectorAll('[data-s4-filter]').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-s4-filter') === s4Filter);
@@ -751,7 +767,6 @@
       .map((it, origIdx) => ({ it, origIdx }))
       .filter(({ it }) => {
         if (s4Filter === 'all') return true;
-        if (s4Filter === 'attention') return it.gradeLevel === 'C' || it.gradeLevel === 'D';
         if (s4Filter === 'submitted') return it.status === 'pending' || it.status === 'graded';
         if (s4Filter === 'good') return it.gradeLevel === 'A' || it.gradeLevel === 'B';
         return true;
@@ -949,7 +964,6 @@
       .map((it, origIdx) => ({ it, origIdx }))
       .filter(({ it }) => {
         if (s5DirFilter === 'corr') return Boolean(it.corrImg);
-        if (s5DirFilter === 'attention') return it.gradeLevel === 'C' || it.gradeLevel === 'D';
         return true;
       });
     $('s5DrawerList').innerHTML = dirItems.length ? dirItems.map(({ it, origIdx }) => {
@@ -997,6 +1011,15 @@
     spVersion = 'initial';
     s5Version = 'initial';
     renderAll();
+  });
+
+  $('mobRandomSpotToggle').addEventListener('click', () => {
+    protoPreviewBackup = null;
+    state.enableRandomSpot = !Boolean(state.enableRandomSpot);
+    t2CheckMode = 'spot';
+    persist();
+    renderAll();
+    toast(state.enableRandomSpot ? '演示开关：已显现「随机抽查」切换' : '演示开关：已隐藏「随机抽查」（默认态）');
   });
 
   $('mobResetBtn').addEventListener('click', () => {
@@ -1110,7 +1133,7 @@
     }
   });
   $('t3GoReviewBtn').addEventListener('click', () => {
-    t2StuId = ''; t2CheckMode = 'spot'; t2PageIdx = 0; t2PaperMode = 'corrected'; t2ActiveWrongIdx = -1;
+    t2BackTarget = 't3'; t2StuId = ''; t2PageIdx = 0; t2PaperMode = 'corrected'; t2ActiveWrongIdx = -1;
     setRoleAndView('teacher', 't2');
   });
   $('t3ViewPaperBtn').addEventListener('click', () => {
@@ -1136,15 +1159,15 @@
     setRoleAndView('teacher', 'tpaper');
   });
 
-  // 教师 App 横屏一键 A/B/C/D 评阅
-  $('t2BackBtn').addEventListener('click', () => setRoleAndView('teacher', 't3'));
-  $('t2ToggleMode').addEventListener('click', () => {
+  // 教师 App 横屏一键 A/B/C/D 评阅（按作业评阅）
+  $('t2BackBtn').addEventListener('click', () => setRoleAndView('teacher', t2BackTarget || 't3'));
+  $('t2SpotToggle').addEventListener('click', () => {
     t2CheckMode = t2CheckMode === 'spot' ? 'all' : 'spot';
     t2StuId = '';
     t2PageIdx = 0;
     t2ActiveWrongIdx = -1;
     renderT2();
-    toast(t2CheckMode === 'spot' ? '随机抽查：随机抽取目标份数，未评置顶' : '逐份检查：列出全部已交订正，未评置顶');
+    toast(t2CheckMode === 'spot' ? '已切至「随机抽查」名单' : '已切至「逐份检查」全班名单');
   });
   $('t2StuList').addEventListener('click', (e) => {
     const tile = e.target.closest('[data-t2-stu]');
@@ -1344,6 +1367,7 @@
   });
 
   function getProtoState() {
+    if (activeView === 't2' && Boolean(state.enableRandomSpot)) return 't2-spot';
     const map = { t1: 'default', t3: 't3', t2: 't2', tpaper: 'tpaper', s4: 's4', s6: 's6', spaper: 'spaper', s5: 's5' };
     return map[activeView] || 'default';
   }
@@ -1352,9 +1376,18 @@
     document.documentElement.dataset.protoState = getProtoState();
   }
 
+  function restoreProtoPreviewIfNeeded() {
+    if (protoPreviewBackup) {
+      state.enableRandomSpot = protoPreviewBackup.enableRandomSpot;
+      state.schoolSpotRatio = protoPreviewBackup.schoolSpotRatio;
+      protoPreviewBackup = null;
+    }
+  }
+
   function enterProtoState(stateId) {
-    const valid = new Set(['default', 't3', 't2', 'tpaper', 's4', 's6', 'spaper', 's5']);
+    const valid = new Set(['default', 't3', 't2', 't2-spot', 'tpaper', 's4', 's6', 'spaper', 's5']);
     if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
+    restoreProtoPreviewIfNeeded();
     tpLandscape = false;
     spLandscape = false;
     if (stateId === 'default') {
@@ -1363,9 +1396,28 @@
       t3Tab = 'corr';
       setRoleAndView('teacher', 't3');
     } else if (stateId === 't2') {
+      if (state.enableRandomSpot) {
+        protoPreviewBackup = {
+          enableRandomSpot: Boolean(state.enableRandomSpot),
+          schoolSpotRatio: state.schoolSpotRatio
+        };
+        state.enableRandomSpot = false;
+      }
+      t2PaperMode = 'corrected';
+      setRoleAndView('teacher', 't2');
+    } else if (stateId === 't2-spot') {
+      protoPreviewBackup = {
+        enableRandomSpot: Boolean(state.enableRandomSpot),
+        schoolSpotRatio: state.schoolSpotRatio
+      };
+      state.enableRandomSpot = true;
+      if ((state.schoolSpotRatio || 1) >= 1) state.schoolSpotRatio = 0.3;
+      t2CheckMode = 'spot';
       t2PaperMode = 'corrected';
       setRoleAndView('teacher', 't2');
     } else if (stateId === 'tpaper') {
+      const gradedStu = getOrderedTeacherStudents().find((s) => s.status === 'graded' && s.rounds && s.rounds.length > 0);
+      if (gradedStu) tpStuId = gradedStu.id;
       tpVersion = 'corrected';
       setRoleAndView('teacher', 'tpaper');
     } else if (stateId === 's4') {
