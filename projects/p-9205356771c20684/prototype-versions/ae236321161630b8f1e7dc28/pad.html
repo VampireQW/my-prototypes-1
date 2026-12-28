@@ -1,11 +1,405 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-proto-page="review" data-proto-state="default" data-proto-preview="web">
+<html lang="zh-CN" data-proto-page="pad" data-proto-state="default" data-proto-preview="web">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>作业订正评阅</title>
+<title>学生 Pad · 作业二次扫描订正</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="review.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #eef2f8; color: #1e293b; min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  .pad-demo-bar {
+    height: 44px; padding: 0 14px; background: #1e293b; color: #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-shrink: 0; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .pad-demo-left, .pad-demo-right { display: flex; align-items: center; gap: 8px; }
+  .pad-demo-brand { font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; }
+  .pad-demo-nav {
+    display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.08);
+    padding: 3px; border-radius: 8px;
+  }
+  .pad-dnav-btn {
+    border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  }
+  .pad-dnav-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .pad-dnav-btn.active { background: #2563eb; color: #fff; }
+  .pad-demo-sel {
+    height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.18);
+    background: #0f172a; color: #f8fafc; font-size: 12px;
+  }
+  .pad-demo-link {
+    height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.16);
+    background: transparent; color: #cbd5e1; font-size: 12px; text-decoration: none;
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .pad-demo-link:hover { color: #fff; border-color: rgba(255,255,255,.35); }
+  body.is-embed .pad-demo-bar { background: #ffffff; color: #334155; border-bottom: 1px solid #e2e8f0; }
+  body.is-embed .pad-demo-brand, body.is-embed .pad-demo-link { display: none; }
+  body.is-embed .pad-demo-nav { background: #f1f5f9; }
+  body.is-embed .pad-dnav-btn { color: #475569; }
+  body.is-embed .pad-dnav-btn.active { background: #2563eb; color: #fff; }
+  body.is-embed .pad-demo-sel { background: #f8fafc; color: #1e293b; border-color: #cbd5e1; }
+
+  /* Pad 物理横屏外框 */
+  .pad-stage {
+    flex: 1; padding: 14px 18px 18px; display: flex; align-items: center; justify-content: center;
+  }
+  .pad-shell {
+    width: min(1120px, 100%); height: min(720px, calc(100vh - 76px)); min-height: 580px;
+    background: #111827; border-radius: 24px; padding: 12px;
+    box-shadow: 0 22px 56px rgba(15, 23, 42, .26);
+    display: flex; flex-direction: column;
+  }
+  .pad-screen {
+    flex: 1; min-height: 0; background: #f5f7fb; border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+  }
+  .pad-status-bar {
+    height: 24px; padding: 0 16px; background: #ffffff; color: #1e293b;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .pad-status-bar.dark { background: #2c241e; color: #f8fafc; }
+  .pad-view { flex: 1; min-height: 0; display: none; flex-direction: column; position: relative; }
+  .pad-view.active { display: flex; }
+
+  /* ========== P1: 作业列表 ========== */
+  .p1-topbar {
+    height: 46px; padding: 0 18px; background: #ffffff; border-bottom: 1px solid #ebeff5;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; flex-shrink: 0;
+  }
+  .p-back-btn {
+    justify-self: start; border: 0; background: transparent; color: #1e293b;
+    font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 8px 4px 0;
+  }
+  .p1-tabs { display: inline-flex; align-items: center; gap: 36px; font-size: 15px; font-weight: 700; color: #334155; }
+  .p1-tabs span.on { color: #1677ff; }
+  .p1-scan-btn {
+    justify-self: end; border: 0; background: transparent; color: #334155;
+    cursor: pointer; display: inline-flex; align-items: center; padding: 4px;
+  }
+  .p1-subbar {
+    padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+    background: #f5f7fb; flex-shrink: 0; position: relative;
+  }
+  .p1-count { font-size: 13px; color: #334155; font-weight: 600; }
+  .p1-actions { display: inline-flex; align-items: center; gap: 8px; }
+  .p1-out-btn {
+    height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid #91caff;
+    background: #ffffff; color: #1677ff; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .p1-out-btn:hover { background: #e6f4ff; }
+  .p1-filter-pop {
+    position: absolute; top: 44px; right: 20px; z-index: 20;
+    background: #ffffff; border: 1px solid #dce3ef; border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .14); padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .p1-filter-pop[hidden] { display: none !important; }
+  .p1-fchip {
+    height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid #dce3ef;
+    background: #f8fafc; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .p1-fchip.active { background: #e6f4ff; border-color: #1677ff; color: #1677ff; }
+  .p1-list {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 2px 20px 18px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .p1-card {
+    background: #ffffff; border: 1px solid #e8edf5; border-radius: 8px;
+    padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    transition: border-color .12s;
+  }
+  .p1-card:hover { border-color: #91caff; }
+  .p1-card-left { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .p1-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .p1-title { font-size: 14.5px; font-weight: 700; color: #111827; }
+  .p1-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #64748b; }
+  .p1-online-tag {
+    font-size: 11px; color: #ea580c; border: 1px solid #fdba74; background: #fff7ed;
+    padding: 0 6px; border-radius: 4px;
+  }
+  .p1-corr-tag {
+    font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .p1-corr-tag.grade-a { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+  .p1-corr-tag.grade-b { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  .p1-corr-tag.grade-c { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+  .p1-corr-tag.grade-d { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .p1-corr-tag.pending { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+  .p1-card-right { display: inline-flex; align-items: center; gap: 16px; flex-shrink: 0; }
+  .p1-score { font-size: 20px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
+  .p1-score small { font-size: 12.5px; font-weight: 500; color: #475569; }
+  .p1-detail-btn {
+    height: 30px; min-width: 74px; padding: 0 12px; border-radius: 6px; border: 0;
+    background: #1677ff; color: #ffffff; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .p1-detail-btn:hover { background: #0958d9; }
+  .p1-detail-btn.disabled { background: #d9dee7; color: #ffffff; cursor: default; }
+
+  /* ========== P2: 作业详情 ========== */
+  .p2-topbar {
+    height: 46px; padding: 0 18px; background: #ffffff; border-bottom: 1px solid #ebeff5;
+    display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; flex-shrink: 0;
+  }
+  .p2-title { text-align: center; font-size: 15px; font-weight: 700; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p2-body {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 72px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .p2-score-card {
+    margin: 0 auto; padding: 12px 34px; border-radius: 8px;
+    background: #ffffff; border: 1px solid #dce3ef;
+    display: inline-flex; align-items: baseline; gap: 26px; font-size: 14px; color: #334155;
+  }
+  .p2-score-card b { font-size: 26px; font-weight: 800; color: #111827; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  /* 轻量单行订正反馈条（仅存在订正记录时显示） */
+  .p2-corr-strip {
+    background: #ffffff; border: 1px solid #dbeafe; border-left: 3.5px solid #1677ff;
+    border-radius: 8px; padding: 9px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .p2-corr-strip[hidden] { display: none !important; }
+  .p2-cs-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; flex-wrap: wrap; }
+  .p2-cs-time { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+  .p2-cs-cmt { font-size: 12.5px; color: #1e293b; font-weight: 500; }
+  .p2-cs-btn {
+    height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid #91caff;
+    background: #e6f4ff; color: #1677ff; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .p2-cs-btn:hover { background: #1677ff; color: #ffffff; border-color: #1677ff; }
+  .p2-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .p2-chart-card {
+    background: #ffffff; border: 1px solid #e8edf5; border-radius: 8px; padding: 12px 14px;
+  }
+  .p2-sec-hd {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+    font-size: 13px; font-weight: 700; color: #1e293b;
+  }
+  .p2-sec-hd .bar { display: inline-flex; align-items: center; gap: 6px; }
+  .p2-sec-hd .bar::before { content: ''; width: 3.5px; height: 13px; border-radius: 2px; background: #1677ff; }
+  .p2-qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .p2-qcard {
+    background: #ffffff; border: 1px solid #e8edf5; border-radius: 8px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .p2-qcard-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; color: #1e293b; }
+  .p2-qcard-mid { font-size: 13px; color: #334155; display: flex; gap: 18px; justify-content: center; padding: 10px 0; }
+  .p2-qcard-mid .err { color: #ef4444; font-weight: 700; }
+  .p2-qcard-ft { display: flex; justify-content: flex-end; gap: 6px; }
+  .p2-qbtn {
+    height: 26px; padding: 0 9px; border-radius: 5px; border: 1px solid #91caff;
+    background: #ffffff; color: #1677ff; font-size: 11.5px; cursor: pointer;
+  }
+  .p2-float-dock {
+    position: absolute; right: 20px; bottom: 16px; z-index: 15;
+    padding: 6px; border-radius: 10px; background: rgba(219, 234, 254, .92);
+    backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(22, 119, 255, .18);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .p2-dock-btn {
+    height: 34px; padding: 0 14px; border-radius: 6px; border: 0;
+    background: #1677ff; color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .p2-dock-btn:hover { background: #0958d9; }
+
+  /* ========== P3: 查看原卷 / 订正卷（触摸交互） ========== */
+  .p3-topbar {
+    height: 48px; padding: 0 18px; background: #ffffff; border-bottom: 1px solid #e6ebf3;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; flex-shrink: 0;
+  }
+  .p3-center-box { display: inline-flex; align-items: center; gap: 10px; }
+  .p3-title { font-size: 15px; font-weight: 700; color: #111827; }
+  .p3-ver-seg {
+    display: inline-flex; background: #eef2f8; border-radius: 8px; padding: 3px; gap: 2px;
+  }
+  .p3-ver-seg[hidden] { display: none !important; }
+  .p3-vbtn {
+    height: 28px; padding: 0 14px; border: 0; border-radius: 6px;
+    background: transparent; color: #475569; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .p3-vbtn.active { background: #1677ff; color: #ffffff; box-shadow: 0 1px 4px rgba(22,119,255,.28); }
+  .p3-right-box { justify-self: end; display: inline-flex; align-items: center; gap: 10px; }
+  .pad-marks-sw {
+    border: 0; background: transparent; color: #334155; font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .pad-marks-sw.light { color: #f8fafc; }
+  .pad-sw-track {
+    width: 34px; height: 19px; border-radius: 99px; background: #cbd5e1;
+    position: relative; transition: background .15s;
+  }
+  .pad-sw-knob {
+    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s;
+  }
+  .pad-marks-sw.on .pad-sw-track { background: #1677ff; }
+  .pad-marks-sw.on .pad-sw-knob { left: 17px; }
+  .p3-canvas {
+    flex: 1; min-height: 0; position: relative; background: #e9edf3;
+    display: flex; align-items: center; justify-content: center; overflow: auto;
+    touch-action: pan-x pan-y;
+  }
+  .p3-img-wrap {
+    position: relative; line-height: 0; background: #ffffff;
+    box-shadow: 0 6px 26px rgba(15, 23, 42, .14); transition: transform .15s ease;
+    transform-origin: center center;
+  }
+  .p3-img-wrap img { display: block; max-height: calc(100% - 24px); max-height: 550px; width: auto; height: auto; pointer-events: none; }
+  .p3-arrow {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+    width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.88); color: #334155; font-size: 22px;
+    box-shadow: 0 2px 10px rgba(15,23,42,.12); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .p3-arrow.prev { left: 16px; }
+  .p3-arrow.next { right: 16px; }
+  .p3-arrow:disabled { opacity: .32; cursor: not-allowed; }
+  .p3-touch-bar {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 12;
+    padding: 5px 12px; border-radius: 99px; background: rgba(15, 23, 42, .76);
+    color: #f8fafc; font-size: 11.5px; display: inline-flex; align-items: center; gap: 8px;
+    backdrop-filter: blur(6px); white-space: nowrap;
+  }
+  .p3-tbtn {
+    border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 700;
+    height: 22px; min-width: 22px; padding: 0 7px; border-radius: 99px; cursor: pointer;
+  }
+  .p3-tbtn:hover { background: rgba(255,255,255,.26); }
+  .p3-fallback-pill {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 12;
+    padding: 4px 12px; border-radius: 99px; background: rgba(15,23,42,.78); color: #f8fafc;
+    font-size: 12px; font-weight: 600;
+  }
+  .p3-fallback-pill[hidden] { display: none !important; }
+
+  /* ========== P4: 横屏木纹电子作业本 ========== */
+  .p4-wrap {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative;
+    background: repeating-linear-gradient(0deg, #d8bc99 0px, #d2b38c 22px, #c9a77d 24px, #d6b893 48px);
+  }
+  .p4-topbar {
+    height: 44px; padding: 0 18px; background: rgba(44, 36, 30, .88); color: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+  }
+  .p4-tb-left { font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; }
+  .p4-tb-mid { font-size: 12.5px; color: #e2e8f0; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p4-dir-btn {
+    border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.1); color: #fff;
+    height: 26px; padding: 0 10px; border-radius: 5px; font-size: 12px; cursor: pointer;
+  }
+  .p4-dir-btn:hover { background: rgba(255,255,255,.2); }
+  .p4-subj-pill {
+    background: #ffffff; color: #1e293b; border-radius: 5px; padding: 3px 10px;
+    font-size: 12px; font-weight: 600;
+  }
+  .p4-stage {
+    flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center;
+    padding: 14px 56px 56px; overflow: auto;
+  }
+  .p4-book {
+    position: relative; display: inline-flex; background: #ffffff; border-radius: 4px;
+    box-shadow: 0 16px 40px rgba(45, 30, 15, .42); overflow: hidden;
+    transition: transform .15s ease;
+  }
+  .p4-book.dual::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 22px; transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,.16) 50%, transparent); pointer-events: none; z-index: 6;
+  }
+  .p4-page { position: relative; line-height: 0; background: #fff; }
+  .p4-page.left { border-right: 1px solid #e2e8f0; }
+  .p4-page img { display: block; max-height: 500px; width: auto; height: auto; pointer-events: none; }
+  .p4-dock {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 12;
+    padding: 5px 12px; border-radius: 8px; background: rgba(30, 32, 38, .86);
+    color: #f8fafc; display: inline-flex; align-items: center; gap: 8px;
+    backdrop-filter: blur(6px); box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: nowrap;
+  }
+  .p4-seg { display: inline-flex; background: rgba(255,255,255,.12); padding: 2px; border-radius: 5px; gap: 2px; }
+  .p4-seg[hidden] { display: none !important; }
+  .p4-sbtn {
+    border: 0; background: transparent; color: #cbd5e1; font-size: 12px; font-weight: 600;
+    padding: 3px 10px; border-radius: 4px; cursor: pointer;
+  }
+  .p4-sbtn.active { background: #ffffff; color: #1e293b; }
+  .p4-sbtn.corr.active { background: #1677ff; color: #ffffff; }
+  .p4-sep { width: 1px; height: 14px; background: rgba(255,255,255,.2); }
+  .p4-ic {
+    border: 0; background: transparent; color: #e2e8f0; font-size: 13px; font-weight: 700;
+    width: 24px; height: 24px; border-radius: 4px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .p4-ic:hover { background: rgba(255,255,255,.16); }
+  /* 电子作业本目录侧滑抽屉 */
+  .p4-dir-mask {
+    position: absolute; inset: 0; z-index: 30; background: rgba(15,23,42,.42);
+    display: flex; justify-content: flex-start;
+  }
+  .p4-dir-mask[hidden] { display: none !important; }
+  .p4-dir-drawer {
+    width: 290px; height: 100%; background: #ffffff; display: flex; flex-direction: column;
+    box-shadow: 10px 0 32px rgba(0,0,0,.22);
+  }
+  .p4-dir-hd {
+    padding: 12px 14px; border-bottom: 1px solid #edf0f6;
+    display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700;
+  }
+  .p4-dir-tabs { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #f1f5f9; }
+  .p4-dir-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .p4-dir-item {
+    padding: 9px 10px; border-radius: 7px; border: 1px solid #e6ebf4; background: #fafbfe;
+    cursor: pointer; display: flex; flex-direction: column; gap: 4px; text-align: left;
+  }
+  .p4-dir-item.active { border-color: #1677ff; background: #eff6ff; }
+  .p4-dir-item b { font-size: 12.5px; color: #1e293b; }
+  .p4-dir-item span { font-size: 11px; color: #64748b; }
+
+  /* 通用角标与批阅痕迹 SVG */
+  .pad-marks-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+  .corr-paper-stamp {
+    position: absolute; top: 7%; left: 2.2%; z-index: 8; max-width: calc(100% - 4.4%);
+    display: inline-flex; align-items: center; padding: 2px 6px;
+    border-radius: 3px; background: rgba(255, 255, 255, .86);
+    line-height: 1.35; pointer-events: none; text-align: left;
+  }
+  .corr-paper-stamp[hidden] { display: none !important; }
+  .corr-paper-stamp .cps-text { font-size: 13px; font-weight: 800; color: #dc2626; word-break: break-word; }
+  .p3-right-box { display: inline-flex; align-items: center; gap: 10px; justify-self: end; }
+  .p3-feedback-strip {
+    padding: 6px 18px; font-size: 12.5px; line-height: 1.45; font-weight: 600;
+    background: #eff6ff; color: #1d4ed8; border-bottom: 1px solid #dbeafe;
+    text-align: center; flex-shrink: 0;
+  }
+  .p3-feedback-strip.grade-a { background: #ecfdf5; color: #15803d; border-bottom-color: #bbf7d0; }
+  .p3-feedback-strip.grade-b { background: #eff6ff; color: #1d4ed8; border-bottom-color: #bfdbfe; }
+  .p3-feedback-strip.grade-c { background: #fffbeb; color: #b45309; border-bottom-color: #fde68a; }
+  .p3-feedback-strip.grade-d { background: #fef2f2; color: #dc2626; border-bottom-color: #fecaca; }
+  .p3-feedback-strip[hidden] { display: none !important; }
+  .p4-corr-pill {
+    border: 1px solid rgba(255,255,255,.26); background: rgba(34,197,94,.22); color: #dcfce7;
+    padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .p4-corr-pill.grade-b { background: rgba(59,130,246,.26); color: #dbeafe; }
+  .p4-corr-pill.grade-c { background: rgba(245,158,11,.26); color: #fef3c7; }
+  .p4-corr-pill.grade-d { background: rgba(239,68,68,.26); color: #fee2e2; }
+  .p4-corr-pill.pending { background: rgba(167,139,250,.26); color: #ede9fe; }
+  .p4-eval-pop {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%); z-index: 26;
+    min-width: 240px; max-width: 360px; padding: 10px 14px; border-radius: 9px;
+    background: #ffffff; color: #1e293b; font-size: 12.5px; line-height: 1.55;
+    box-shadow: 0 12px 28px rgba(15,23,42,.28); border: 1px solid #e2e8f0;
+  }
+  .p4-eval-pop[hidden] { display: none !important; }
+</style>
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -173,10 +567,27 @@
             }
             return { protoId: el.getAttribute('data-proto-id') || '', selector: el.id ? '#' + CSS.escape(el.id) : '', tag: el.tagName.toLowerCase() };
         };
+        const sameText = (el, expected) => !expected || (el?.textContent || '').replace(/\s+/g, ' ').trim() === String(expected).replace(/\s+/g, ' ').trim();
         const resolve = anchor => {
             if (anchor?.protoId) { const hits = byId.get(anchor.protoId) || []; return hits.length === 1 ? hits[0] : null; }
-            if (window.ProtoAnchors) return window.ProtoAnchors.resolveHidden(anchor);
-            try { const hits = [...document.querySelectorAll(anchor?.selector || ':not(*)')]; return hits.length === 1 ? hits[0] : null; } catch (_) { return null; }
+            if (window.ProtoAnchors) {
+                const hit = window.ProtoAnchors.resolveHidden(anchor);
+                if (hit) return hit;
+            }
+            try {
+                const hits = [...document.querySelectorAll(anchor?.selector || ':not(*)')].filter(el => !owned(el));
+                if (hits.length === 1 && (!anchor?.tag || hits[0].tagName.toLowerCase() === anchor.tag)
+                    && (!anchor?.text || sameText(hits[0], anchor.text))) return hits[0];
+            } catch (_) { /* ignore invalid selector */ }
+            if (anchor?.text && /^[a-z][a-z0-9-]*$/i.test(anchor.tag || '')) {
+                const byTag = elements.filter(el => !owned(el) && el.tagName.toLowerCase() === anchor.tag.toLowerCase() && sameText(el, anchor.text));
+                if (anchor.parentText) {
+                    const withParent = byTag.filter(el => sameText(el.parentElement, anchor.parentText));
+                    if (withParent.length === 1) return withParent[0];
+                }
+                if (byTag.length === 1) return byTag[0];
+            }
+            return null;
         };
         let entries = [];
         if (scope?.mode === 'targets' && Array.isArray(scope.protoIds)) {
@@ -315,351 +726,248 @@
 </script>
 </head>
 <body>
-  <div class="rw-app">
-    <!-- 顶部通栏：左侧=返回 + 评阅维度切换(按作业|按学生) + 上下文/筛选；右侧=学校目标或当前学生进度 -->
-    <header class="rw-topbar">
-      <div class="rw-top-left">
-        <button type="button" class="rw-back-link" id="rwClosePageBtn">‹ 返回</button>
-        <span class="rw-top-sep" aria-hidden="true"></span>
-        <div class="rw-dim-seg" role="tablist" aria-label="评阅维度切换" data-proto-id="rw-dim-switch">
-          <button type="button" class="rw-dim-btn active" role="tab" aria-selected="true" data-review-dim="hw" id="rwDimHwBtn" data-proto-id="rw-dim-hw" data-proto-hotspot="true">按作业</button>
-          <button type="button" class="rw-dim-btn" role="tab" aria-selected="false" data-review-dim="student" id="rwDimStuBtn" data-proto-id="rw-dim-stu" data-proto-hotspot="true">按学生</button>
-        </div>
-        <span class="rw-top-sep" id="rwHwTopSep" aria-hidden="true"></span>
-
-        <!-- 按作业模式上下文 -->
-        <div class="rw-top-ctx" id="rwHwTopCtx">
-          <span class="rw-hw-title" id="rwHwTitle">第一章 作业4 化学反应的热效应</span>
-          <span class="rw-cls-chip" id="rwClsChip">高二(6)班</span>
-          <span class="rw-top-sep" aria-hidden="true"></span>
-          <span class="rw-submit-inline" id="rwSubmitInline" data-proto-id="rw-top-progress">已交 <b id="rwSubDone">9</b>/<span id="rwSubNeed">12</span></span>
-
-          <!-- 未交按钮 + 跟随浮窗（内置异常题卡处理入口，紧挨交卷进度） -->
-          <div class="rw-unsub-wrap" id="rwUnsubWrap">
-            <button type="button" class="rw-unsub-btn" id="rwUnsubBtn" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-unsub-btn" data-proto-hotspot="true">
-              <span>未交 (<span id="rwUnsubCnt">0</span>)</span>
-              <span class="rw-unsub-caret">▾</span>
-            </button>
-            <div class="rw-unsub-pop" id="rwUnsubPop" role="dialog" aria-label="未交订正名单" hidden data-proto-id="rw-unsub-pop">
-              <div class="rw-unsub-pop-hd">
-                <strong>未交订正名单</strong>
-                <span id="unsubPopCount">0 人</span>
-              </div>
-              <div class="rw-unsub-pop-list" id="unsubListBody"></div>
-              <div class="rw-unsub-pop-ft">
-                <button type="button" class="rw-anom-entry-btn" id="rwOpenAnomBtn" data-proto-id="rw-open-anom-btn" data-proto-hotspot="true">
-                  <span>异常题卡处理</span>
-                  <span class="rw-anom-badge" id="rwAnomBadge" hidden>0</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 按学生模式上下文：突出当前学生姓名 + 共提交 X 份订正 -->
-        <div class="rw-top-ctx" id="rwStuTopCtx" hidden>
-          <span class="rw-top-stu-name" id="rwTopStuName">谢明远</span>
-          <span class="rw-top-sep" aria-hidden="true"></span>
-          <span class="rw-submit-inline" id="rwStuSubInline">共提交 <b id="rwStuSubTotal">5</b> 份订正</span>
-        </div>
+  <div class="pad-demo-bar">
+    <div class="pad-demo-left">
+      <span class="pad-demo-brand">学生 Pad · 作业二次扫描订正</span>
+      <div class="pad-demo-nav" role="tablist" aria-label="学生 Pad 页面切换">
+        <button type="button" class="pad-dnav-btn active" data-pad-view="list">P1 作业列表</button>
+        <button type="button" class="pad-dnav-btn" data-pad-view="detail">P2 作业详情</button>
+        <button type="button" class="pad-dnav-btn" data-pad-view="paper">P3 查看原卷（触摸）</button>
+        <button type="button" class="pad-dnav-btn" data-pad-view="workbook">P4 电子作业本</button>
       </div>
-
-      <!-- 顶栏右侧：演示快捷开关 + 统一风格的学校目标进度条（按作业 / 按学生均清晰醒目） -->
-      <div class="rw-top-right">
-        <button type="button" class="rw-demo-spot-btn" id="rwDemoRandomSpotBtn" title="演示开关（非业务功能）：切换是否展示随机抽查 Tab，默认隐藏">演示·随机抽查：关</button>
-        <div class="rw-top-goal" id="rwTopGoal" data-proto-id="rw-goal-bar">
-          <span class="rw-tg-target" id="rwGoalTarget">学校目标 100%（需评 24 份）</span>
-          <span class="rw-tg-sep" id="rwGoalSep" aria-hidden="true"></span>
-          <span class="rw-tg-prog" id="rwGoalProgWrap">评阅进度 <b id="rwGoalProg">0 / 24</b></span>
-          <span class="rw-tg-track" id="rwGoalTrack" aria-hidden="true"><i id="rwGoalFill" style="width:0%"></i></span>
-          <span class="rw-tg-badge" id="rwGoalBadge">还差 24 份</span>
-        </div>
-      </div>
-    </header>
-
-    <!-- 主体：超大整卷画布 + (逐份检查时)紧贴右栏左侧的名单列 + 右侧操作栏 -->
-    <div class="rw-main" id="rwMain">
-      <!-- 主画布区：顶部仅当前学生摘要 / 左右两侧翻页箭头(单双页通用) / 底部统一工具条 -->
-      <section class="rw-center" aria-label="订正卷画布">
-        <div class="rw-canvas-head">
-          <div class="rw-canvas-stu" id="rwCanvasStu">
-            <span class="rw-cs-name" id="rwCanvasStuName">张子轩</span>
-            <span class="rw-cs-sep" aria-hidden="true">·</span>
-            <span class="rw-cs-meta" id="rwCanvasStuMeta">得分 <b>66</b> 分 · 错 <b>3</b> 题</span>
-          </div>
-          <div class="rw-paper-seg" role="radiogroup" aria-label="卷面模式切换" data-proto-id="rw-paper-seg">
-            <button type="button" class="rw-pseg-btn active" data-paper-mode="corrected" data-proto-id="rw-mode-corrected" data-proto-hotspot="true">订正卷</button>
-            <button type="button" class="rw-pseg-btn" data-paper-mode="initial" data-proto-id="rw-mode-initial" data-proto-hotspot="true">原卷</button>
-            <button type="button" class="rw-pseg-btn" data-paper-mode="compare" data-proto-id="rw-mode-compare" data-proto-hotspot="true">对比</button>
-          </div>
-        </div>
-
-        <div class="rw-float-pill" id="rwFloatPill" hidden></div>
-
-        <!-- 图片左右两侧悬浮翻页箭头（单页与双页均可用） -->
-        <button type="button" class="rw-page-arrow prev" id="rvPrevPageBtn" title="上一页（快捷键 [）" aria-label="上一页">‹</button>
-        <button type="button" class="rw-page-arrow next" id="rvNextPageBtn" title="下一页（快捷键 ]）" aria-label="下一页">›</button>
-
-        <div class="rw-viewport" id="rvViewport">
-          <!-- 单页舞台 -->
-          <div class="rw-single-stage fit-page" id="rvSingleStage">
-            <div class="rw-img-wrap" id="rvImgWrap">
-              <img id="rvMainImg" src="" alt="学生订正卷">
-              <svg class="rv-marks-svg" id="rvMarksSvg1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <div class="rv-highlight-box" id="rvHighlightBox" hidden>
-                <span class="rv-hl-tag" id="rvHlTag"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 双页书本对开舞台（两页无缝拼合，支持左右翻页） -->
-          <div class="rw-dual-stage fit-page" id="rvDualStage" hidden>
-            <div class="rw-book-spread" id="rvBookSpread">
-              <div class="rw-book-page left" id="rvDualPage1">
-                <img id="rvDualImg1" src="" alt="左页">
-                <svg class="rv-marks-svg" id="rvDualMarks1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="rv-highlight-box" id="rvDualHl1" hidden>
-                  <span class="rv-hl-tag" id="rvDualHlTag1"></span>
-                </div>
-                <span class="rw-book-pgno" id="rvDualPgNo1">第 1 页</span>
-              </div>
-              <div class="rw-book-page right" id="rvDualPage2">
-                <img id="rvDualImg2" src="" alt="右页">
-                <svg class="rv-marks-svg" id="rvDualMarks2" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="rv-highlight-box" id="rvDualHl2" hidden>
-                  <span class="rv-hl-tag" id="rvDualHlTag2"></span>
-                </div>
-                <span class="rw-book-pgno" id="rvDualPgNo2">第 2 页</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 底部居中统一悬浮工具条：单双页 + 批阅痕迹开关 + 页码 + 适应/撑满/缩放/旋转/复位 -->
-        <div class="rw-bottom-dock" id="rvBottomDock" role="toolbar" aria-label="画布工具条" data-proto-id="rw-bottom-dock">
-          <div class="rw-dock-seg" role="radiogroup" aria-label="单双页切换">
-            <button type="button" class="rw-dseg-btn active" data-layout-mode="single" data-proto-id="rw-layout-single" data-proto-hotspot="true">单页</button>
-            <button type="button" class="rw-dseg-btn" data-layout-mode="dual" data-proto-id="rw-layout-dual" data-proto-hotspot="true">双页</button>
-          </div>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <button type="button" class="rw-marks-switch on" id="rvMarksToggle" role="switch" aria-checked="true" title="开关初扫批阅痕迹" data-proto-id="rw-marks-toggle" data-proto-hotspot="true">
-            <span class="rw-sw-lbl">批阅痕迹</span>
-            <span class="rw-sw-track" aria-hidden="true"><i class="rw-sw-knob"></i></span>
-          </button>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <span class="rw-pd-txt" id="rvPageTxt">1 / 4 页</span>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <div class="rw-dock-group">
-            <button type="button" class="rw-dk-btn active" id="rvFitPageBtn" title="适应整屏">适应</button>
-            <button type="button" class="rw-dk-btn" id="rvFillWidthBtn" title="撑满宽度">撑满</button>
-            <button type="button" class="rw-dk-btn icon" id="rvZoomOut" title="缩小">−</button>
-            <span class="rw-dk-val" id="rvZoomVal">整页</span>
-            <button type="button" class="rw-dk-btn icon" id="rvZoomIn" title="放大">+</button>
-            <button type="button" class="rw-dk-btn icon" id="rvRotate" title="旋转 90°">↻</button>
-            <button type="button" class="rw-dk-btn" id="rvResetView" title="重置视图">复位</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 紧贴右栏左侧的导航面板（按作业展示学生名单；按学生支持「学生名单 | TA的作业」双 Tab，不往下推挤右侧评语） -->
-      <aside class="rw-roster" id="rwRoster" aria-label="名单与作业列表" hidden data-proto-id="rw-roster-panel">
-        <div class="rw-roster-tabs" id="rwRosterTabs" hidden>
-          <button type="button" class="rw-rtab active" data-roster-tab="students" id="rwRtabStu">学生名单</button>
-          <button type="button" class="rw-rtab" data-roster-tab="hws" id="rwRtabHw">TA的作业</button>
-        </div>
-        <div class="rw-roster-head" id="rwRosterHead">
-          <span class="rw-roster-title" id="rwRosterTitle">已交名单 (24)</span>
-          <span class="rw-roster-order" id="rwRosterOrder">未评置顶</span>
-        </div>
-        <div class="rw-roster-top" id="rwRosterTop">
-          <input type="search" id="rwSearchInput" class="rw-search" placeholder="搜索姓名或学号…">
-          <div class="rw-filter-grid" id="rwFilterGrid" role="tablist" aria-label="筛选"></div>
-        </div>
-        <div class="rw-stu-list" id="rwStuList"></div>
-      </aside>
-
-      <!-- 右侧操作栏：按作业块与按学生块结构独立、层次清晰，下方复用错题/评语/一键 A/B/C/D -->
-      <aside class="rw-right" aria-label="评阅与一键评级面板">
-        <!-- ========== A. 按作业模式顶部区 ========== -->
-        <div id="rwHwRightTop">
-          <!-- 1. 全班已评等级（A/B/C/D）与未评数量 -->
-          <div class="rw-stats-strip" id="rwStatsStrip" data-proto-id="rw-right-stats"></div>
-
-          <!-- 2. 条件控制区（默认隐藏；仅在演示开启随机抽查时显示） -->
-          <div class="rw-method-card" id="rwMethodCard" hidden>
-            <div class="rw-check-tabs" id="rwCheckTabs" role="tablist" aria-label="检查方式" hidden>
-              <button type="button" class="rw-check-tab active" role="tab" aria-selected="true" data-check-mode="spot" id="rwModeSpotBtn" data-proto-id="rw-mode-spot" data-proto-hotspot="true">随机抽查 (8)</button>
-              <button type="button" class="rw-check-tab" role="tab" aria-selected="false" data-check-mode="all" id="rwModeAllBtn" data-proto-id="rw-mode-all" data-proto-hotspot="true">逐份检查 (24)</button>
-            </div>
-          </div>
-
-          <!-- 3. 切人 + 当前学生信息 + 展开/收起名单 -->
-          <div class="rw-stu-card">
-            <div class="rw-stu-nav">
-              <button type="button" class="rw-nav-btn" id="rwPrevBtn" title="上一位（快捷键 ←）">‹ 上一位</button>
-              <span class="rw-pos-txt" id="rwPosTxt">1 / 24</span>
-              <button type="button" class="rw-nav-btn" id="rwNextBtn" title="下一位（快捷键 →）">下一位 ›</button>
-            </div>
-            <div class="rw-stu-card-top">
-              <div class="rw-stu-name-wrap">
-                <h2 id="rwStuName">学生姓名</h2>
-                <span class="rw-stu-score" id="rwStuScore">72 分</span>
-              </div>
-              <span class="st-tag" id="rwStuStatusTag">未评</span>
-            </div>
-            <div class="rw-stu-meta-row">
-              <div class="rw-stu-time-row" id="rwTimeRow">
-                <span class="rw-latest-label">订正提交</span>
-                <span class="rw-latest-time" id="rwLatestTime">2026-12-08 09:42</span>
-              </div>
-              <button type="button" class="rw-roster-toggle-btn collapsed" id="rwRosterToggleBtn" data-proto-id="rw-roster-toggle" data-proto-hotspot="true">展开名单</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ========== B. 按学生模式顶部区（右上筛选 → 学生定位/进度/统计 → 强化当前作业切换，作业列表在左侧不挤评语） ========== -->
-        <div id="rwStuRightTop" hidden>
-          <!-- B1. 学生筛选栏（收口在右上角，默认「未评学生」） -->
-          <div class="rw-stu-filter-bar" id="rwStuFilterBar">
-            <select class="rw-sbar-sel" id="rwStuClsSel" aria-label="选择班级" data-proto-id="rw-stu-cls-sel" data-proto-hotspot="true">
-              <option value="高二(6)班" selected>高二(6)班</option>
-              <option value="高二(7)班">高二(7)班</option>
-            </select>
-            <select class="rw-sbar-sel" id="rwStuRangeSel" aria-label="时间范围" data-proto-id="rw-stu-range-sel" data-proto-hotspot="true">
-              <option value="30d" selected>近 1 个月</option>
-              <option value="7d">近 7 天</option>
-              <option value="term">本学期</option>
-            </select>
-            <select class="rw-sbar-sel" id="rwStuFilterSel" aria-label="学生状态筛选">
-              <option value="pending" selected>未评学生</option>
-              <option value="all">全部学生</option>
-              <option value="done">已评完</option>
-            </select>
-          </div>
-
-          <!-- B2. 当前学生定位 + 评阅进度 + 名单显隐 + A/B/C/D 未评统计 -->
-          <div class="rw-stu-focus-card" data-proto-id="rw-stu-switch">
-            <div class="rw-stu-nav compact">
-              <button type="button" class="rw-nav-btn" id="rwStuPrevBtn" data-proto-id="rw-stu-prev-btn" data-proto-hotspot="true">‹ 上一位</button>
-              <span class="rw-stu-cur-pill" id="rwStuCurPill">陈思远（1/30）</span>
-              <button type="button" class="rw-nav-btn" id="rwStuNextBtn" data-proto-id="rw-stu-next-btn" data-proto-hotspot="true">下一位 ›</button>
-            </div>
-            <div class="rw-stu-prog-row" id="rwStuProgRow">
-              <div class="rw-stu-prog-left">
-                <span class="rw-stu-prog-txt" id="rwStuProgTxt">本生已评 <b>0 / 5</b> 份</span>
-                <span class="rw-stu-prog-bar" aria-hidden="true"><i id="rwStuProgFill" style="width:0%"></i></span>
-                <button type="button" class="rw-stu-unsub-chip" id="rwStuUnsubToggle" hidden>1份未交</button>
-              </div>
-              <button type="button" class="rw-roster-toggle-btn" id="rwStuRosterToggleBtn">收起名单</button>
-            </div>
-            <div class="rw-stu-unsub-list" id="rwStuUnsubList" hidden></div>
-            <div class="rw-stu-mini-stats" id="rwStuStatsStrip"></div>
-          </div>
-
-          <!-- B3. 当前作业高频切换区（标准上一份/下一份 + 点击在左侧展开全部作业，信息统一整合） -->
-          <div class="rw-stu-hw-card" id="rwStuHwCard">
-            <div class="rw-stu-nav compact">
-              <button type="button" class="rw-nav-btn" id="rwStuHwPrevBtn" title="上一份作业（快捷键 ←）">‹ 上一份</button>
-              <button type="button" class="rw-hw-list-trigger" id="rwStuHwPickerBtn" data-proto-id="rw-stu-hw-list" data-proto-hotspot="true" title="在左侧展开该生全部订正作业">
-                <span id="rwStuHwIdx">作业 1 / 4</span>
-                <span class="rw-hw-list-link">全部作业</span>
-              </button>
-              <button type="button" class="rw-nav-btn" id="rwStuHwNextBtn" title="下一份作业（快捷键 →）">下一份 ›</button>
-            </div>
-            <div class="rw-stu-hw-info-box">
-              <div class="rw-stu-hw-title-row">
-                <span class="rw-hwp-title" id="rwStuHwTitle">第一章 作业4 化学反应的热效应</span>
-                <span class="st-tag" id="rwStuHwStatusTag">未评</span>
-              </div>
-              <div class="rw-stu-hw-meta-line">
-                <span>原得分 <b id="rwStuHwScore">72 分</b></span>
-                <span class="rw-dot-sep">·</span>
-                <span>订正提交 <b id="rwStuHwTime">2026-12-08 09:42</b></span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. 错题 + 订正评语（最多 10 条可自定义） -->
-        <div class="rv-side-scroll" id="rwSideScroll">
-          <div class="rw-empty-notice" id="rwEmptyNotice" hidden></div>
-
-          <div class="rv-section" id="rvWrongSection" data-proto-id="rw-wrong-section">
-            <div class="rv-sec-hd"><span>错题<small class="rw-wrong-cnt" id="rvWrongCount">2 题</small></span><span class="rv-sec-hint">点击定位原卷</span></div>
-            <div class="rw-wrong-chips" id="rvWrongChips"></div>
-          </div>
-
-          <div class="rv-section" id="rvEvalSection" data-proto-id="rw-comment-section">
-            <div class="rv-sec-hd">
-              <span>订正评语（选填）<small class="rw-cmt-cnt" id="rvCmtCount">8/10</small></span>
-              <button type="button" class="rw-cmt-edit-btn" id="rvManageCmtBtn" data-proto-id="rw-manage-cmt-btn" data-proto-hotspot="true">管理评语</button>
-            </div>
-
-            <div id="rvCmtPickMode">
-              <div class="rv-quick-tags" id="rvQuickTags"></div>
-              <textarea id="rvCommentInput" class="rv-textarea" rows="3" placeholder="点选快捷评语或手写评语（选填），将同步至学生/家长端…"></textarea>
-            </div>
-
-            <div class="rw-cmt-mgr" id="rvCmtMgrMode" hidden data-proto-id="rw-cmt-mgr-panel">
-              <div class="rw-cmt-mgr-list" id="rvCmtMgrList"></div>
-              <div class="rw-cmt-add-row" id="rvCmtAddRow">
-                <select id="rvNewCmtTone" class="rw-cmt-tone-sel" aria-label="评语倾向">
-                  <option value="pos">正向</option>
-                  <option value="neg">负向</option>
-                </select>
-                <input type="text" id="rvNewCmtInput" class="rw-cmt-add-inp" maxlength="24" placeholder="新增快捷评语…">
-                <button type="button" class="rw-cmt-add-btn" id="rvAddCmtBtn" data-proto-id="rw-add-cmt-btn" data-proto-hotspot="true">添加</button>
-              </div>
-              <div class="rw-cmt-mgr-tip" id="rvCmtMgrTip">最多可保存 10 条常用评语</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. 一键 A/B/C/D 评级区 -->
-        <footer class="rv-footer" id="rwFooter" data-proto-id="rw-grade-dock">
-          <div class="rw-grade-hd">
-            <span class="rw-grade-title">一键评定订正等级</span>
-            <label class="rv-auto-next">
-              <input type="checkbox" id="rvAutoNext" checked>
-              <span>评后自动下一位</span>
-            </label>
-          </div>
-          <div class="rw-abcd-grid" id="rwAbcdGrid" role="group" aria-label="A/B/C/D 一键评级">
-            <button type="button" class="rw-grade-btn g-a" data-grade-level="A" title="快捷键 A" data-proto-id="rw-grade-a" data-proto-hotspot="true">
-              <span class="rw-g-letter">A</span>
-              <span class="rw-g-desc">全部订正了</span>
-            </button>
-            <button type="button" class="rw-grade-btn g-b" data-grade-level="B" title="快捷键 B" data-proto-id="rw-grade-b" data-proto-hotspot="true">
-              <span class="rw-g-letter">B</span>
-              <span class="rw-g-desc">大部分订正了</span>
-            </button>
-            <button type="button" class="rw-grade-btn g-c" data-grade-level="C" title="快捷键 C" data-proto-id="rw-grade-c" data-proto-hotspot="true">
-              <span class="rw-g-letter">C</span>
-              <span class="rw-g-desc">小部分订正了</span>
-            </button>
-            <button type="button" class="rw-grade-btn g-d" data-grade-level="D" title="快捷键 D" data-proto-id="rw-grade-d" data-proto-hotspot="true">
-              <span class="rw-g-letter">D</span>
-              <span class="rw-g-desc">未订正</span>
-            </button>
-          </div>
-        </footer>
-      </aside>
+    </div>
+    <div class="pad-demo-right">
+      <select class="pad-demo-sel" id="padStuSelect" aria-label="切换演示学生"></select>
+      <a class="pad-demo-link" href="v2.html?role=teacher">返回教师工作台</a>
     </div>
   </div>
 
-  <!-- 异常题卡核对与处理弹窗 -->
-  <div class="modal-mask rw-modal-mask" id="anomalyMask" hidden>
-    <div class="anomaly-modal" role="dialog" aria-modal="true" aria-labelledby="anomModalTitle" data-proto-id="rw-anom-modal">
-      <div class="sm-modal-hd">
-        <div class="anom-hd-left">
-          <h3 id="anomModalTitle">异常题卡处理</h3>
-          <span class="anom-hd-count" id="anomModalProgress">1 / 1</span>
+  <div class="pad-stage">
+    <div class="pad-shell">
+      <div class="pad-screen">
+        <div class="pad-status-bar" id="padStatusBar">
+          <span>12:00</span>
+          <span>Wi-Fi · 100%</span>
         </div>
-        <button type="button" class="sc-close-x" id="anomModalClose" aria-label="关闭">×</button>
-      </div>
-      <div class="anom-body">
-        <div class="anom-list" id="anomList"></div>
-        <div class="anom-detail" id="anomDetail"></div>
+
+        <!-- ==================== P1: 学生 Pad · 作业列表 ==================== -->
+        <section class="pad-view active" id="viewPadList" aria-label="学生Pad作业列表">
+          <header class="p1-topbar">
+            <button type="button" class="p-back-btn" data-pad-toast="返回 Pad 首页" aria-label="返回">‹</button>
+            <div class="p1-tabs"><span class="on">作业</span><span>考试</span></div>
+            <button type="button" class="p1-scan-btn" data-pad-toast="扫一扫" aria-label="扫一扫">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M4 12h16"/></svg>
+            </button>
+          </header>
+          <div class="p1-subbar">
+            <span class="p1-count" id="p1CountTxt">共 6 个</span>
+            <div class="p1-actions">
+              <button type="button" class="p1-out-btn" id="p1OpenWbBtn" data-proto-id="pad-open-wb-btn" data-proto-hotspot="true">📖 电子作业本</button>
+              <button type="button" class="p1-out-btn" id="p1FilterBtn" data-proto-id="pad-filter-btn" data-proto-hotspot="true">⇄ 筛选</button>
+            </div>
+            <div class="p1-filter-pop" id="p1FilterPop" hidden>
+              <button type="button" class="p1-fchip active" data-p1-filter="all">全部</button>
+              <button type="button" class="p1-fchip" data-p1-filter="submitted">已订正</button>
+              <button type="button" class="p1-fchip" data-p1-filter="good">A·B优良</button>
+            </div>
+          </div>
+          <div class="p1-list" id="p1CardList" data-proto-id="pad-hw-list"></div>
+        </section>
+
+        <!-- ==================== P2: 学生 Pad · 作业详情 ==================== -->
+        <section class="pad-view" id="viewPadDetail" aria-label="学生Pad作业详情">
+          <header class="p2-topbar">
+            <button type="button" class="p-back-btn" id="p2BackBtn" aria-label="返回列表">‹</button>
+            <div class="p2-title" id="p2Title">第一章 作业4 化学反应的热效应</div>
+            <span></span>
+          </header>
+          <div class="p2-body">
+            <div class="p2-score-card">
+              <span>得分：<b id="p2MyScore">72</b></span>
+              <span>班级均分：<b>78</b></span>
+              <span>满分：<b>100</b></span>
+            </div>
+
+            <!-- 订正情况单行轻量卡片（仅当该作业有订正记录时展示） -->
+            <div class="p2-corr-strip" id="p2CorrStrip" data-proto-id="pad-detail-corr-card">
+              <div class="p2-cs-left">
+                <span class="p1-corr-tag grade-a" id="p2CorrBadge">订正 A</span>
+                <span class="p2-cs-cmt" id="p2CorrCmt">老师评语：订正认真，过程完整</span>
+              </div>
+              <button type="button" class="p2-cs-btn" id="p2ViewCorrBtn" data-proto-id="pad-view-corr-btn" data-proto-hotspot="true">查看订正卷 ›</button>
+            </div>
+
+            <div class="p2-charts">
+              <div class="p2-chart-card">
+                <div class="p2-sec-hd"><span class="bar">班级成绩分布</span><span style="font-size:11px;color:#d97706;">■ 我所在区域</span></div>
+                <svg viewBox="0 0 360 120" width="100%" aria-hidden="true">
+                  <line x1="24" y1="98" x2="346" y2="98" stroke="#e2e8f0"/>
+                  <rect x="40" y="28" width="22" height="70" fill="#4f86f7" rx="2"/>
+                  <rect x="94" y="64" width="22" height="34" fill="#4f86f7" rx="2"/>
+                  <rect x="148" y="54" width="22" height="44" fill="#e69d3b" rx="2"/>
+                  <rect x="202" y="84" width="22" height="14" fill="#4f86f7" rx="2"/>
+                  <rect x="256" y="48" width="22" height="50" fill="#4f86f7" rx="2"/>
+                  <rect x="310" y="18" width="22" height="80" fill="#4f86f7" rx="2"/>
+                </svg>
+              </div>
+              <div class="p2-chart-card">
+                <div class="p2-sec-hd"><span class="bar">题目得分差对比</span></div>
+                <svg viewBox="0 0 360 120" width="100%" aria-hidden="true">
+                  <line x1="24" y1="60" x2="346" y2="60" stroke="#94a3b8"/>
+                  <rect x="44" y="48" width="14" height="12" fill="#4f86f7"/>
+                  <rect x="88" y="60" width="14" height="26" fill="#ef4444"/>
+                  <rect x="132" y="22" width="14" height="38" fill="#4f86f7"/>
+                  <rect x="176" y="38" width="14" height="22" fill="#4f86f7"/>
+                  <rect x="220" y="60" width="14" height="44" fill="#ef4444"/>
+                  <rect x="264" y="24" width="14" height="36" fill="#4f86f7"/>
+                  <rect x="308" y="32" width="14" height="28" fill="#4f86f7"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="p2-sec-hd" style="margin-top:4px;"><span class="bar">答题情况</span><span style="font-size:12px;color:#1677ff;">按题号正序 ⇄</span></div>
+            <div class="p2-qgrid">
+              <div class="p2-qcard">
+                <div class="p2-qcard-top"><span>第 9 题</span><span>满分：6  得分：0</span></div>
+                <div class="p2-qcard-mid"><span>正确答案：C</span><span>我的答案：<span class="err">B</span></span></div>
+                <div class="p2-qcard-ft">
+                  <button type="button" class="p2-qbtn" data-pad-toast="已标记不需讲解">我不需讲解</button>
+                  <button type="button" class="p2-qbtn" data-pad-toast="查看学霸答卷">学霸答卷</button>
+                  <button type="button" class="p2-qbtn" data-pad-toast="进入类题加练">类题加练</button>
+                </div>
+              </div>
+              <div class="p2-qcard">
+                <div class="p2-qcard-top"><span>第 13(1) 题</span><span>满分：8  得分：4</span></div>
+                <div class="p2-qcard-mid"><span>主观题 · 过程缺项</span><span class="err">扣 4 分</span></div>
+                <div class="p2-qcard-ft">
+                  <button type="button" class="p2-qbtn" data-pad-toast="已标记不需讲解">我不需讲解</button>
+                  <button type="button" class="p2-qbtn" data-pad-toast="查看学霸答卷">学霸答卷</button>
+                  <button type="button" class="p2-qbtn" data-pad-toast="进入类题加练">类题加练</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p2-float-dock">
+            <button type="button" class="p2-dock-btn" data-pad-toast="进入类题强化练">类题强化练</button>
+            <button type="button" class="p2-dock-btn" data-pad-toast="查看讲解微课">查看微课</button>
+            <button type="button" class="p2-dock-btn" id="p2OpenPaperBtn" data-proto-id="pad-go-paper-btn" data-proto-hotspot="true">查看原卷</button>
+          </div>
+        </section>
+
+        <!-- ==================== P3: 学生 Pad · 查看原卷 / 订正卷（触摸交互） ==================== -->
+        <section class="pad-view" id="viewPadPaper" aria-label="学生Pad查看原卷与订正卷">
+          <header class="p3-topbar" data-proto-id="pad-paper-topbar">
+            <button type="button" class="p-back-btn" id="p3BackBtn" aria-label="返回详情">‹</button>
+            <div class="p3-center-box">
+              <span class="p3-title" id="p3PlainTitle" hidden>查看原卷</span>
+              <div class="p3-ver-seg" id="p3VerSeg" role="radiogroup" aria-label="原卷与订正卷切换">
+                <button type="button" class="p3-vbtn" data-p3-ver="initial">原卷</button>
+                <button type="button" class="p3-vbtn active" data-p3-ver="corrected" data-proto-id="pad-paper-corr-btn" data-proto-hotspot="true">订正卷</button>
+              </div>
+            </div>
+            <div class="p3-right-box">
+              <span class="p1-corr-tag grade-a" id="p3StatusBadge" hidden>订正 A</span>
+              <button type="button" class="pad-marks-sw on" id="p3MarksToggle" role="switch" aria-checked="true" data-proto-id="pad-paper-marks" data-proto-hotspot="true">
+                <span>批阅痕迹</span>
+                <span class="pad-sw-track" aria-hidden="true"><i class="pad-sw-knob"></i></span>
+              </button>
+            </div>
+          </header>
+          <div class="p3-feedback-strip" id="p3FeedbackStrip" hidden></div>
+          <div class="p3-canvas" id="p3Canvas">
+            <div class="p3-fallback-pill" id="p3FallbackPill" hidden>第 2 页无订正，已展示原卷</div>
+            <button type="button" class="p3-arrow prev" id="p3PrevBtn" aria-label="上一页">‹</button>
+            <button type="button" class="p3-arrow next" id="p3NextBtn" aria-label="下一页">›</button>
+            <div class="p3-img-wrap" id="p3ImgWrap">
+              <img id="p3Img" src="" alt="学生答卷">
+              <svg class="pad-marks-svg" id="p3MarksSvg" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="corr-paper-stamp" id="p3CorrStamp" hidden data-proto-id="pad-paper-stamp"></div>
+            </div>
+            <div class="p3-touch-bar">
+              <span>双指缩放 · 左右滑动翻页</span>
+              <span id="p3PageTxt">第 1 / 2 页</span>
+              <button type="button" class="p3-tbtn" id="p3ZoomOut">−</button>
+              <span id="p3ZoomTxt">100%</span>
+              <button type="button" class="p3-tbtn" id="p3ZoomIn">+</button>
+              <button type="button" class="p3-tbtn" id="p3ZoomReset">复位</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== P4: 学生 Pad · 横屏木纹电子作业本 ==================== -->
+        <section class="pad-view" id="viewPadWorkbook" aria-label="学生Pad电子作业本">
+          <div class="p4-wrap">
+            <header class="p4-topbar">
+              <div class="p4-tb-left">
+                <button type="button" class="p-back-btn" id="p4BackBtn" style="color:#fff;" aria-label="返回列表">‹</button>
+                <span id="p4OwnerTitle">张子轩的电子作业本</span>
+              </div>
+              <div class="p4-tb-mid">
+                <span id="p4HwTitle">第一章 作业4 化学反应的热效应</span>
+                <span>|</span>
+                <span id="p4HwScore">得分率：72%</span>
+                <button type="button" class="p4-corr-pill" id="p4CorrPill" hidden>订正 A ▾</button>
+                <button type="button" class="p4-dir-btn" id="p4DirBtn" data-proto-id="pad-wb-dir-btn" data-proto-hotspot="true">目录</button>
+              </div>
+              <span class="p4-subj-pill">学科：化学 ▾</span>
+            </header>
+
+            <div class="p4-eval-pop" id="p4EvalPop" hidden></div>
+
+            <div class="p4-stage">
+              <div class="p3-fallback-pill" id="p4FallbackPill" hidden>第 2 页无订正，已展示原卷</div>
+              <button type="button" class="p3-arrow prev" id="p4PrevHwBtn" aria-label="上一份作业">‹</button>
+              <button type="button" class="p3-arrow next" id="p4NextHwBtn" aria-label="下一份作业">›</button>
+              <div class="p4-book dual" id="p4Book">
+                <div class="p4-page left" id="p4LeftPage">
+                  <img id="p4ImgLeft" src="" alt="左页">
+                  <svg class="pad-marks-svg" id="p4MarksLeft" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+                  <div class="corr-paper-stamp" id="p4CorrStamp" hidden data-proto-id="pad-wb-stamp"></div>
+                </div>
+                <div class="p4-page right" id="p4RightPage">
+                  <img id="p4ImgRight" src="" alt="右页">
+                  <svg class="pad-marks-svg" id="p4MarksRight" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
+                </div>
+              </div>
+
+              <div class="p4-dock" data-proto-id="pad-wb-dock">
+                <div class="p4-seg" id="p4VerSeg" role="radiogroup" aria-label="原卷与订正卷">
+                  <button type="button" class="p4-sbtn active" data-p4-ver="initial">原卷</button>
+                  <button type="button" class="p4-sbtn corr" data-p4-ver="corrected" data-proto-id="pad-wb-corr-btn" data-proto-hotspot="true">订正卷</button>
+                </div>
+                <span class="p4-sep" id="p4VerSep" aria-hidden="true"></span>
+                <div class="p4-seg" role="radiogroup" aria-label="单双页切换">
+                  <button type="button" class="p4-sbtn active" data-p4-layout="dual">双页</button>
+                  <button type="button" class="p4-sbtn" data-p4-layout="single">单页</button>
+                </div>
+                <span class="p4-sep" aria-hidden="true"></span>
+                <button type="button" class="p4-ic" id="p4ZoomOut" title="缩小">−</button>
+                <button type="button" class="p4-ic" id="p4ZoomIn" title="放大">+</button>
+                <button type="button" class="p4-ic" id="p4ZoomReset" title="复位">1:1</button>
+                <span class="p4-sep" aria-hidden="true"></span>
+                <button type="button" class="pad-marks-sw light on" id="p4MarksToggle" role="switch" aria-checked="true" data-proto-id="pad-wb-marks" data-proto-hotspot="true">
+                  <span>批阅痕迹</span>
+                  <span class="pad-sw-track" aria-hidden="true"><i class="pad-sw-knob"></i></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p4-dir-mask" id="p4DirMask" hidden>
+              <div class="p4-dir-drawer">
+                <div class="p4-dir-hd">
+                  <span>电子作业本目录</span>
+                  <button type="button" class="sc-close-x" id="p4DirClose">×</button>
+                </div>
+                <div class="p4-dir-tabs" id="p4DirTabs">
+                  <button type="button" class="p1-fchip active" data-p4-dir="all">全部</button>
+                  <button type="button" class="p1-fchip" data-p4-dir="corr">含订正</button>
+                </div>
+                <div class="p4-dir-list" id="p4DirList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -668,9 +976,441 @@
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script src="review.js"></script>
+  <script>
+  (function () {
+    const S = window.V2Store;
+    const $ = (id) => document.getElementById(id);
+    if (new URLSearchParams(window.location.search).get('embed') === '1') {
+      document.body.classList.add('is-embed');
+    }
+
+    let state = S.loadState();
+    let activeView = 'list'; // list | detail | paper | workbook
+    let currentStuId = 's7';
+    let p1Filter = 'all'; // all | submitted | good
+    let p1FilterOpen = false;
+    let activeHwIdx = 0;
+
+    let p3Ver = 'corrected'; // initial | corrected
+    let p3Page = 0; // 0 | 1
+    let p3ShowMarks = true;
+    let p3Zoom = 1;
+
+    let p4Ver = 'initial'; // initial | corrected
+    let p4Layout = 'dual'; // dual | single
+    let p4ShowMarks = true;
+    let p4Zoom = 1;
+    let p4DirFilter = 'all'; // all | corr
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function getCurrentStudent() {
+      const list = (state.classes && state.classes['高二(6)班']) || [];
+      return list.find((s) => s.id === currentStuId) || list[0];
+    }
+
+    function buildPadHomeworks() {
+      const stu = getCurrentStudent();
+      const latest = stu && stu.rounds && stu.rounds.length ? stu.rounds[stu.rounds.length - 1] : null;
+      return [
+        {
+          id: 'hw-live',
+          title: '第一章 作业4 化学反应的热效应',
+          time: latest ? S.normalizeTime(latest.time) : '2026-12-08 09:42',
+          score: stu ? stu.score : 72,
+          scoreText: stu ? (stu.score + '/100') : '72/100',
+          scorePct: stu ? (stu.score + '%') : '72%',
+          hasCorr: Boolean(latest),
+          status: stu ? stu.status : 'graded',
+          gradeLevel: stu ? stu.gradeLevel : 'A',
+          comment: latest ? (latest.comment || '') : '',
+          p1Init: 'assets/sheet-full-page-1-initial.jpg',
+          p1Corr: latest ? (latest.img || 'assets/sheet-full-page-1.jpg') : '',
+          p2Init: 'assets/sheet-full-page-2-initial.jpg',
+          p2Corr: latest ? 'assets/sheet-full-page-2.jpg' : ''
+        },
+        {
+          id: 'hw-2',
+          title: '第五章 作业3 不同价态含硫物质的转化',
+          time: '2026-12-06 18:20',
+          score: 84,
+          scoreText: '84/100',
+          scorePct: '84%',
+          hasCorr: true,
+          status: 'graded',
+          gradeLevel: 'B',
+          comment: '红笔留痕清晰，注意方程式配平',
+          p1Init: 'assets/sheet-full-page-1-initial.jpg',
+          p1Corr: 'assets/sheet-full-page-1.jpg',
+          p2Init: 'assets/sheet-full-page-2-initial.jpg',
+          p2Corr: ''
+        },
+        {
+          id: 'hw-3',
+          title: '第五章 作业2 硫酸 硫酸根离子的检验',
+          time: '2026-12-03 14:15',
+          score: 88,
+          scoreText: '88/100',
+          scorePct: '88%',
+          hasCorr: true,
+          status: 'pending',
+          gradeLevel: null,
+          comment: '',
+          p1Init: 'assets/sheet-full-page-1-initial.jpg',
+          p1Corr: 'assets/sheet-full-page-1.jpg',
+          p2Init: 'assets/sheet-full-page-2-initial.jpg',
+          p2Corr: 'assets/sheet-full-page-2.jpg'
+        },
+        {
+          id: 'hw-4',
+          title: '第四章 作业1 氧化还原反应规律（历史未订正）',
+          time: '2026-11-26 16:00',
+          score: 91,
+          scoreText: '91/100',
+          scorePct: '91%',
+          hasCorr: false,
+          status: 'unsubmitted',
+          gradeLevel: null,
+          comment: '',
+          p1Init: 'assets/sheet-full-page-1-initial.jpg',
+          p1Corr: '',
+          p2Init: 'assets/sheet-full-page-2-initial.jpg',
+          p2Corr: ''
+        },
+        {
+          id: 'hw-5',
+          title: '【线上作业】第三章 离子反应巩固练习',
+          time: '2026-11-20 20:10',
+          score: 79,
+          scoreText: '79/100',
+          scorePct: '79%',
+          online: true,
+          hasCorr: false,
+          status: 'unsubmitted',
+          gradeLevel: null,
+          comment: '',
+          p1Init: 'assets/sheet-full-page-1-initial.jpg',
+          p1Corr: '',
+          p2Init: 'assets/sheet-full-page-2-initial.jpg',
+          p2Corr: ''
+        }
+      ];
+    }
+
+    function corrTagInfo(hw) {
+      if (!hw.hasCorr) return null;
+      if (hw.status === 'graded' && hw.gradeLevel) {
+        const clsMap = { A: 'grade-a', B: 'grade-b', C: 'grade-c', D: 'grade-d' };
+        return { cls: clsMap[hw.gradeLevel] || 'grade-a', label: '订正 ' + hw.gradeLevel };
+      }
+      return { cls: 'pending', label: '已订正' };
+    }
+
+    function buildMarksSvg(score, pageNo) {
+      if (pageNo === 2) {
+        return '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M510 210 L526 228 L560 182" stroke="#ef4444" stroke-width="5.5" opacity=".88"/>' +
+          '<path d="M510 540 L526 558 L560 512" stroke="#ef4444" stroke-width="5.5" opacity=".88"/>' +
+        '</g>';
+      }
+      return '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        '<text x="415" y="138" fill="#ef4444" font-size="44" font-weight="800" opacity=".86">' + (score || 72) + '</text>' +
+        '<path d="M352 435 L368 453 L402 406" stroke="#ef4444" stroke-width="5.5" opacity=".88"/>' +
+        '<path d="M475 568 L510 603 M510 568 L475 603" stroke="#ef4444" stroke-width="5.5" opacity=".9"/>' +
+      '</g>';
+    }
+
+    function renderStudentSelect() {
+      const cls6 = (state.classes && state.classes['高二(6)班']) || [];
+      const ids = ['s7', 's9', 's5', 's6', 's1', 's10', 's13'];
+      $('padStuSelect').innerHTML = ids.map((id) => {
+        const s = cls6.find((x) => x.id === id);
+        if (!s) return '';
+        return '<option value="' + s.id + '"' + (s.id === currentStuId ? ' selected' : '') + '>' + S.escHtml(S.formatStudentDemoLabel(s)) + '</option>';
+      }).join('');
+      $('padStuSelect').hidden = activeView === 'list';
+    }
+
+    function setView(v) {
+      activeView = v;
+      document.querySelectorAll('.pad-dnav-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-pad-view') === v);
+      });
+      $('viewPadList').classList.toggle('active', v === 'list');
+      $('viewPadDetail').classList.toggle('active', v === 'detail');
+      $('viewPadPaper').classList.toggle('active', v === 'paper');
+      $('viewPadWorkbook').classList.toggle('active', v === 'workbook');
+      $('padStatusBar').classList.toggle('dark', v === 'workbook');
+      $('padStuSelect').hidden = v === 'list';
+      renderActive();
+      syncProtoState();
+    }
+
+    function renderList() {
+      const all = buildPadHomeworks();
+      const filtered = all.map((hw, idx) => ({ hw, idx })).filter(({ hw }) => {
+        if (p1Filter === 'submitted') return hw.hasCorr;
+        if (p1Filter === 'good') return hw.hasCorr && (hw.gradeLevel === 'A' || hw.gradeLevel === 'B');
+        return true;
+      });
+      $('p1CountTxt').textContent = '共 ' + filtered.length + ' 个';
+      $('p1FilterPop').hidden = !p1FilterOpen;
+      document.querySelectorAll('[data-p1-filter]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-p1-filter') === p1Filter);
+      });
+      $('p1CardList').innerHTML = filtered.length ? filtered.map(({ hw, idx }) => {
+        const tag = corrTagInfo(hw);
+        return (
+          '<div class="p1-card">' +
+            '<div class="p1-card-left">' +
+              '<div class="p1-title-row">' +
+                '<span class="p1-title">' + S.escHtml(hw.title) + '</span>' +
+                (tag ? '<span class="p1-corr-tag ' + tag.cls + '">' + S.escHtml(tag.label) + '</span>' : '') +
+              '</div>' +
+              '<div class="p1-meta">' +
+                (hw.online ? '<span class="p1-online-tag">线上作业</span>' : '') +
+                '<span>时间：' + S.escHtml(hw.time) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="p1-card-right">' +
+              '<span class="p1-score">' + hw.score + '<small>/100</small></span>' +
+              '<button type="button" class="p1-detail-btn" data-p1-open="' + idx + '">查看详情</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('') : '<div style="text-align:center;color:#94a3b8;padding:36px 0;font-size:13px;">暂无匹配作业</div>';
+    }
+
+    function renderDetail() {
+      const hws = buildPadHomeworks();
+      const hw = hws[activeHwIdx] || hws[0];
+      $('p2Title').textContent = hw.title;
+      $('p2MyScore').textContent = String(hw.score);
+      const tag = corrTagInfo(hw);
+      $('p2CorrStrip').hidden = !hw.hasCorr;
+      if (hw.hasCorr && tag) {
+        $('p2CorrBadge').className = 'p1-corr-tag ' + tag.cls;
+        $('p2CorrBadge').textContent = hw.gradeLevel ? ('订正等级：' + hw.gradeLevel) : '已订正';
+        $('p2CorrCmt').textContent = hw.comment ? ('老师评语：' + hw.comment) : '';
+        $('p2CorrCmt').hidden = !hw.comment;
+      }
+    }
+
+    function renderPaper() {
+      const hws = buildPadHomeworks();
+      const hw = hws[activeHwIdx] || hws[0];
+      if (!hw.hasCorr) p3Ver = 'initial';
+      const tag = corrTagInfo(hw);
+      $('p3StatusBadge').hidden = !hw.hasCorr || !tag;
+      if (hw.hasCorr && tag) {
+        $('p3StatusBadge').className = 'p1-corr-tag ' + tag.cls;
+        $('p3StatusBadge').textContent = tag.label;
+      }
+      const fb = $('p3FeedbackStrip');
+      if (hw.hasCorr && hw.comment) {
+        fb.hidden = false;
+        fb.className = 'p3-feedback-strip ' + (tag ? tag.cls : '');
+        fb.textContent = '老师评语：' + hw.comment;
+      } else {
+        fb.hidden = true;
+      }
+      $('p3PlainTitle').hidden = hw.hasCorr;
+      $('p3VerSeg').hidden = !hw.hasCorr;
+      document.querySelectorAll('[data-p3-ver]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-p3-ver') === p3Ver);
+      });
+      const isCorr = p3Ver === 'corrected' && hw.hasCorr;
+      const corrUrl = p3Page === 0 ? hw.p1Corr : hw.p2Corr;
+      const initUrl = p3Page === 0 ? hw.p1Init : hw.p2Init;
+      const missingCorrPage = isCorr && !corrUrl;
+      $('p3Img').src = (isCorr && corrUrl) ? corrUrl : initUrl;
+      $('p3MarksSvg').setAttribute('viewBox', p3Page === 0 ? '0 0 667 1024' : '0 0 667 1044');
+      $('p3MarksSvg').innerHTML = p3ShowMarks ? buildMarksSvg(hw.score, p3Page + 1) : '';
+      $('p3MarksToggle').classList.toggle('on', p3ShowMarks);
+      $('p3MarksToggle').setAttribute('aria-checked', String(p3ShowMarks));
+      $('p3FallbackPill').hidden = !missingCorrPage;
+      $('p3PrevBtn').disabled = p3Page <= 0;
+      $('p3NextBtn').disabled = p3Page >= 1;
+      $('p3PageTxt').textContent = '第 ' + (p3Page + 1) + ' / 2 页';
+      $('p3ZoomTxt').textContent = Math.round(p3Zoom * 100) + '%';
+      $('p3ImgWrap').style.transform = p3Zoom === 1 ? '' : ('scale(' + p3Zoom + ')');
+      S.applyCorrStamp($('p3CorrStamp'), hw.hasCorr && p3Page === 0, hw.gradeLevel || 'pending', hw.comment);
+    }
+
+    function renderWorkbook() {
+      const stu = getCurrentStudent();
+      const hws = buildPadHomeworks();
+      const hw = hws[activeHwIdx] || hws[0];
+      if (!hw.hasCorr) p4Ver = 'initial';
+      $('p4OwnerTitle').textContent = (stu ? stu.name : '学生') + '的电子作业本';
+      $('p4HwTitle').textContent = hw.title;
+      $('p4HwScore').textContent = '得分率：' + hw.scorePct;
+      $('p4VerSeg').hidden = !hw.hasCorr;
+      $('p4VerSep').hidden = !hw.hasCorr;
+      document.querySelectorAll('[data-p4-ver]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-p4-ver') === p4Ver);
+      });
+      document.querySelectorAll('[data-p4-layout]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-p4-layout') === p4Layout);
+      });
+      const isCorr = p4Ver === 'corrected' && hw.hasCorr;
+      const tag = corrTagInfo(hw);
+      $('p4CorrPill').hidden = !hw.hasCorr || !tag;
+      $('p4EvalPop').hidden = true;
+      if (hw.hasCorr && tag) {
+        $('p4CorrPill').className = 'p4-corr-pill ' + tag.cls;
+        $('p4CorrPill').textContent = tag.label + ' ▾';
+      }
+      $('p4FallbackPill').hidden = !(isCorr && !hw.p2Corr && p4Layout === 'dual');
+      $('p4ImgLeft').src = (isCorr && hw.p1Corr) ? hw.p1Corr : hw.p1Init;
+      $('p4ImgRight').src = (isCorr && hw.p2Corr) ? hw.p2Corr : hw.p2Init;
+      $('p4MarksLeft').innerHTML = p4ShowMarks ? buildMarksSvg(hw.score, 1) : '';
+      $('p4MarksRight').innerHTML = p4ShowMarks ? buildMarksSvg(hw.score, 2) : '';
+      $('p4RightPage').hidden = p4Layout === 'single';
+      $('p4Book').classList.toggle('dual', p4Layout === 'dual');
+      $('p4Book').style.transform = p4Zoom === 1 ? '' : ('scale(' + p4Zoom + ')');
+      $('p4MarksToggle').classList.toggle('on', p4ShowMarks);
+      $('p4MarksToggle').setAttribute('aria-checked', String(p4ShowMarks));
+      $('p4PrevHwBtn').disabled = activeHwIdx <= 0;
+      $('p4NextHwBtn').disabled = activeHwIdx >= hws.length - 1;
+      S.applyCorrStamp($('p4CorrStamp'), hw.hasCorr, hw.gradeLevel || 'pending', hw.comment);
+
+      document.querySelectorAll('[data-p4-dir]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-p4-dir') === p4DirFilter);
+      });
+      const dirList = hws.map((item, idx) => ({ item, idx })).filter(({ item }) => p4DirFilter === 'all' || item.hasCorr);
+      $('p4DirList').innerHTML = dirList.map(({ item, idx }) => {
+        const tg = corrTagInfo(item);
+        return '<button type="button" class="p4-dir-item ' + (idx === activeHwIdx ? 'active' : '') + '" data-p4-pick="' + idx + '">' +
+          '<b>' + S.escHtml(item.title) + '</b>' +
+          '<span>得分 ' + item.scoreText + (tg ? (' · ' + tg.label) : '') + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function renderActive() {
+      if (activeView === 'list') renderList();
+      else if (activeView === 'detail') renderDetail();
+      else if (activeView === 'paper') renderPaper();
+      else if (activeView === 'workbook') renderWorkbook();
+    }
+
+    // 事件绑定
+    document.querySelectorAll('.pad-dnav-btn').forEach((b) => {
+      b.addEventListener('click', () => setView(b.getAttribute('data-pad-view')));
+    });
+    $('padStuSelect').addEventListener('change', (e) => { currentStuId = e.target.value; renderActive(); });
+    $('p1OpenWbBtn').addEventListener('click', () => { p4Ver = 'initial'; setView('workbook'); });
+    $('p1FilterBtn').addEventListener('click', (e) => { e.stopPropagation(); p1FilterOpen = !p1FilterOpen; renderList(); });
+    $('p1FilterPop').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-p1-filter]');
+      if (!chip) return;
+      p1Filter = chip.getAttribute('data-p1-filter');
+      p1FilterOpen = false;
+      renderList();
+    });
+    $('p1CardList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-p1-open]');
+      if (!btn) return;
+      activeHwIdx = Number(btn.getAttribute('data-p1-open'));
+      setView('detail');
+    });
+    $('p2BackBtn').addEventListener('click', () => setView('list'));
+    $('p2ViewCorrBtn').addEventListener('click', () => { p3Ver = 'corrected'; p3Page = 0; p3Zoom = 1; setView('paper'); });
+    $('p2OpenPaperBtn').addEventListener('click', () => {
+      const hw = buildPadHomeworks()[activeHwIdx];
+      p3Ver = hw && hw.hasCorr ? 'corrected' : 'initial';
+      p3Page = 0; p3Zoom = 1;
+      setView('paper');
+    });
+    $('p3BackBtn').addEventListener('click', () => setView('detail'));
+    document.querySelectorAll('[data-p3-ver]').forEach((b) => {
+      b.addEventListener('click', () => { p3Ver = b.getAttribute('data-p3-ver'); renderPaper(); });
+    });
+    $('p3MarksToggle').addEventListener('click', () => { p3ShowMarks = !p3ShowMarks; renderPaper(); });
+    $('p3PrevBtn').addEventListener('click', () => { if (p3Page > 0) { p3Page -= 1; renderPaper(); } });
+    $('p3NextBtn').addEventListener('click', () => { if (p3Page < 1) { p3Page += 1; renderPaper(); } });
+    $('p3ZoomIn').addEventListener('click', () => { p3Zoom = Math.min(2, +(p3Zoom + 0.2).toFixed(2)); renderPaper(); });
+    $('p3ZoomOut').addEventListener('click', () => { p3Zoom = Math.max(0.8, +(p3Zoom - 0.2).toFixed(2)); renderPaper(); });
+    $('p3ZoomReset').addEventListener('click', () => { p3Zoom = 1; renderPaper(); });
+
+    $('p4BackBtn').addEventListener('click', () => setView('list'));
+    $('p4CorrPill').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('p4EvalPop');
+      if (!pop.hidden) { pop.hidden = true; return; }
+      const hw = buildPadHomeworks()[activeHwIdx] || buildPadHomeworks()[0];
+      pop.hidden = false;
+      pop.innerHTML =
+        '<div style="font-weight:700;margin-bottom:4px;">' + (hw.gradeLevel ? ('订正等级：' + hw.gradeLevel) : '已订正') + '</div>' +
+        (hw.comment ? ('<div>' + S.escHtml(hw.comment) + '</div>') : '<div style="color:#94a3b8;">暂无教师评语</div>');
+    });
+    document.querySelectorAll('[data-p4-ver]').forEach((b) => {
+      b.addEventListener('click', () => { p4Ver = b.getAttribute('data-p4-ver'); renderWorkbook(); });
+    });
+    document.querySelectorAll('[data-p4-layout]').forEach((b) => {
+      b.addEventListener('click', () => { p4Layout = b.getAttribute('data-p4-layout'); renderWorkbook(); });
+    });
+    $('p4MarksToggle').addEventListener('click', () => { p4ShowMarks = !p4ShowMarks; renderWorkbook(); });
+    $('p4ZoomIn').addEventListener('click', () => { p4Zoom = Math.min(1.6, +(p4Zoom + 0.15).toFixed(2)); renderWorkbook(); });
+    $('p4ZoomOut').addEventListener('click', () => { p4Zoom = Math.max(0.8, +(p4Zoom - 0.15).toFixed(2)); renderWorkbook(); });
+    $('p4ZoomReset').addEventListener('click', () => { p4Zoom = 1; renderWorkbook(); });
+    $('p4PrevHwBtn').addEventListener('click', () => { if (activeHwIdx > 0) { activeHwIdx -= 1; renderWorkbook(); } });
+    $('p4NextHwBtn').addEventListener('click', () => { if (activeHwIdx < buildPadHomeworks().length - 1) { activeHwIdx += 1; renderWorkbook(); } });
+    $('p4DirBtn').addEventListener('click', () => { $('p4DirMask').hidden = false; renderWorkbook(); });
+    $('p4DirClose').addEventListener('click', () => { $('p4DirMask').hidden = true; });
+    $('p4DirMask').addEventListener('click', (e) => { if (e.target === $('p4DirMask')) $('p4DirMask').hidden = true; });
+    $('p4DirTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-p4-dir]');
+      if (b) { p4DirFilter = b.getAttribute('data-p4-dir'); renderWorkbook(); }
+    });
+    $('p4DirList').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-p4-pick]');
+      if (item) { activeHwIdx = Number(item.getAttribute('data-p4-pick')); $('p4DirMask').hidden = true; renderWorkbook(); }
+    });
+    document.addEventListener('click', (e) => {
+      if (p1FilterOpen && !$('p1FilterPop').contains(e.target) && e.target !== $('p1FilterBtn')) {
+        p1FilterOpen = false; renderList();
+      }
+      if (!$('p4EvalPop').hidden && !$('p4EvalPop').contains(e.target) && e.target !== $('p4CorrPill')) {
+        $('p4EvalPop').hidden = true;
+      }
+      const t = e.target.closest('[data-pad-toast]');
+      if (t) toast(t.getAttribute('data-pad-toast'));
+    });
+
+    function getProtoState() {
+      const map = { list: 'default', detail: 'detail', paper: 'paper', workbook: 'workbook' };
+      return map[activeView] || 'default';
+    }
+    function syncProtoState() {
+      document.documentElement.dataset.protoState = getProtoState();
+    }
+    function enterProtoState(stateId) {
+      const map = { default: 'list', detail: 'detail', paper: 'paper', workbook: 'workbook' };
+      if (!map[stateId]) throw new Error('未知页面状态: ' + stateId);
+      $('p4DirMask').hidden = true;
+      p1FilterOpen = false;
+      activeHwIdx = 0;
+      if (stateId === 'paper') { p3Ver = 'corrected'; p3Page = 0; p3Zoom = 1; }
+      if (stateId === 'workbook') { p4Ver = 'corrected'; p4Layout = 'dual'; p4Zoom = 1; }
+      setView(map[stateId]);
+    }
+    window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+
+    renderStudentSelect();
+    setView('list');
+  })();
+  </script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "review", "aiNavigation": null, "states": [{"id": "default", "title": "订正评阅 · 单页（默认）", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["rw-dim-hw", "rw-dim-stu", "rw-unsub-btn", "rw-mode-corrected", "rw-mode-initial", "rw-mode-compare", "rw-layout-single", "rw-layout-dual", "rw-marks-toggle", "rw-roster-toggle", "rw-manage-cmt-btn", "rw-grade-a", "rw-grade-b", "rw-grade-c", "rw-grade-d"]}}, {"id": "by-student", "title": "按学生评阅", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-stu-cls-sel", "rw-stu-range-sel", "rw-stu-hw-list"]}}, {"id": "spot-enabled", "title": "订正评阅 · 随机抽查开启态", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-mode-spot", "rw-mode-all"]}}, {"id": "dual", "title": "订正评阅 · 双页对开", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-layout-dual"]}}, {"id": "compare", "title": "原卷 / 订正卷对比", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-mode-compare"]}}, {"id": "roster", "title": "展开已交名单", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-roster-toggle"]}}, {"id": "unsubmitted", "title": "未交订正名单弹层", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-open-anom-btn"]}}, {"id": "anomaly", "title": "异常题卡处理弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": []}}, {"id": "comment-mgr", "title": "管理快捷评语", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-add-cmt-btn"]}}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "pad", "aiNavigation": null, "states": [{"id": "default", "title": "学生 Pad · 作业列表", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["pad-open-wb-btn", "pad-filter-btn"]}}, {"id": "detail", "title": "学生 Pad · 作业详情", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["pad-view-corr-btn", "pad-go-paper-btn"]}}, {"id": "paper", "title": "学生 Pad · 查看原卷（触摸）", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["pad-paper-corr-btn", "pad-paper-marks"]}}, {"id": "workbook", "title": "学生 Pad · 横屏电子作业本", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["pad-wb-corr-btn", "pad-wb-marks", "pad-wb-dir-btn"]}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {
@@ -866,6 +1606,12 @@
         if (!expected) return true;
         const a = loose(text(el)), b = loose(expected);
         if (a === b) return true;
+        // 含动态计数的短标签（如“4 未交”→“6 未交”、“订正：26/30”→“订正：24/30”）：
+        // 仅数字变化且非数字文案骨架完全一致时，仍视为同一目标；纯数字单元格不放宽。
+        if (/\d/.test(a) && /\d/.test(b)) {
+            const ma = a.replace(/\d+(?:\.\d+)?/g, '#'), mb = b.replace(/\d+(?:\.\d+)?/g, '#');
+            if (ma === mb && /[^\d#/%:：.,，\-+()（）]/.test(ma)) return true;
+        }
         if (Math.min(a.length, b.length) < 24) return false;
         const ga = grams(a), gb = grams(b);
         let hit = 0;
@@ -1122,13 +1868,19 @@
         if (!p) return { element, rect: clip, point: { x: clip.x, y: clip.y, visible: clip.visible && (fullDocument || paintedAt(element, clip.x, clip.y)) }, legacy: true };
         const ew = Math.max(r.width, element.scrollWidth), eh = Math.max(r.height, element.scrollHeight);
         let px = p.x, py = p.y;
+        const base = note.anchor?.rect;
         if (Number.isFinite(p.rx) && Number.isFinite(p.ry)) {
-            // placement 的比例以边框矩形归一化，复原必须使用同一尺寸。
-            // tooltip / 绝对定位子节点可撑大 scrollWidth/Height，却没有改变控件本身。
-            px = p.rx * r.width; py = p.ry * r.height;
+            // placement 的比例以边框矩形归一化，复原必须使用同一尺寸；
+            // 但左对齐宽容器（如横向工具栏）在 4K 等大屏被拉宽时，内部左对齐控件不会等比右移，
+            // 保留原始左侧像素偏移 p.x，避免序号飘入右侧空白区。
+            const jc = typeof getComputedStyle === 'function' ? (getComputedStyle(element).justifyContent || '') : '';
+            const keepLeftPx = base?.width >= 300 && r.width > base.width * 1.08
+                && Number.isFinite(p.x) && p.x > 0 && p.x <= base.width
+                && !/(flex-end|end|right|center|space-between|space-around|space-evenly)/.test(jc);
+            px = keepLeftPx ? p.x : p.rx * r.width;
+            py = p.ry * r.height;
         } else {
             // 旧锚点无 rx/ry：仅当当前响应式尺寸缩小导致绝对偏移越界、且偏移在创建时 rect 内时，按原尺寸比例回退。
-            const base = note.anchor?.rect;
             if (px > ew && base?.width > 0 && px <= base.width) px = px / base.width * ew;
             if (py > eh && base?.height > 0 && py <= base.height) py = py / base.height * eh;
         }
@@ -1338,20 +2090,40 @@
         }
         return fallback;
     }
+    function findStepMatches(step) {
+        const all = sel => { try { return [...document.querySelectorAll(sel || ':not(*)')].filter(n => !owned(n)); } catch (_) { return []; } };
+        if (step.protoId) return all(`[data-proto-id="${CSS.escape(step.protoId)}"]`);
+        const direct = all(step.selector);
+        if (direct.length === 1 && (!step.tag || direct[0].tagName.toLowerCase() === step.tag)
+            && (idBound(step) || !step.text || sameText(direct[0], step.text))) return direct;
+        if (step.text && /^[a-z][a-z0-9-]*$/i.test(step.tag || '')) {
+            const byText = all(step.tag).filter(el =>
+                sameText(el, step.text) && (!step.parentText || sameText(el.parentElement, step.parentText)));
+            if (byText.length) return byText;
+        }
+        return direct.length > 1 ? direct : [];
+    }
+    function isStepActive(el) {
+        if (!el) return false;
+        if (el.getAttribute?.('aria-selected') === 'true' || el.getAttribute?.('aria-expanded') === 'true' || el.getAttribute?.('aria-pressed') === 'true') return true;
+        if (['true', 'page', 'step', 'location'].includes((el.getAttribute?.('aria-current') || '').toLowerCase())) return true;
+        if (el.tagName === 'DETAILS' && el.open) return true;
+        return !!(el.classList && ['active', 'is-active', 'selected', 'is-selected', 'open', 'is-open'].some(c => el.classList.contains(c)));
+    }
     function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
         const target = allowConcealed ? resolveHidden(anchor) : null;
         const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
-            let matches = [];
-            try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            const matches = findStepMatches(step);
+            return matches.length === 1 && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
             if (!element || attempted.has(element)) continue;
             if (condition.kind === 'click' && controls.slice(i + 1).some(next => {
                 if (!next) return false;
+                if (isStepActive(element)) return true;
                 const controlled = (element.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
                 for (let branch = next; branch && branch !== document.body; branch = branch.parentElement) {
                     if (controlled.includes(branch.id) || branch.getAttribute('data-proto-reveal-by') === condition.selector) return true;
@@ -1372,6 +2144,81 @@
         element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
+    }
+    let autoClickDepth = 0;
+    const isAutoClicking = () => autoClickDepth > 0;
+    function stepSatisfied(el, step) {
+        if (!el || !step) return false;
+        return step.kind === 'click' ? isStepActive(el) : conditionValue(el, step) === step.value;
+    }
+    function chainGuide(chain) {
+        const steps = Array.isArray(chain?.steps) ? chain.steps : [];
+        if (!steps.length) return null;
+        const controls = steps.map(step => {
+            const matches = findStepMatches(step);
+            return matches.length === 1 && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+        });
+        const lastEl = controls[steps.length - 1];
+        if (lastEl && stepSatisfied(lastEl, steps[steps.length - 1])) return null;
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i], el = controls[i];
+            if (!el) continue;
+            if (step.kind === 'click' && controls.slice(i + 1).some(next => {
+                if (!next) return false;
+                if (isStepActive(el)) return true;
+                const controlled = (el.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
+                for (let branch = next; branch && branch !== document.body; branch = branch.parentElement) {
+                    if (controlled.includes(branch.id) || branch.getAttribute('data-proto-reveal-by') === step.selector) return true;
+                }
+                return false;
+            })) continue;
+            if (step.kind !== 'click' && conditionValue(el, step) === step.value) continue;
+            const remaining = steps.slice(i);
+            const pathText = remaining.map(s => s.label || s.text || conditionGuideLabel(s)).filter(Boolean).join(' → ');
+            return {
+                trigger: el,
+                action: step.kind,
+                startIndex: i,
+                steps,
+                remainingSteps: remaining,
+                label: chain.label || pathText || '展开',
+                pathText: pathText || chain.label || '展开',
+                isMulti: remaining.length > 1,
+                chainId: chain.id || '',
+            };
+        }
+        return null;
+    }
+    async function runRevealChain(steps, { startIndex = 0, skipFirstClick = false } = {}) {
+        const list = Array.isArray(steps) ? steps : [];
+        if (!list.length || startIndex >= list.length) return false;
+        autoClickDepth++;
+        try {
+            let acted = false;
+            const begin = skipFirstClick ? startIndex + 1 : startIndex;
+            if (skipFirstClick) await new Promise(r => setTimeout(r, 24));
+            for (let i = begin; i < list.length; i++) {
+                const step = list[i];
+                const deadline = Date.now() + 1200;
+                let el = null;
+                while (Date.now() <= deadline) {
+                    const matches = findStepMatches(step);
+                    if (matches.length === 1 && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true') {
+                        el = matches[0];
+                        break;
+                    }
+                    await new Promise(r => setTimeout(r, 32));
+                }
+                if (!el) return acted;
+                if (stepSatisfied(el, step)) continue;
+                applyCondition({ element: el, condition: step });
+                acted = true;
+                if (i + 1 < list.length) await new Promise(r => setTimeout(r, 24));
+            }
+            return acted;
+        } finally {
+            autoClickDepth--;
+        }
     }
     const failedRevealTriggers = new WeakMap();
     const DISCLOSURE_WORDS = /(?:展开|更多|显示|查看|收起|高级|筛选|折叠|expand|more|show|toggle)/i;
@@ -1498,14 +2345,14 @@
             try { return [...document.querySelectorAll(locator || ':not(*)')].filter(n => !owned(n)); } catch (_) { return []; }
         };
         const inspectStep = step => {
-            const matches = find(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector);
+            const matches = findStepMatches(step);
             const control = matches.length === 1 ? matches[0] : null;
             return { ...step, label: step.label || text(control) || controlLabel(control) || '展开',
                 status: matches.length > 1 ? 'duplicate' : !control ? 'missing' : control.disabled || control.getAttribute('aria-disabled') === 'true' ? 'disabled' : visible(control) ? 'ready' : 'hidden' };
         };
         if (anchor?.revealSteps?.length) {
             const rows = anchor.revealSteps.map(inspectStep), broken = rows.some(s => ['missing', 'duplicate', 'disabled'].includes(s.status)) || !shown && rows.every(s => s.status === 'hidden');
-            return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
+            return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : shown ? '目标当前已可见；隐藏后按手动配置的顺序展开' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
         const chain = ancestors(el), visited = new Set();
@@ -1700,6 +2547,11 @@
         revealHint,
         reveal,
         revealAndWait,
+        findStepMatches,
+        isStepActive,
+        chainGuide,
+        runRevealChain,
+        isAutoClicking,
         rect,
         placement,
         point,
@@ -1878,19 +2730,21 @@
     let hintScopes = [];
 
     // review-pins.js 启动时读取的宿主对象：标注在 init 消息到达后填充，正文 HTML 由壳预渲染（气泡层无 Markdown 渲染器）。
+    const currentHintScope = () => {
+        const state = window.ProtoAnchors.currentIds?.().stateId || 'default';
+        return hintScopes.find(item => item.id === state)?.interactionHints;
+    };
     window.__REVIEW__ = {
         notes: [],
         selectedNoteId: null,
         asideOpen: () => asideOpen,
+        revealChains: () => currentHintScope()?.revealChains || [],
         onSync: (map, state, stale) => post({ type: 'sync', map, state, stale }),
         onFocus: (noteId) => post({ type: 'focus', noteId }),
         onSelect: (noteId) => post({ type: 'selection', noteId }),
         renderBody: (note) => note.bodyHtml || '<p>' + esc(note.body || '') + '</p>',
     };
-    window.ProtoHotspots?.init({ scope: () => {
-        const state = window.ProtoAnchors.currentIds?.().stateId || 'default';
-        return hintScopes.find(item => item.id === state)?.interactionHints;
-    } });
+    window.ProtoHotspots?.init({ scope: currentHintScope });
 
     // 气泡层在本文件之后加载；init 早到时等它就位再重排（最多等 5s）。
     function relayout(tries) {
@@ -2019,13 +2873,16 @@
 .__review_guide:hover{border-style:solid;border-color:var(--g-line);background:rgba(249,115,22,.18);box-shadow:0 0 0 2px rgba(234,88,12,.26);}
 .__review_guide:active{background:rgba(249,115,22,.28);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
-.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:auto;cursor:pointer;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag.is-icon-only{min-width:18px;padding:0 3px;justify-content:center;}
 .__review_guide_tag svg{width:11px;height:11px;flex:none;overflow:visible;}
 .__review_guide_ptr{transform-origin:4.5px 4.5px;animation:__rvGuideTap 2s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_ring{transform-origin:4.5px 4.5px;opacity:0;animation:__rvGuideRipple 2s ease-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_count{line-height:1;}
 .__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
-.__review_guide:hover .__review_guide_tag{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+.__review_guide:hover .__review_guide_tag,.__review_guide_tag:hover{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+.__review_guide_tip{position:fixed;z-index:2147483002;pointer-events:none;padding:4px 8px;border-radius:6px;background:rgba(17,24,39,.92);color:#fff;font:500 11px/1.4 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;max-width:min(320px,calc(100vw - 16px));overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.22);opacity:0;transition:opacity 120ms ease-out;}
+.__review_guide_tip.is-show{opacity:1;}
 @keyframes __rvGuideTap{0%,55%,100%{transform:translate(0,0) scale(1);}18%{transform:translate(-.4px,-.4px) scale(.86);}32%{transform:translate(0,0) scale(1);}}
 @keyframes __rvGuideRipple{0%,14%{opacity:0;transform:scale(.45);}22%{opacity:.85;transform:scale(.75);}56%,100%{opacity:0;transform:scale(1.75);}}
 @media(prefers-reduced-motion:reduce){.__review_guide_ptr,.__review_guide_ring{animation:none;}.__review_guide_ring{opacity:.45;transform:scale(1);}}
@@ -2290,7 +3147,14 @@
         if (popNoteId && !visibleIds.has(popNoteId)) hidePop();
         // 无落点分流（Feature 1 引导 + 失锚判定）：元素还在且被折叠/隐藏 → 正常颜色，可展开的盖透明脉冲描边框引导；
         // 元素真找不到、或可见但落点失效（目标变化）才算失锚（右栏灰显、置底、不可点）。
+        const rvGuideRegistry = window.__rvGuideRegistry || (window.__rvGuideRegistry = new Map());
+        rvGuideRegistry.clear();
         const groups = new Map();
+        const addChain = (g, cg) => {
+            if (!cg?.steps?.length) return;
+            const key = JSON.stringify(cg.steps.map(s => [s.protoId || s.selector, s.kind, s.value]));
+            if (!g.chainKeys.has(key)) { g.chainKeys.add(key); g.chains.push(cg); }
+        };
         for (const n of noPoint) {
             let el = null; try { el = window.ProtoAnchors.resolveHidden(n.anchor); } catch (_) { /* ignore */ }
             let hint = null;
@@ -2305,8 +3169,20 @@
             }
             let g = groups.get(hint.trigger);
             const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [], chains: [], chainKeys: new Set() }));
             if (g.actionKey === actionKey) g.notes.push(n);
+            if (n.anchor?.revealSteps?.length > 1 && window.ProtoAnchors?.chainGuide) {
+                const cg = window.ProtoAnchors.chainGuide({ id: n.id, label: '', steps: n.anchor.revealSteps });
+                if (cg && cg.trigger === hint.trigger) addChain(g, cg);
+            }
+        }
+        const independentChains = typeof R.revealChains === 'function' ? R.revealChains() : (R.revealChains || []);
+        for (const chain of independentChains) {
+            const cg = window.ProtoAnchors?.chainGuide?.(chain);
+            if (!cg?.trigger) continue;
+            let g = groups.get(cg.trigger);
+            if (!g) groups.set(cg.trigger, (g = { target: null, label: cg.label, action: cg.action, actionKey: `chain\n${cg.action}\n${cg.label}`, notes: [], chains: [], chainKeys: new Set() }));
+            addChain(g, cg);
         }
         const GICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle class="__review_guide_ring" cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.35"/><path class="__review_guide_ptr" d="M4.5 4.5L7.4 13.4L9.2 10.1L12.6 8.3L4.5 4.5Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>';
         const existing = [...glayer.querySelectorAll('.__review_guide')];
@@ -2327,30 +3203,84 @@
                 guide.type = 'button'; guide.className = '__review_guide';
                 guide.__rvTrig = trig;
                 guide.style.setProperty('--g-delay', (-(gi++ % 4) * 0.45) + 's');
-                guide.onclick = async e => { e.preventDefault(); e.stopPropagation(); try { await window.ProtoAnchors.revealAndWait(guide.__rvTarget); } catch (_) { /* ignore */ } layout(); };
+                guide.onclick = async e => {
+                    e.preventDefault(); e.stopPropagation();
+                    try {
+                        if (guide.__rvChain) await window.ProtoAnchors.runRevealChain?.(guide.__rvChain.steps, { startIndex: guide.__rvChain.startIndex, skipFirstClick: false });
+                        else if (guide.__rvTarget) await window.ProtoAnchors.revealAndWait(guide.__rvTarget);
+                        else guide.__rvTrig?.click?.();
+                    } catch (_) { /* ignore */ }
+                    layout();
+                };
                 glayer.appendChild(guide);
             }
+            const singleChain = g.chains.length === 1 ? g.chains[0] : null;
             guide.__rvTarget = g.target;
-            const html = '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>';
+            guide.__rvChain = singleChain;
+            const hasNotes = g.notes.length > 0;
+            const html = hasNotes
+                ? '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>'
+                : '<span class="__review_guide_tag is-icon-only">' + GICON + '</span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action) || !!singleChain;
             guide.toggleAttribute('data-action', actionable);
             guide.toggleAttribute('inert', !actionable);
-            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
-            guide.setAttribute('aria-label', guide.title);
+            const tipText = singleChain && singleChain.isMulti
+                ? '点击直达：' + singleChain.pathText + (hasNotes ? ' · 含 ' + g.notes.length + ' 处标注' : '')
+                : hasNotes ? g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）' : '点击展开：' + g.label;
+            guide.title = tipText;
+            guide.setAttribute('aria-label', tipText);
             const box = { left, top, right, bottom, width: right - left, height: bottom - top };
             guide.style.left = box.left + 'px'; guide.style.top = box.top + 'px';
             guide.style.width = box.width + 'px'; guide.style.height = box.height + 'px';
             const tagEl = guide.querySelector('.__review_guide_tag');
             if (tagEl && window.ProtoAnchors?.guideTagPosition) {
-                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || 32, tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
+                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || (hasNotes ? 32 : 18), tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
                 tagEl.style.left = placedTag.dx + 'px';
                 tagEl.style.top = placedTag.dy + 'px';
                 tagEl.dataset.placement = placedTag.placement;
             }
+            rvGuideRegistry.set(trig, { chains: g.chains, tipText, guide });
             alive.add(guide);
         });
         existing.forEach(x => { if (!alive.has(x)) x.remove(); });
+        if (!window.__rvGuideEventsBound) {
+            window.__rvGuideEventsBound = true;
+            let rvTip = null;
+            const hideTip = () => rvTip?.classList.remove('is-show');
+            const findHit = target => {
+                const g = target?.closest?.('.__review_guide');
+                if (g?.__rvTrig && rvGuideRegistry.has(g.__rvTrig)) return { trig: g.__rvTrig, entry: rvGuideRegistry.get(g.__rvTrig) };
+                for (let el = target?.nodeType === 3 ? target.parentElement : target; el && el !== document.body; el = el.parentElement) {
+                    if (rvGuideRegistry.has(el)) return { trig: el, entry: rvGuideRegistry.get(el) };
+                }
+                return null;
+            };
+            document.addEventListener('pointermove', e => {
+                const hit = findHit(e.target);
+                if (!hit?.entry?.tipText) { hideTip(); return; }
+                if (!rvTip || !rvTip.isConnected) {
+                    rvTip = document.createElement('div');
+                    rvTip.className = '__review_guide_tip';
+                    glayer.appendChild(rvTip);
+                }
+                rvTip.textContent = hit.entry.tipText;
+                rvTip.classList.add('is-show');
+                const r = hit.trig.getBoundingClientRect();
+                const tw = rvTip.offsetWidth || 120, th = rvTip.offsetHeight || 24;
+                rvTip.style.left = Math.max(8, Math.min(r.left + (r.width - tw) / 2, innerWidth - tw - 8)) + 'px';
+                rvTip.style.top = (r.top - th - 6 >= 8 ? r.top - th - 6 : Math.min(innerHeight - th - 8, r.bottom + 6)) + 'px';
+            }, true);
+            document.addEventListener('pointerleave', hideTip, true);
+            document.addEventListener('click', e => {
+                if (window.ProtoAnchors?.isAutoClicking?.() || e.target?.closest?.('.__review_guide,.__review_pin,.__review_pop')) return;
+                const hit = findHit(e.target);
+                if (!hit || hit.entry.chains.length !== 1 || !hit.entry.chains[0].isMulti) return;
+                hideTip();
+                const chain = hit.entry.chains[0];
+                window.ProtoAnchors?.runRevealChain?.(chain.steps, { startIndex: chain.startIndex, skipFirstClick: true }).then(layout);
+            }, true);
+        }
         const orderKey = JSON.stringify(arranged.map(n => [n.id, n.displayNumber]));
         const staleKey = JSON.stringify(stale);
         if (orderKey !== lastOrder || staleKey !== lastStale || state !== lastState) {

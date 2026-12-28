@@ -61,8 +61,12 @@
     zoom: savedZoom.zoom,
     rotate: 0,
     activeWrongIdx: -1,
-    rosterCollapsed: reviewDim !== 'student', // 按作业默认收起；按学生默认展开名单让老师先选人
+    rosterCollapsed: true, // 按作业与按学生均默认收起左侧栏，留出最大画布空间
     unsubPopOpen: false,
+    hwScopePopOpen: false,
+    hwClsPopOpen: false,
+    stuFilterPopOpen: false,
+    stuRangePopOpen: false,
     managingComments: false
   };
 
@@ -251,9 +255,15 @@
 
     if (!ui.managingComments) {
       const val = currentText || '';
+      const lenEl = $('rvCmtLen');
+      if (lenEl) {
+        lenEl.textContent = val.length + '/30';
+        lenEl.classList.toggle('is-full', val.length >= 30);
+      }
+      const parts = val.split(/[；;]/).map((x) => x.trim()).filter(Boolean);
       $('rvQuickTags').innerHTML = list.length
         ? list.map((c) => {
-            const selected = val.includes(c.text);
+            const selected = parts.includes(c.text);
             return (
               '<button type="button" class="rv-qtag tone-' + c.tone + (selected ? ' selected' : '') + '" data-qcomment="' + S.escHtml(c.text) + '">' +
                 S.escHtml(c.text) +
@@ -304,6 +314,80 @@
 
     $('rwAnomBadge').hidden = anomalies.length === 0;
     $('rwAnomBadge').textContent = String(anomalies.length);
+  }
+
+  function renderHwSwitchPopovers() {
+    $('rwHwScopeBtn').classList.toggle('open', ui.hwScopePopOpen);
+    $('rwHwScopeBtn').setAttribute('aria-expanded', String(ui.hwScopePopOpen));
+    $('rwHwScopePop').hidden = !ui.hwScopePopOpen;
+    if (ui.hwScopePopOpen) {
+      const curScope = state.activeAssignmentScope || 'course';
+      const opts = [
+        { val: 'course', label: '第一章 作业4 化学反应的热效应' },
+        ...(state.unlinkedAssignments || []).map((u) => ({ val: 'unlinked:' + u.id, label: u.title }))
+      ];
+      $('rwHwScopeOpts').innerHTML = opts.map((o) =>
+        '<button type="button" class="rw-sp-hw-item ' + (o.val === curScope ? 'active' : '') + '" data-switch-scope="' + S.escHtml(o.val) + '">' +
+          '<span class="rw-sp-hw-name">' + S.escHtml(o.label) + '</span>' +
+          (o.val === curScope ? '<span class="rw-sp-hw-ck">✓</span>' : '') +
+        '</button>'
+      ).join('');
+    }
+
+    $('rwHwClsBtn').classList.toggle('open', ui.hwClsPopOpen);
+    $('rwHwClsBtn').setAttribute('aria-expanded', String(ui.hwClsPopOpen));
+    $('rwHwClsPop').hidden = !ui.hwClsPopOpen;
+    if (ui.hwClsPopOpen) {
+      const clsList = S.getScopeClassList(state);
+      const activeCls = S.getActiveClassForScope(state);
+      $('rwHwClsOpts').innerHTML = clsList.map((c) =>
+        '<button type="button" class="rw-sp-cls-btn ' + (c === activeCls ? 'active' : '') + '" data-switch-cls="' + S.escHtml(c) + '">' + S.escHtml(c) + '</button>'
+      ).join('');
+    }
+  }
+
+  function renderStuFilterPopover(catalog, filteredStus) {
+    $('rwStuFilterBtn').classList.toggle('open', ui.stuFilterPopOpen);
+    $('rwStuFilterBtn').setAttribute('aria-expanded', String(ui.stuFilterPopOpen));
+    $('rwStuFilterPop').hidden = !ui.stuFilterPopOpen;
+    if (ui.stuFilterPopOpen) {
+      const cls = state.teacherClass || '高二(6)班';
+      document.querySelectorAll('#rwStuClsOpts [data-stu-cls]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-stu-cls') === cls);
+      });
+      document.querySelectorAll('#rwStuStatusOpts [data-stu-status]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-stu-status') === stuFilterMode);
+      });
+      if (filteredStus.length) {
+        $('rwStuPopList').innerHTML = filteredStus.map((st, idx) => renderStudentModeRosterRowHtml(st, idx)).join('');
+      } else if (stuFilterMode === 'pending' && catalog.students.length > 0) {
+        $('rwStuPopList').innerHTML =
+          '<div class="rw-done-empty">' +
+            '<div class="rw-done-empty-title">未评学生已全部评完 ✓</div>' +
+            '<button type="button" class="rw-done-empty-btn" data-stu-show-all="1">查看全部学生 (' + catalog.students.length + ')</button>' +
+          '</div>';
+      } else {
+        $('rwStuPopList').innerHTML = '<div class="rw-empty-notice">当前筛选下无学生</div>';
+      }
+    }
+
+    $('rwStuRangeBtn').classList.toggle('open', ui.stuRangePopOpen);
+    $('rwStuRangeBtn').setAttribute('aria-expanded', String(ui.stuRangePopOpen));
+    $('rwStuRangePop').hidden = !ui.stuRangePopOpen;
+    if (ui.stuRangePopOpen) {
+      document.querySelectorAll('#rwStuRangeOpts [data-stu-range]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-stu-range') === stuRangeKey);
+      });
+    }
+  }
+
+  function renderTopStatsStrip(a, b, c, d, pending) {
+    $('rwTopStats').innerHTML =
+      '<span class="rw-ts-item">A <b class="ga">' + a + '</b></span>' +
+      '<span class="rw-ts-item">B <b class="gb">' + b + '</b></span>' +
+      '<span class="rw-ts-item">C <b class="gc">' + c + '</b></span>' +
+      '<span class="rw-ts-item">D <b class="gd">' + d + '</b></span>' +
+      '<span class="rw-ts-item">未评 <b class="gp">' + pending + '</b></span>';
   }
 
   function renderHwStuRowHtml(s, idx) {
@@ -366,7 +450,21 @@
     $('rvDualHl2').hidden = true;
   }
 
+  function saveGradedCommentIfChanged(showToast) {
+    if (state.schoolCorrectionServiceEnabled === false) return;
+    const subject = getCurrentSubject();
+    if (!subject || subject.status !== 'graded' || !subject.rounds || !subject.rounds.length) return;
+    const latest = subject.rounds[subject.rounds.length - 1];
+    const nextCmt = ($('rvCommentInput').value || '').trim();
+    if ((latest.comment || '') === nextCmt) return;
+    latest.comment = nextCmt;
+    if (subject.stuRef) subject.stuRef.comment = nextCmt;
+    persist();
+    if (showToast) toast('评语已保存');
+  }
+
   function selectHwStudent(stuId) {
+    saveGradedCommentIfChanged(false);
     const stu = S.getScopeStudents(state).find((s) => s.id === stuId);
     if (!stu) return;
     ui.studentId = stu.id;
@@ -379,6 +477,7 @@
   }
 
   function selectStudentModeEntry(stuKey, preferredHwId) {
+    saveGradedCommentIfChanged(false);
     ui.stuModeKey = stuKey;
     ui.stuModeHwId = preferredHwId || '';
     ui.stuUnsubOpen = false;
@@ -391,6 +490,7 @@
   }
 
   function selectStudentModeHw(hwId) {
+    saveGradedCommentIfChanged(false);
     ui.stuModeHwId = hwId;
     ui.pageIndex = 0;
     ui.rotate = 0;
@@ -406,15 +506,16 @@
     if (nextDim === reviewDim) return;
 
     if (nextDim === 'student') {
-      // 默认聚焦「未评学生」并展开左侧学生名单，让老师先选人
+      // 默认聚焦「未评学生」，左侧栏默认收起（切学生在左上角下拉，左侧栏专供「作业列表」）
       const curStu = S.getScopeStudents(state).find((s) => s.id === ui.studentId);
       reviewDim = 'student';
       stuFilterMode = 'pending';
       ui.unsubPopOpen = false;
-      ui.rosterCollapsed = false;
-      ui.stuRosterTab = 'students';
+      ui.rosterCollapsed = true;
+      ui.stuRosterTab = 'hws';
       searchKw = '';
       if ($('rwSearchInput')) $('rwSearchInput').value = '';
+      if ($('rwStuPopSearch')) $('rwStuPopSearch').value = '';
       if (curStu) {
         ui.stuModeKey = curStu.code || curStu.name;
         ui.stuModeHwId = state.activeAssignmentScope || 'course';
@@ -458,17 +559,9 @@
     $('rwGoalSep').hidden = false;
     $('rwGoalProgWrap').hidden = false;
     $('rwGoalTrack').hidden = false;
-    $('rwGoalBadge').hidden = false;
     $('rwHwRightTop').hidden = isStuDim;
     $('rwStuRightTop').hidden = !isStuDim;
-    $('rwRosterTabs').hidden = !isStuDim;
-    const demoSpotBtn = $('rwDemoRandomSpotBtn');
-    if (demoSpotBtn) {
-      const rsOn = Boolean(state.enableRandomSpot);
-      demoSpotBtn.hidden = isStuDim;
-      demoSpotBtn.classList.toggle('on', rsOn);
-      demoSpotBtn.textContent = rsOn ? '演示·随机抽查：开' : '演示·随机抽查：关';
-    }
+    $('rwRosterTabs').hidden = true;
 
     if (!isStuDim) {
       renderHomeworkMode();
@@ -486,29 +579,27 @@
 
     const hwTitle = activeU ? activeU.title : '第一章 作业4 化学反应的热效应';
     const clsLabel = S.getActiveClassForScope(state);
+    if (state.teacherClass !== clsLabel) state.teacherClass = clsLabel;
     $('rwHwTitle').textContent = hwTitle;
     $('rwClsChip').textContent = clsLabel;
     document.title = '作业订正评阅 · ' + hwTitle;
     $('rwSubDone').textContent = String(stats.submittedCorr);
     $('rwSubNeed').textContent = String(stats.need);
     renderUnsubPopover();
+    renderHwSwitchPopovers();
 
-    // 顶栏右：学校抽查目标（默认 100%）+ 教师评阅进度
+    // 顶栏中间：全班 A/B/C/D 与未评统计
+    renderTopStatsStrip(stats.gradeA, stats.gradeB, stats.gradeC, stats.gradeD, stats.pending);
+
+    // 顶栏右侧：精简学校目标（学校目标 100%  进度 x/X）
     const ratioPct = Math.round((state.schoolSpotRatio || 1) * 100);
-    const remain = Math.max(0, stats.spotTotal - stats.spotDone);
     $('rwTopGoal').classList.toggle('met', stats.spotMet);
-    $('rwGoalTarget').textContent = '学校目标 ' + ratioPct + '%（需评 ' + stats.spotTotal + ' 份）';
-    $('rwGoalProg').textContent = stats.spotDone + ' / ' + stats.spotTotal;
+    $('rwGoalTarget').textContent = '学校目标 ' + ratioPct + '%';
+    $('rwGoalSep').hidden = false;
+    $('rwGoalProgWrap').hidden = false;
+    $('rwGoalProgWrap').innerHTML = '进度 <b id="rwGoalProg">' + stats.spotDone + '/' + stats.spotTotal + (stats.spotMet ? ' ✓' : '') + '</b>';
+    $('rwGoalTrack').hidden = false;
     $('rwGoalFill').style.width = stats.spotRate + '%';
-    $('rwGoalBadge').textContent = stats.spotMet ? '已达标 ✓' : ('还差 ' + remain + ' 份');
-
-    // 右栏 1：A/B/C/D 与未评统计
-    $('rwStatsStrip').innerHTML =
-      '<div class="rw-st-cell"><div class="rw-st-num ga">' + stats.gradeA + '</div><div class="rw-st-lbl">A 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gb">' + stats.gradeB + '</div><div class="rw-st-lbl">B 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gc">' + stats.gradeC + '</div><div class="rw-st-lbl">C 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gd">' + stats.gradeD + '</div><div class="rw-st-lbl">D 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gp">' + stats.pending + '</div><div class="rw-st-lbl">未评</div></div>';
 
     // 右栏 2：默认隐藏整块控制卡以精简层级；仅在演示开启随机抽查时显现「随机抽查 / 逐份检查」切换
     const randomOn = Boolean(state.enableRandomSpot);
@@ -523,8 +614,8 @@
       $('rwModeAllBtn').classList.toggle('active', checkMode === 'all');
       $('rwModeAllBtn').setAttribute('aria-selected', String(checkMode === 'all'));
     }
-    $('rwRosterToggleBtn').textContent = ui.rosterCollapsed ? '展开名单' : '收起名单';
-    $('rwRosterToggleBtn').classList.toggle('collapsed', ui.rosterCollapsed);
+    $('rwRosterToggleBtn').classList.toggle('active', !ui.rosterCollapsed);
+    $('rwHwRosterBadge').textContent = '学生名单';
     $('rwRoster').hidden = ui.rosterCollapsed;
 
     if (!ui.studentId || !basePool.some((s) => s.id === ui.studentId)) {
@@ -574,9 +665,9 @@
 
   function renderStudentMode() {
     const cls = state.teacherClass || '高二(6)班';
-    if ($('rwStuClsSel')) $('rwStuClsSel').value = cls;
-    if ($('rwStuRangeSel')) $('rwStuRangeSel').value = stuRangeKey;
-    if ($('rwStuFilterSel')) $('rwStuFilterSel').value = stuFilterMode;
+    const rangeLabel = { '7d': '近 7 天', '30d': '近 1 个月', term: '本学期' }[stuRangeKey] || '近 1 个月';
+    $('rwStuClsChip').textContent = cls;
+    $('rwStuRangeChip').textContent = rangeLabel;
 
     const catalog = getStudentCatalog();
     const filteredStus = getFilteredStudents(catalog);
@@ -594,28 +685,49 @@
       ui.stuModeHwId = stuEntry.submittedHws[0] ? stuEntry.submittedHws[0].hwId : '';
     }
 
+    renderStuFilterPopover(catalog, filteredStus);
     document.title = stuEntry ? ('按学生评阅 · ' + stuEntry.name) : '按学生评阅';
 
-    // B2. 当前学生定位 + 该生评阅进度 + 未交轻提示 + 名单显隐 + 该生 A/B/C/D/未评
-    const stuIdx = stuEntry ? filteredStus.findIndex((s) => s.key === stuEntry.key) : -1;
-    $('rwStuCurPill').textContent = stuEntry
-      ? (stuEntry.name + '（' + (stuIdx + 1) + '/' + filteredStus.length + '）')
-      : (stuFilterMode === 'pending' ? '无未评学生' : '无匹配学生');
-    $('rwStuPrevBtn').disabled = stuIdx <= 0;
-    $('rwStuNextBtn').disabled = stuIdx < 0 || stuIdx >= filteredStus.length - 1;
+    // 顶栏中间：当前学生 A/B/C/D 与未评统计
+    renderTopStatsStrip(
+      stuEntry ? stuEntry.gradeA : 0,
+      stuEntry ? stuEntry.gradeB : 0,
+      stuEntry ? stuEntry.gradeC : 0,
+      stuEntry ? stuEntry.gradeD : 0,
+      stuEntry ? stuEntry.pendingCount : 0
+    );
+
+    // 顶栏右侧：当前学生评阅进度
+    if (stuEntry) {
+      const pct = stuEntry.totalCount ? Math.round((stuEntry.gradedCount / stuEntry.totalCount) * 100) : 100;
+      const allDone = stuEntry.pendingCount === 0;
+      $('rwTopGoal').classList.remove('is-exempt');
+      $('rwTopGoal').classList.toggle('met', allDone);
+      $('rwGoalTarget').textContent = '评阅进度';
+      $('rwGoalSep').hidden = true;
+      $('rwGoalProgWrap').hidden = false;
+      $('rwGoalProgWrap').innerHTML = '<b id="rwGoalProg">' + stuEntry.gradedCount + '/' + stuEntry.totalCount + (allDone ? ' ✓' : '') + '</b>';
+      $('rwGoalTrack').hidden = false;
+      $('rwGoalFill').style.width = pct + '%';
+    } else {
+      $('rwTopGoal').classList.remove('met');
+      $('rwTopGoal').classList.add('is-exempt');
+      $('rwGoalTarget').textContent = stuFilterMode === 'pending' ? '未评学生已全部评完 ✓' : '暂无订正记录';
+      $('rwGoalSep').hidden = true;
+      $('rwGoalProgWrap').hidden = true;
+      $('rwGoalTrack').hidden = true;
+    }
+
+    const hwListOpen = !ui.rosterCollapsed;
+    $('rwStuHwPickerBtn').classList.toggle('active', hwListOpen);
+    $('rwStuHwBadge').textContent = '作业列表';
 
     if (stuEntry) {
       $('rwTopStuName').textContent = stuEntry.name;
-      $('rwStuSubTotal').textContent = String(stuEntry.totalCount);
-      const pct = stuEntry.totalCount ? Math.round((stuEntry.gradedCount / stuEntry.totalCount) * 100) : 100;
-      const allDone = stuEntry.pendingCount === 0;
-      $('rwStuProgRow').classList.toggle('done', allDone);
-      $('rwStuProgTxt').innerHTML = '本生已评 <b>' + stuEntry.gradedCount + ' / ' + stuEntry.totalCount + '</b> 份';
-      $('rwStuProgFill').style.width = pct + '%';
-      $('rwStuProgFill').parentElement.classList.toggle('done', allDone);
       if (stuEntry.unsubmittedHws.length > 0) {
-        $('rwStuUnsubToggle').hidden = false;
-        $('rwStuUnsubToggle').textContent = ui.stuUnsubOpen ? '收起未交' : (stuEntry.unsubmittedHws.length + '份未交');
+        $('rwStuUnsubLine').hidden = false;
+        $('rwStuUnsubHint').textContent = '该生另有 ' + stuEntry.unsubmittedHws.length + ' 份作业未交订正';
+        $('rwStuUnsubToggle').textContent = ui.stuUnsubOpen ? '收起' : '查看';
         $('rwStuUnsubList').hidden = !ui.stuUnsubOpen;
         if (ui.stuUnsubOpen) {
           $('rwStuUnsubList').innerHTML = stuEntry.unsubmittedHws.map((uh) =>
@@ -623,75 +735,26 @@
           ).join('');
         }
       } else {
-        $('rwStuUnsubToggle').hidden = true;
+        $('rwStuUnsubLine').hidden = true;
         $('rwStuUnsubList').hidden = true;
       }
     } else {
       $('rwTopStuName').textContent = stuFilterMode === 'pending' ? '全部已评完' : '暂无学生';
-      $('rwStuSubTotal').textContent = '0';
-      $('rwStuProgRow').classList.remove('done');
-      $('rwStuProgTxt').innerHTML = '本生已评 <b>0 / 0</b> 份';
-      $('rwStuProgFill').style.width = '0%';
-      $('rwStuProgFill').parentElement.classList.remove('done');
-      $('rwStuUnsubToggle').hidden = true;
+      $('rwStuUnsubLine').hidden = true;
       $('rwStuUnsubList').hidden = true;
     }
 
-    $('rwStuStatsStrip').innerHTML =
-      '<div class="rw-st-cell"><div class="rw-st-num ga">' + (stuEntry ? stuEntry.gradeA : 0) + '</div><div class="rw-st-lbl">A 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gb">' + (stuEntry ? stuEntry.gradeB : 0) + '</div><div class="rw-st-lbl">B 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gc">' + (stuEntry ? stuEntry.gradeC : 0) + '</div><div class="rw-st-lbl">C 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gd">' + (stuEntry ? stuEntry.gradeD : 0) + '</div><div class="rw-st-lbl">D 级</div></div>' +
-      '<div class="rw-st-cell"><div class="rw-st-num gp">' + (stuEntry ? stuEntry.pendingCount : 0) + '</div><div class="rw-st-lbl">未评</div></div>';
-
-    $('rwStuRosterToggleBtn').textContent = ui.rosterCollapsed ? '展开名单' : '收起名单';
-    $('rwStuRosterToggleBtn').classList.toggle('collapsed', ui.rosterCollapsed);
     $('rwRoster').hidden = ui.rosterCollapsed;
 
-    // 左侧导航列双 Tab：「学生名单」与「TA的作业」（在左侧展示，完全不挤右侧评语）
-    const hwCnt = stuEntry ? stuEntry.submittedHws.length : 0;
-    $('rwRtabStu').textContent = '学生名单 (' + filteredStus.length + ')';
-    $('rwRtabHw').textContent = (stuEntry ? (stuEntry.name.slice(0, 3) + '的作业') : 'TA的作业') + ' (' + hwCnt + ')';
-    $('rwRtabStu').classList.toggle('active', ui.stuRosterTab === 'students');
-    $('rwRtabHw').classList.toggle('active', ui.stuRosterTab === 'hws');
-
+    // 左侧导航列在按学生模式下纯粹展示当前学生的作业列表（与按作业对称）
     if (!ui.rosterCollapsed) {
-      if (ui.stuRosterTab === 'hws') {
-        $('rwRosterHead').hidden = true;
-        $('rwRosterTop').hidden = true;
-        $('rwStuList').innerHTML = stuEntry && stuEntry.submittedHws.length
-          ? stuEntry.submittedHws.map((h, idx) => renderStudentHwRowHtml(h, idx)).join('')
-          : '<div class="rw-empty-notice">当前学生暂无已交订正作业</div>';
-      } else {
-        $('rwRosterHead').hidden = true;
-        $('rwRosterTop').hidden = false;
-        const cPend = catalog.students.filter((s) => s.pendingCount > 0).length;
-        const cDone = catalog.students.filter((s) => s.pendingCount === 0).length;
-        const filters = [
-          { id: 'pending', label: '未评', cnt: cPend, extraCls: 'is-pending' },
-          { id: 'all', label: '全部', cnt: catalog.students.length },
-          { id: 'done', label: '已评完', cnt: cDone }
-        ];
-        $('rwFilterGrid').innerHTML = filters.map((f) => {
-          const cls = ['rw-fpill'];
-          if (stuFilterMode === f.id) cls.push('active');
-          if (f.extraCls && f.cnt > 0) cls.push(f.extraCls);
-          if (f.id !== 'all' && f.cnt === 0) cls.push('is-zero');
-          return '<button type="button" class="' + cls.join(' ') + '" data-stu-filter="' + f.id + '"><span>' + f.label + '</span><span class="rw-fcnt">' + f.cnt + '</span></button>';
-        }).join('');
-        if (filteredStus.length) {
-          $('rwStuList').innerHTML = filteredStus.map((st, idx) => renderStudentModeRosterRowHtml(st, idx)).join('');
-        } else if (stuFilterMode === 'pending' && catalog.students.length > 0) {
-          $('rwStuList').innerHTML =
-            '<div class="rw-done-empty">' +
-              '<div class="rw-done-empty-title">未评学生已全部评完 ✓</div>' +
-              '<div class="rw-done-empty-sub">当前筛选范围内所有已交订正均已评级</div>' +
-              '<button type="button" class="rw-done-empty-btn" data-stu-show-all="1">查看全部学生 (' + catalog.students.length + ')</button>' +
-            '</div>';
-        } else {
-          $('rwStuList').innerHTML = '<div class="rw-empty-notice">当前筛选下无学生</div>';
-        }
-      }
+      $('rwRosterHead').hidden = false;
+      $('rwRosterTop').hidden = true;
+      $('rwRosterTitle').textContent = (stuEntry ? (stuEntry.name + '的作业') : '作业列表') + ' (' + (stuEntry ? stuEntry.submittedHws.length : 0) + ')';
+      $('rwRosterOrder').textContent = '按提交排序';
+      $('rwStuList').innerHTML = stuEntry && stuEntry.submittedHws.length
+        ? stuEntry.submittedHws.map((h, idx) => renderStudentHwRowHtml(h, idx)).join('')
+        : '<div class="rw-empty-notice">当前学生暂无已交订正作业</div>';
     }
 
     renderCenterAndRight(stuEntry ? stuEntry.submittedHws : []);
@@ -712,13 +775,6 @@
         $('rwStuStatusTag').className = 'st-tag st-unsubmitted';
         $('rwTimeRow').hidden = true;
       } else {
-        $('rwTopGoal').classList.remove('met');
-        $('rwTopGoal').classList.add('is-exempt');
-        $('rwGoalTarget').textContent = stuFilterMode === 'pending' ? '当前班级未评学生已全部评完 ✓' : '暂无订正记录';
-        $('rwGoalSep').hidden = true;
-        $('rwGoalProgWrap').hidden = true;
-        $('rwGoalTrack').hidden = true;
-        $('rwGoalBadge').hidden = true;
         $('rwStuHwCard').hidden = true;
       }
       $('rvWrongSection').hidden = true;
@@ -736,7 +792,7 @@
 
     if (reviewDim === 'hw') {
       const listIdx = activeList.findIndex((s) => s.id === subject.id);
-      $('rwPosTxt').textContent = (listIdx >= 0 ? (listIdx + 1) : 1) + ' / ' + Math.max(activeList.length, 1);
+      $('rwPosTxt').textContent = (listIdx >= 0 ? (listIdx + 1) : 1) + '/' + Math.max(activeList.length, 1);
       $('rwPrevBtn').disabled = listIdx <= 0;
       $('rwNextBtn').disabled = listIdx < 0 || listIdx >= activeList.length - 1;
 
@@ -748,45 +804,25 @@
       const meta = S.statusMeta(subject);
       $('rwStuName').textContent = subject.name;
       $('rwStuName').title = subject.name;
-      $('rwStuScore').textContent = typeof subject.score === 'number' ? (subject.score + ' 分') : '';
-      $('rwStuStatusTag').textContent = meta.label;
+      $('rwStuScore').textContent = typeof subject.score === 'number' ? (subject.score + ' 分') : '-';
+      $('rwStuStatusTag').textContent = meta.short;
       $('rwStuStatusTag').className = 'st-tag ' + meta.cls;
-      $('rwTimeRow').hidden = !hasRounds;
-      if (hasRounds) $('rwLatestTime').textContent = S.normalizeTime(latest.time);
+      $('rwTimeRow').hidden = false;
+      $('rwLatestTime').textContent = hasRounds ? S.normalizeTime(latest.time) : '-';
     } else {
       const hws = activeList;
       const hwMeta = subject.hwMeta;
       const listIdx = hws.findIndex((h) => h.hwId === hwMeta.hwId);
       $('rwStuHwCard').hidden = false;
 
-      // 顶栏右侧：恢复与「按作业」同款高质感学校目标进度胶囊，保持两模式视觉统一
-      if (!hwMeta.inSchoolScope) {
-        $('rwTopGoal').classList.remove('met');
-        $('rwTopGoal').classList.add('is-exempt');
-        $('rwGoalTarget').textContent = '本作业不计入校级考核（可正常评阅）';
-        $('rwGoalSep').hidden = true;
-        $('rwGoalProgWrap').hidden = true;
-        $('rwGoalTrack').hidden = true;
-        $('rwGoalBadge').hidden = true;
-      } else {
-        const hwRate = hwMeta.classSpotTotal ? Math.min(100, Math.round((hwMeta.classSpotDone / hwMeta.classSpotTotal) * 100)) : 100;
-        const hwRem = Math.max(0, hwMeta.classSpotTotal - hwMeta.classSpotDone);
-        $('rwTopGoal').classList.remove('is-exempt');
-        $('rwTopGoal').classList.toggle('met', hwMeta.classSpotMet);
-        $('rwGoalTarget').textContent = '本作业目标 ' + hwMeta.schoolRatioPct + '%（需评 ' + hwMeta.classSpotTotal + ' 份）';
-        $('rwGoalProg').textContent = hwMeta.classSpotDone + ' / ' + hwMeta.classSpotTotal;
-        $('rwGoalFill').style.width = hwRate + '%';
-        $('rwGoalBadge').textContent = hwMeta.classSpotMet ? '已达标 ✓' : ('还差 ' + hwRem + ' 份');
-      }
-
-      // 画布顶栏：白色顶栏已突出学生姓名，此处清爽聚焦当前作业名 + 原得分 + 错题数
+      // 画布顶栏（图片左上角）：展示当前作业名称 + 原得分 + 错题数
       $('rwCanvasStuName').classList.remove('is-stu-hero');
       $('rwCanvasStuName').textContent = hwMeta.title;
       $('rwCanvasStuMeta').innerHTML =
         '原得分 <b>' + subject.score + '</b> 分 · 错 <b class="err">' + subject.wrongQuestions.length + '</b> 题';
 
       // B3. 右侧高频切换作业条 + 统一整合的当前作业信息块（全部作业在左侧展示，不挤右侧）
-      $('rwStuHwIdx').textContent = '作业 ' + (listIdx >= 0 ? (listIdx + 1) : 1) + ' / ' + Math.max(hws.length, 1);
+      $('rwStuHwIdx').textContent = (listIdx >= 0 ? (listIdx + 1) : 1) + '/' + Math.max(hws.length, 1);
       $('rwStuHwTitle').textContent = hwMeta.title;
       $('rwStuHwTitle').title = hwMeta.title;
       $('rwStuHwPrevBtn').disabled = listIdx <= 0;
@@ -833,22 +869,28 @@
     if (isCompare) {
       const curPage = pages[ui.pageIndex];
       const pageHasCorr = Boolean(curPage.corrected);
+      const noInitFull = Boolean(subject.noInitialFullImg || !curPage.initial);
       $('rvPageTxt').textContent = curPage.no + ' / ' + pages.length + ' 页';
 
       const dualStage = $('rvDualStage');
       dualStage.classList.toggle('fit-page', ui.fitMode === 'fit');
       dualStage.classList.toggle('fill-width', ui.fitMode === 'fill');
 
-      $('rvDualImg1').src = curPage.initial;
-      $('rvDualImg2').src = pageHasCorr ? curPage.corrected : curPage.initial;
+      $('rvDualNoInit1').hidden = !noInitFull;
+      $('rvDualInner1').hidden = noInitFull;
+      if (!noInitFull) $('rvDualImg1').src = curPage.initial;
+      $('rvDualImg2').src = pageHasCorr ? curPage.corrected : (curPage.initial || '');
       const vb = curPage.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
       $('rvDualMarks1').setAttribute('viewBox', vb);
       $('rvDualMarks2').setAttribute('viewBox', vb);
-      $('rvDualMarks1').innerHTML = buildMarksSvg(subject, curPage.markType);
+      $('rvDualMarks1').innerHTML = noInitFull ? '' : buildMarksSvg(subject, curPage.markType);
       $('rvDualMarks2').innerHTML = buildMarksSvg(subject, curPage.markType);
-      $('rvDualPgNo1').textContent = '原卷 · 第 ' + curPage.no + ' 页';
+      $('rvDualPgNo1').textContent = noInitFull ? '原卷 · 暂无整卷图' : ('原卷 · 第 ' + curPage.no + ' 页');
       $('rvDualPgNo2').textContent = pageHasCorr ? ('订正卷 · 第 ' + curPage.no + ' 页') : ('第 ' + curPage.no + ' 页无订正（原卷）');
-      $('rvBookSpread').style.transform = 'scale(' + ui.zoom + ') rotate(' + ui.rotate + 'deg)';
+      $('rvBookSpread').style.transform = '';
+      const zScale = ui.zoom === 1 ? '' : ('scale(' + ui.zoom + ')');
+      $('rvDualInner1').style.transform = zScale;
+      $('rvDualInner2').style.transform = zScale;
       $('rwFloatPill').hidden = true;
     } else if (isDual) {
       const leftPg = pages[ui.pageIndex];
@@ -859,6 +901,10 @@
       dualStage.classList.toggle('fit-page', ui.fitMode === 'fit');
       dualStage.classList.toggle('fill-width', ui.fitMode === 'fill');
 
+      $('rvDualNoInit1').hidden = true;
+      $('rvDualInner1').hidden = false;
+      $('rvDualInner1').style.transform = '';
+      $('rvDualInner2').style.transform = '';
       $('rvDualImg1').src = isInitial ? leftPg.initial : (leftPg.corrected || leftPg.initial);
       $('rvDualImg2').src = isInitial ? rightPg.initial : (rightPg.corrected || rightPg.initial);
       $('rvDualMarks1').setAttribute('viewBox', leftPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044');
@@ -867,21 +913,26 @@
       $('rvDualMarks2').innerHTML = buildMarksSvg(subject, rightPg.markType);
       $('rvDualPgNo1').textContent = (isInitial ? '原卷 · ' : '') + '第 ' + leftPg.no + ' 页' + (!isInitial && !leftPg.corrected ? '（原卷）' : '');
       $('rvDualPgNo2').textContent = (isInitial ? '原卷 · ' : '') + '第 ' + rightPg.no + ' 页' + (!isInitial && !rightPg.corrected ? '（原卷）' : '');
-      $('rvBookSpread').style.transform = 'scale(' + ui.zoom + ') rotate(' + ui.rotate + 'deg)';
+      $('rvBookSpread').style.transform = ui.zoom === 1 ? '' : ('scale(' + ui.zoom + ')');
       $('rwFloatPill').hidden = true;
     } else {
       const curPage = pages[ui.pageIndex];
       const pageHasCorr = Boolean(curPage.corrected);
+      const noInitFull = isInitial && Boolean(subject.noInitialFullImg || !curPage.initial);
       $('rvPageTxt').textContent = curPage.no + ' / ' + pages.length + ' 页';
 
       const singleStage = $('rvSingleStage');
       singleStage.classList.toggle('fit-page', ui.fitMode === 'fit');
       singleStage.classList.toggle('fill-width', ui.fitMode === 'fill');
 
-      $('rvMainImg').src = isInitial ? curPage.initial : (pageHasCorr ? curPage.corrected : curPage.initial);
-      $('rvMarksSvg1').setAttribute('viewBox', curPage.markType === 1 ? '0 0 667 1024' : '0 0 667 1044');
-      $('rvMarksSvg1').innerHTML = buildMarksSvg(subject, curPage.markType);
-      $('rvImgWrap').style.transform = 'scale(' + ui.zoom + ') rotate(' + ui.rotate + 'deg)';
+      $('rvSingleNoInit').hidden = !noInitFull;
+      $('rvImgWrap').hidden = noInitFull;
+      if (!noInitFull) {
+        $('rvMainImg').src = isInitial ? curPage.initial : (pageHasCorr ? curPage.corrected : curPage.initial);
+        $('rvMarksSvg1').setAttribute('viewBox', curPage.markType === 1 ? '0 0 667 1024' : '0 0 667 1044');
+        $('rvMarksSvg1').innerHTML = buildMarksSvg(subject, curPage.markType);
+        $('rvImgWrap').style.transform = ui.zoom === 1 ? '' : ('scale(' + ui.zoom + ')');
+      }
 
       const floatPill = $('rwFloatPill');
       if (!isInitial && !pageHasCorr && hasRounds) {
@@ -911,10 +962,16 @@
       if (!ui.managingComments) $('rvCommentInput').value = existingCmt;
       renderQuickCommentSection(existingCmt);
 
+      const serviceReadOnly = state.schoolCorrectionServiceEnabled === false;
       document.querySelectorAll('.rw-grade-btn[data-grade-level]').forEach((btn) => {
         const lv = btn.getAttribute('data-grade-level');
         btn.classList.toggle('active', subject.status === 'graded' && subject.gradeLevel === lv);
+        btn.disabled = serviceReadOnly;
       });
+      if (serviceReadOnly) {
+        $('rwFloatPill').hidden = false;
+        $('rwFloatPill').textContent = '学校已停用「作业订正」服务 · 历史订正仅支持只读查看';
+      }
     }
   }
 
@@ -1212,16 +1269,6 @@
   }
 
   /* ================= 事件绑定 ================= */
-  $('rwDemoRandomSpotBtn').addEventListener('click', () => {
-    protoPreviewBackup = null;
-    state.enableRandomSpot = !Boolean(state.enableRandomSpot);
-    checkMode = 'spot';
-    filterStatus = 'all';
-    persist();
-    renderAll();
-    toast(state.enableRandomSpot ? '演示开关：已显现「随机抽查 / 逐份检查」' : '演示开关：已隐藏随机抽查（默认态）');
-  });
-
   document.querySelectorAll('[data-check-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = btn.getAttribute('data-check-mode');
@@ -1244,43 +1291,105 @@
     btn.addEventListener('click', () => switchReviewDim(btn.getAttribute('data-review-dim')));
   });
 
-  $('rwStuClsSel').addEventListener('change', (e) => {
-    state.teacherClass = e.target.value;
-    ui.stuModeKey = '';
-    ui.stuModeHwId = '';
+  $('rwHwScopeBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    ui.unsubPopOpen = false;
+    ui.hwClsPopOpen = false;
+    renderUnsubPopover();
+    ui.hwScopePopOpen = !ui.hwScopePopOpen;
+    renderHwSwitchPopovers();
+  });
+  $('rwHwClsBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    ui.unsubPopOpen = false;
+    ui.hwScopePopOpen = false;
+    renderUnsubPopover();
+    ui.hwClsPopOpen = !ui.hwClsPopOpen;
+    renderHwSwitchPopovers();
+  });
+  $('rwHwScopePop').addEventListener('click', (e) => {
+    const scopeBtn = e.target.closest('[data-switch-scope]');
+    if (!scopeBtn) return;
+    state.activeAssignmentScope = scopeBtn.getAttribute('data-switch-scope');
+    const clsList = S.getScopeClassList(state);
+    if (clsList.length && !clsList.includes(state.teacherClass)) {
+      state.teacherClass = clsList[0];
+    }
+    const z = loadAssignmentZoom();
+    ui.fitMode = z.fitMode;
+    ui.zoom = z.zoom;
+    ui.studentId = '';
+    ui.pageIndex = 0;
+    ui.activeWrongIdx = -1;
+    ui.hwScopePopOpen = false;
+    hideAllHighlights();
     persist();
     renderAll();
   });
-  $('rwStuRangeSel').addEventListener('change', (e) => {
-    stuRangeKey = e.target.value;
+  $('rwHwClsPop').addEventListener('click', (e) => {
+    const clsBtn = e.target.closest('[data-switch-cls]');
+    if (!clsBtn) return;
+    state.teacherClass = clsBtn.getAttribute('data-switch-cls');
+    ui.studentId = '';
+    ui.pageIndex = 0;
+    ui.activeWrongIdx = -1;
+    ui.hwClsPopOpen = false;
+    hideAllHighlights();
+    persist();
+    renderAll();
+  });
+
+  $('rwStuFilterBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    ui.stuRangePopOpen = false;
+    ui.stuFilterPopOpen = !ui.stuFilterPopOpen;
+    renderAll();
+  });
+  $('rwStuRangeBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    ui.stuFilterPopOpen = false;
+    ui.stuRangePopOpen = !ui.stuRangePopOpen;
+    renderAll();
+  });
+  $('rwStuRangePop').addEventListener('click', (e) => {
+    const rBtn = e.target.closest('[data-stu-range]');
+    if (!rBtn) return;
+    stuRangeKey = rBtn.getAttribute('data-stu-range');
     ui.stuModeHwId = '';
+    ui.stuRangePopOpen = false;
     renderAll();
   });
-  $('rwStuFilterSel').addEventListener('change', (e) => {
-    stuFilterMode = e.target.value;
+  $('rwStuPopSearch').addEventListener('input', (e) => {
+    searchKw = e.target.value;
     renderAll();
   });
-  $('rwStuPrevBtn').addEventListener('click', () => stepStudentInStuMode(-1));
-  $('rwStuNextBtn').addEventListener('click', () => stepStudentInStuMode(1));
-  $('rwStuRosterToggleBtn').addEventListener('click', () => {
-    ui.rosterCollapsed = !ui.rosterCollapsed;
-    if (!ui.rosterCollapsed) ui.stuRosterTab = 'students';
-    renderAll();
+  $('rwStuFilterPop').addEventListener('click', (e) => {
+    const showAll = e.target.closest('[data-stu-show-all]');
+    if (showAll) { stuFilterMode = 'all'; renderAll(); return; }
+    const stuRow = e.target.closest('[data-stumode-key]');
+    if (stuRow) {
+      ui.stuFilterPopOpen = false;
+      selectStudentModeEntry(stuRow.getAttribute('data-stumode-key'));
+      return;
+    }
+    const cBtn = e.target.closest('[data-stu-cls]');
+    if (cBtn) {
+      state.teacherClass = cBtn.getAttribute('data-stu-cls');
+      ui.stuModeKey = '';
+      ui.stuModeHwId = '';
+      persist();
+      renderAll();
+      return;
+    }
+    const sBtn = e.target.closest('[data-stu-status]');
+    if (sBtn) {
+      stuFilterMode = sBtn.getAttribute('data-stu-status');
+      renderAll();
+    }
   });
   $('rwStuHwPickerBtn').addEventListener('click', () => {
-    if (!ui.rosterCollapsed && ui.stuRosterTab === 'hws') {
-      ui.stuRosterTab = 'students';
-    } else {
-      ui.rosterCollapsed = false;
-      ui.stuRosterTab = 'hws';
-    }
+    ui.rosterCollapsed = !ui.rosterCollapsed;
     renderAll();
-  });
-  document.querySelectorAll('[data-roster-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      ui.stuRosterTab = btn.getAttribute('data-roster-tab');
-      renderAll();
-    });
   });
   $('rwStuHwPrevBtn').addEventListener('click', () => stepPrimaryItem(-1));
   $('rwStuHwNextBtn').addEventListener('click', () => stepPrimaryItem(1));
@@ -1301,6 +1410,22 @@
     if (ui.unsubPopOpen && !$('rwUnsubWrap').contains(e.target)) {
       ui.unsubPopOpen = false;
       renderUnsubPopover();
+    }
+    if (ui.hwScopePopOpen && !$('rwHwScopeWrap').contains(e.target)) {
+      ui.hwScopePopOpen = false;
+      renderHwSwitchPopovers();
+    }
+    if (ui.hwClsPopOpen && !$('rwHwClsWrap').contains(e.target)) {
+      ui.hwClsPopOpen = false;
+      renderHwSwitchPopovers();
+    }
+    if (ui.stuFilterPopOpen && !$('rwStuFilterWrap').contains(e.target)) {
+      ui.stuFilterPopOpen = false;
+      renderAll();
+    }
+    if (ui.stuRangePopOpen && !$('rwStuRangeWrap').contains(e.target)) {
+      ui.stuRangePopOpen = false;
+      renderAll();
     }
   });
 
@@ -1382,7 +1507,6 @@
   $('rvFillWidthBtn').addEventListener('click', () => { ui.fitMode = 'fill'; ui.zoom = 1; ui.rotate = 0; saveAssignmentZoom(); refreshCenterOnly(); });
   $('rvZoomIn').addEventListener('click', () => { ui.fitMode = 'fill'; ui.zoom = Math.min(1.8, +(ui.zoom + 0.15).toFixed(2)); saveAssignmentZoom(); refreshCenterOnly(); });
   $('rvZoomOut').addEventListener('click', () => { ui.zoom = Math.max(0.7, +(ui.zoom - 0.15).toFixed(2)); saveAssignmentZoom(); refreshCenterOnly(); });
-  $('rvRotate').addEventListener('click', () => { ui.rotate = (ui.rotate + 90) % 360; refreshCenterOnly(); });
   $('rvResetView').addEventListener('click', () => {
     ui.fitMode = 'fit'; ui.zoom = 1; ui.rotate = 0; ui.activeWrongIdx = -1;
     saveAssignmentZoom();
@@ -1445,6 +1569,17 @@
   }
   $('rvAddCmtBtn').addEventListener('click', addNewQuickComment);
   $('rvNewCmtInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNewQuickComment(); } });
+  $('rvResetCmtBtn').addEventListener('click', () => { $('cmtResetMask').hidden = false; });
+  $('cmtResetClose').addEventListener('click', () => { $('cmtResetMask').hidden = true; });
+  $('cmtResetCancel').addEventListener('click', () => { $('cmtResetMask').hidden = true; });
+  $('cmtResetMask').addEventListener('click', (e) => { if (e.target === $('cmtResetMask')) $('cmtResetMask').hidden = true; });
+  $('cmtResetConfirm').addEventListener('click', () => {
+    state.quickComments = S.QUICK_COMMENTS.map((c) => ({ text: c.text, tone: c.tone }));
+    persist();
+    $('cmtResetMask').hidden = true;
+    renderQuickCommentSection($('rvCommentInput').value);
+    toast('已恢复系统默认 8 条快捷评语');
+  });
 
   document.addEventListener('click', (e) => {
     const anchor = e.target.closest('[data-anchor-idx]');
@@ -1458,8 +1593,14 @@
       const idx = parts.indexOf(v);
       if (idx >= 0) parts.splice(idx, 1);
       else parts.push(v);
-      box.value = parts.join('；');
+      const nextVal = parts.join('；');
+      if (nextVal.length > 30) {
+        toast('评语最多 30 字，请精简后再添加');
+        return;
+      }
+      box.value = nextVal;
       renderQuickCommentSection(box.value);
+      saveGradedCommentIfChanged(true);
       return;
     }
 
@@ -1468,6 +1609,7 @@
   });
 
   $('rvCommentInput').addEventListener('input', (e) => { renderQuickCommentSection(e.target.value); });
+  $('rvCommentInput').addEventListener('blur', () => { saveGradedCommentIfChanged(true); });
 
   // 异常题卡弹窗事件
   $('anomModalClose').addEventListener('click', closeAnomalyModal);
@@ -1512,6 +1654,15 @@
     if (e.key === 'Escape') {
       closeAnomalyModal();
       if (ui.unsubPopOpen) { ui.unsubPopOpen = false; renderUnsubPopover(); }
+      if (ui.hwScopePopOpen || ui.hwClsPopOpen) {
+        ui.hwScopePopOpen = false;
+        ui.hwClsPopOpen = false;
+        renderHwSwitchPopovers();
+      }
+      if (ui.stuFilterPopOpen) {
+        ui.stuFilterPopOpen = false;
+        renderAll();
+      }
     }
     if (document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
       if (e.key === 'ArrowLeft') stepPrimaryItem(-1);
@@ -1574,8 +1725,8 @@
       stuFilterMode = 'pending';
       ui.paperMode = 'corrected';
       ui.layoutMode = 'single';
-      ui.rosterCollapsed = false;
-      ui.stuRosterTab = 'students';
+      ui.rosterCollapsed = true;
+      ui.stuFilterPopOpen = false;
       renderAll();
     } else if (stateId === 'default') {
       if (state.enableRandomSpot) {

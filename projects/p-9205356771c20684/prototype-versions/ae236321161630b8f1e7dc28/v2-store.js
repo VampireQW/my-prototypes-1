@@ -2,7 +2,7 @@
    V2 跨标签页共享数据层（最终版：A/B/C/D 一键定级 + 校级抽查比例）
    ========================================================= */
 (function () {
-  const STORE_KEY = 'duxue.correction.v2.state.final';
+  const STORE_KEY = 'duxue.correction.v2.state.final2';
 
   const QUICK_COMMENTS = [
     { text: '订正认真，过程完整', tone: 'pos' },
@@ -115,11 +115,13 @@
             saveState(parsed, true);
           }
           if (typeof parsed.enableRandomSpot !== 'boolean') parsed.enableRandomSpot = false;
+          if (typeof parsed.schoolCorrectionServiceEnabled !== 'boolean') parsed.schoolCorrectionServiceEnabled = true;
           return parsed;
         }
       }
     } catch (e) { /* ignore storage parse issues */ }
     const fresh = window.DEMO_DATA_FACTORY();
+    if (typeof fresh.schoolCorrectionServiceEnabled !== 'boolean') fresh.schoolCorrectionServiceEnabled = true;
     saveState(fresh, true);
     return fresh;
   }
@@ -321,11 +323,13 @@
   }
 
   function buildCorrStampHtml(gradeLevel, comment) {
+    if (gradeLevel === 'pending') {
+      return '<span class="cps-text">已订正</span>';
+    }
     if (!gradeLevel || !GRADE_META[gradeLevel]) return '';
     const cmt = String(comment || '').trim();
-    const detail = cmt ? ('订正评语：' + escHtml(cmt)) : escHtml(GRADE_META[gradeLevel].desc);
-    return '<span class="cps-grade">' + escHtml(gradeLevel) + '</span>' +
-      '<span class="cps-text">' + detail + '</span>';
+    const text = cmt ? ('订正 ' + escHtml(gradeLevel) + '，评语：' + escHtml(cmt)) : ('订正 ' + escHtml(gradeLevel));
+    return '<span class="cps-text">' + text + '</span>';
   }
 
   function applyCorrStamp(el, show, gradeLevel, comment, extraClass) {
@@ -518,12 +522,23 @@
     return true;
   }
 
+  function formatStudentDemoLabel(stu) {
+    if (!stu) return '';
+    if (stu.status === 'graded' && stu.gradeLevel && GRADE_META[stu.gradeLevel]) {
+      return stu.name + '（订正 ' + GRADE_META[stu.gradeLevel].fullLabel + '）';
+    }
+    if (stu.status === 'pending') return stu.name + '（已订正 · 未评）';
+    if (stu.status === 'exempt') return stu.name + '（满分 · 无需订正）';
+    return stu.name + '（未交订正）';
+  }
+
   window.V2Store = {
     STORE_KEY,
     QUICK_COMMENTS,
     GRADE_META,
     formatNowExact,
     normalizeTime,
+    formatStudentDemoLabel,
     loadState,
     saveState,
     resetState,

@@ -471,26 +471,13 @@
   .sgv-tool-btn.active { background: #6a4df4; color: #fff; }
   .sgv-zoom-val { font-size: 11px; color: #cbd5e1; min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
   .corr-paper-stamp {
-    position: absolute; top: 10px; left: 10px; z-index: 8; max-width: calc(100% - 20px);
-    display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 8px;
-    border-radius: 8px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(4px);
-    border: 1.5px solid #cbd5e1; box-shadow: 0 3px 12px rgba(15, 23, 42, .16);
-    line-height: 1.4; pointer-events: none; text-align: left;
+    position: absolute; top: 7%; left: 2.2%; z-index: 8; max-width: calc(100% - 4.4%);
+    display: inline-flex; align-items: center; padding: 2px 6px;
+    border-radius: 3px; background: rgba(255, 255, 255, .86);
+    line-height: 1.35; pointer-events: none; text-align: left;
   }
   .corr-paper-stamp[hidden] { display: none !important; }
-  .corr-paper-stamp .cps-grade {
-    font-size: 16px; font-weight: 900; line-height: 1; padding: 3px 7px;
-    border-radius: 5px; flex-shrink: 0;
-  }
-  .corr-paper-stamp .cps-text { font-size: 12.5px; font-weight: 600; color: #1e293b; word-break: break-word; }
-  .corr-paper-stamp.grade-a { border-color: #86efac; }
-  .corr-paper-stamp.grade-a .cps-grade { background: #16a34a; color: #fff; }
-  .corr-paper-stamp.grade-b { border-color: #93c5fd; }
-  .corr-paper-stamp.grade-b .cps-grade { background: #2563eb; color: #fff; }
-  .corr-paper-stamp.grade-c { border-color: #fcd34d; }
-  .corr-paper-stamp.grade-c .cps-grade { background: #d97706; color: #fff; }
-  .corr-paper-stamp.grade-d { border-color: #fca5a5; }
-  .corr-paper-stamp.grade-d .cps-grade { background: #dc2626; color: #fff; }
+  .corr-paper-stamp .cps-text { font-size: 13px; font-weight: 800; color: #dc2626; word-break: break-word; }
   .sgv-info-col {
     border-left: 1px solid #ebeff5; background: #fafbfe; display: flex; flex-direction: column; min-height: 0;
   }
@@ -618,6 +605,192 @@
   }
   .spot-preset-btn:hover { border-color: #6a4df4; color: #6a4df4; background: #f5f3ff; }
   .spot-preset-btn.active { border-color: #6a4df4; background: #6a4df4; color: #fff; }
+  /* 教务管理后台（新教育管理后台 · 学校管理 · 服务开通） */
+  .admin-app { display: flex; min-height: calc(100vh - 46px); background: #f0f2f5; }
+  .admin-sidebar {
+    width: 210px; flex-shrink: 0; background: #001529; color: rgba(255,255,255,.72);
+    display: flex; flex-direction: column; font-size: 13px; user-select: none;
+  }
+  .admin-brand {
+    height: 54px; padding: 0 18px; display: flex; align-items: center; gap: 9px;
+    color: #fff; font-size: 15px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .admin-brand-ic {
+    width: 24px; height: 24px; border-radius: 6px; background: #1890ff; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+  }
+  .admin-nav-group {
+    padding: 12px 18px 8px; color: #fff; font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .admin-nav-item {
+    height: 40px; padding: 0 28px; display: flex; align-items: center; cursor: pointer;
+    transition: background .12s, color .12s;
+  }
+  .admin-nav-item:hover { color: #fff; background: rgba(255,255,255,.06); }
+  .admin-nav-item.active { background: #1890ff; color: #fff; font-weight: 600; }
+  .admin-main { flex: 1; min-width: 0; padding: 16px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
+  .admin-card {
+    background: #fff; border-radius: 6px; border: 1px solid #e8ecf2; padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  }
+  .admin-flags-row { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; font-size: 13px; color: #334155; }
+  .admin-sec-hd {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: #1e293b;
+  }
+  .admin-sec-hd::before { content: ''; width: 3.5px; height: 15px; border-radius: 2px; background: #1890ff; }
+  .admin-sec-tag {
+    font-size: 11px; font-weight: 600; color: #d97706; background: #fffbeb;
+    border: 1px solid #fde68a; border-radius: 4px; padding: 1px 7px;
+  }
+  .admin-sec-sub { font-size: 12px; font-weight: 400; color: #94a3b8; }
+  .admin-biz-row { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; font-size: 12.5px; color: #475569; }
+  .admin-biz-inp {
+    height: 30px; padding: 0 10px; border: 1px solid #d9d9d9; border-radius: 4px;
+    background: #fafafa; color: #334155; font-size: 12.5px; width: 130px;
+  }
+  .admin-svc-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px;
+  }
+  .admin-svc-item {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+    font-size: 13px; color: #334155;
+  }
+  .admin-svc-item.is-highlight {
+    padding: 6px 10px; margin: -6px -10px; border-radius: 8px;
+    background: #f5f3ff; border: 1.5px solid #c4b5fd; font-weight: 700; color: #1e293b;
+  }
+  .admin-switch {
+    position: relative; width: 64px; height: 24px; border-radius: 99px; border: 0;
+    background: #cbd5e1; color: #fff; font-size: 11px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; padding: 0 8px;
+    transition: background .16s ease; flex-shrink: 0;
+  }
+  .admin-switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22);
+    transition: left .16s ease;
+  }
+  .admin-switch .asw-txt { margin-left: auto; }
+  .admin-switch.on { background: #1890ff; }
+  .admin-switch.on::after { left: 43px; }
+  .admin-switch.on .asw-txt { margin-left: 0; margin-right: auto; }
+  .admin-switch.readonly { opacity: .68; cursor: default; }
+  .admin-corr-note {
+    margin-top: 16px; padding: 12px 14px; border-radius: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    font-size: 12.5px; color: #475569; line-height: 1.6;
+  }
+  .admin-corr-note.is-off { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+  .admin-corr-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .admin-subtabs {
+    display: inline-flex; gap: 4px; border-bottom: 1px solid #e2e8f0; width: 100%; margin-bottom: 12px;
+  }
+  .admin-stab {
+    padding: 7px 14px; font-size: 13px; font-weight: 600; color: #64748b;
+    border-bottom: 2px solid transparent; cursor: pointer; background: transparent; border-top: 0; border-left: 0; border-right: 0;
+  }
+  .admin-stab.active { color: #1890ff; border-bottom-color: #1890ff; }
+  .admin-role-form { display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: #334155; }
+  .admin-rf-row { display: grid; grid-template-columns: 118px 1fr; align-items: flex-start; gap: 12px; }
+  .admin-rf-lbl { text-align: right; color: #475569; font-weight: 600; padding-top: 4px; white-space: nowrap; }
+  .admin-rf-lbl em { color: #ef4444; font-style: normal; margin-right: 2px; }
+  .admin-role-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .admin-rchip {
+    padding: 3px 9px; border-radius: 4px; background: #f5f7fa; border: 1px solid #e2e8f0;
+    color: #94a3b8; font-size: 12px;
+  }
+  .admin-rchip.active { background: #e6f4ff; border-color: #91caff; color: #1677ff; font-weight: 700; }
+  .admin-school-box {
+    padding: 5px 10px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff;
+    display: inline-flex; align-items: center; gap: 8px; min-width: 240px;
+  }
+  .admin-school-tag {
+    padding: 1px 8px; border-radius: 3px; background: #f1f5f9; border: 1px solid #dce3ef; font-size: 12px; color: #334155;
+  }
+  .admin-cfg-checks { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; padding-top: 3px; }
+  .admin-chk {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; cursor: default;
+  }
+  .admin-chk input { width: 15px; height: 15px; accent-color: #1890ff; }
+  .admin-chk.is-corr {
+    padding: 4px 10px; margin: -4px 0; border-radius: 6px; cursor: pointer;
+    background: #fff1f2; border: 1.5px solid #fda4af; color: #be123c; font-weight: 700;
+  }
+  .admin-chk.is-corr.is-on { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; }
+  .admin-menu-box {
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; background: #fafbfe;
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .admin-mtag {
+    padding: 2px 8px; border-radius: 4px; background: #ffffff; border: 1px solid #dce3ef;
+    font-size: 12px; color: #475569;
+  }
+  .admin-mtag.is-new {
+    background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; font-weight: 700;
+  }
+  .admin-mtag.is-new[hidden] { display: none !important; }
+  .admin-menu-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .admin-menu-tbl th, .admin-menu-tbl td {
+    padding: 9px 12px; border-bottom: 1px solid #edf0f6; text-align: left;
+  }
+  .admin-menu-tbl th { background: #f8fafc; color: #475569; font-weight: 700; }
+  .admin-menu-tbl tr.is-new-row { background: #eff6ff; }
+  .admin-menu-tbl tr.is-new-row td:first-child { font-weight: 700; color: #1d4ed8; }
+  .admin-indent-1 { padding-left: 26px !important; }
+  .admin-indent-2 { padding-left: 48px !important; }
+  .admin-op-links { color: #1890ff; display: inline-flex; gap: 8px; font-size: 12px; }
+  .admin-op-btn { border: 0; background: transparent; color: #1890ff; font-size: 12.5px; cursor: pointer; padding: 0; }
+  .admin-op-btn:hover { text-decoration: underline; }
+  .admin-op-btn.del { color: #ef4444; }
+  /* 个性化角色管理 · 编辑角色弹窗（还原新教育管理后台弹窗形态） */
+  .admin-modal-mask {
+    position: fixed; inset: 46px 0 0 0; z-index: 45;
+    background: rgba(15, 23, 42, .46);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .admin-modal-mask[hidden] { display: none !important; }
+  .admin-role-modal {
+    width: min(860px, 94vw); max-height: calc(100vh - 96px);
+    background: #ffffff; border-radius: 6px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .32);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .admin-rm-hd {
+    padding: 14px 20px; border-bottom: 1px solid #edf0f6;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 700; color: #1e293b;
+  }
+  .admin-rm-bd { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .admin-rm-ft {
+    padding: 12px 20px; border-top: 1px solid #edf0f6;
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: #fafbfe;
+  }
+  .sch-closed-banner {
+    margin: 28px auto; max-width: 520px; padding: 28px 24px; border-radius: 12px;
+    background: #fff; border: 1px dashed #cbd5e1; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .sch-closed-banner[hidden] { display: none !important; }
+  .sch-closed-banner h3 { font-size: 16px; color: #1e293b; }
+  .sch-closed-banner p { font-size: 13px; color: #64748b; line-height: 1.6; }
+  /* 顶部演示栏单行防换行 + 演示设置收纳浮层 */
+  .demo-bar .demo-tab, .demo-bar .demo-btn { white-space: nowrap; flex-shrink: 0; }
+  .demo-menu-wrap { position: relative; display: inline-flex; }
+  .demo-menu-pop {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+    min-width: 210px; padding: 8px; border-radius: 10px;
+    background: #1e293b; border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 12px 32px rgba(0,0,0,.38);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .demo-menu-pop[hidden] { display: none !important; }
+  .demo-menu-pop .demo-btn {
+    width: 100%; justify-content: flex-start; text-align: left;
+    padding: 7px 10px; height: auto; font-size: 12px;
+  }
+  @media (max-width: 1100px) { .admin-svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .spot-cfg-note {
     padding: 10px 12px; border-radius: 8px; background: #f8faff; border: 1px solid #e5ebf6;
     font-size: 12px; color: #475569; line-height: 1.65;
@@ -995,10 +1168,27 @@
             }
             return { protoId: el.getAttribute('data-proto-id') || '', selector: el.id ? '#' + CSS.escape(el.id) : '', tag: el.tagName.toLowerCase() };
         };
+        const sameText = (el, expected) => !expected || (el?.textContent || '').replace(/\s+/g, ' ').trim() === String(expected).replace(/\s+/g, ' ').trim();
         const resolve = anchor => {
             if (anchor?.protoId) { const hits = byId.get(anchor.protoId) || []; return hits.length === 1 ? hits[0] : null; }
-            if (window.ProtoAnchors) return window.ProtoAnchors.resolveHidden(anchor);
-            try { const hits = [...document.querySelectorAll(anchor?.selector || ':not(*)')]; return hits.length === 1 ? hits[0] : null; } catch (_) { return null; }
+            if (window.ProtoAnchors) {
+                const hit = window.ProtoAnchors.resolveHidden(anchor);
+                if (hit) return hit;
+            }
+            try {
+                const hits = [...document.querySelectorAll(anchor?.selector || ':not(*)')].filter(el => !owned(el));
+                if (hits.length === 1 && (!anchor?.tag || hits[0].tagName.toLowerCase() === anchor.tag)
+                    && (!anchor?.text || sameText(hits[0], anchor.text))) return hits[0];
+            } catch (_) { /* ignore invalid selector */ }
+            if (anchor?.text && /^[a-z][a-z0-9-]*$/i.test(anchor.tag || '')) {
+                const byTag = elements.filter(el => !owned(el) && el.tagName.toLowerCase() === anchor.tag.toLowerCase() && sameText(el, anchor.text));
+                if (anchor.parentText) {
+                    const withParent = byTag.filter(el => sameText(el.parentElement, anchor.parentText));
+                    if (withParent.length === 1) return withParent[0];
+                }
+                if (byTag.length === 1) return byTag[0];
+            }
+            return null;
         };
         let entries = [];
         if (scope?.mode === 'targets' && Array.isArray(scope.protoIds)) {
@@ -1161,11 +1351,19 @@
       <button type="button" class="demo-tab" role="tab" aria-selected="false" data-role-view="school">
         <span class="demo-step">5</span>校级端 · 订正情况统计
       </button>
+      <button type="button" class="demo-tab" role="tab" aria-selected="false" data-role-view="admin">
+        <span class="demo-step">6</span>教务 · 角色与菜单
+      </button>
     </div>
     <div class="demo-actions">
-      <button type="button" class="demo-btn" id="btnDemoStuEntryScheme" title="切换「按学生评阅」入口位置方案，方便汇报对比">入口方案A：右侧顶部</button>
-      <button type="button" class="demo-btn" id="btnDemoRandomSpot" title="演示开关（非业务功能）：控制评阅页是否显示随机抽查 Tab，默认隐藏">随机抽查：关</button>
-      <button type="button" class="demo-btn" id="btnOpenGuide">V2 方案说明</button>
+      <div class="demo-menu-wrap" id="demoMenuWrap">
+        <button type="button" class="demo-btn" id="btnDemoMoreMenu" aria-haspopup="menu" aria-expanded="false">演示设置 ▾</button>
+        <div class="demo-menu-pop" id="demoMorePop" role="menu" hidden>
+          <button type="button" class="demo-btn" id="btnDemoStuEntryScheme" title="切换「按学生评阅」入口位置方案，方便汇报对比">入口方案A：右侧顶部</button>
+          <button type="button" class="demo-btn" id="btnDemoRandomSpot" title="演示开关（非业务功能）：控制评阅页是否显示随机抽查 Tab，默认隐藏">随机抽查：关</button>
+          <button type="button" class="demo-btn" id="btnOpenGuide">V2 方案说明</button>
+        </div>
+      </div>
       <button type="button" class="demo-btn ghost" id="btnResetDemo" title="恢复初始演示数据">重置数据</button>
     </div>
   </div>
@@ -1614,17 +1812,23 @@
       </header>
       <div class="dx-main">
         <aside class="school-sidenav">
-          <div class="snav-group">教务教学监管</div>
-          <div class="snav-item" data-demo-toast="作业扫描总览（演示入口）">作业扫描总览</div>
-          <div class="snav-item" data-demo-toast="主观题批阅监管（演示入口）">主观题批阅监管</div>
-          <div class="snav-item active">作业订正统计</div>
-          <div class="snav-item" data-demo-toast="学情质量分析（演示入口）">学情质量分析</div>
-          <div class="snav-group">学校管理</div>
-          <div class="snav-item" id="snavSpotCfg">订正抽查设置</div>
-          <div class="snav-item" data-demo-toast="扫描仪设备监控（演示入口）">扫描仪设备监控</div>
-          <div class="snav-item" data-demo-toast="年级与班级配置（演示入口）">年级与班级配置</div>
+          <div class="snav-group">扫描管理</div>
+          <div class="snav-item" data-demo-toast="扫描管理（演示入口）">扫描管理</div>
+          <div class="snav-item" data-demo-toast="学科扫描量统计（演示入口）">学科扫描量统计</div>
+          <div class="snav-item" data-demo-toast="作业批改报表（演示入口）">作业批改报表</div>
+          <div class="snav-item active" id="snavCorrStatsItem">作业订正统计</div>
+          <div class="snav-group">在线作业统计</div>
+          <div class="snav-item" data-demo-toast="布置记录（演示入口）">布置记录</div>
+          <div class="snav-item" data-demo-toast="提交明细（演示入口）">提交明细</div>
+          <div class="snav-item" data-demo-toast="数据汇总（演示入口）">数据汇总</div>
         </aside>
         <section class="school-content">
+          <div class="sch-closed-banner" id="schServiceClosedBanner" hidden>
+            <h3>当前学校未勾选「作业订正」配置</h3>
+            <p>已自动隐藏左侧「扫描管理 → 作业订正统计」菜单并拦截统计访问；扫描仪端同步隐藏「作业订正」入口，历史已产生的订正记录在师生端保留只读查看。</p>
+            <button type="button" class="btn primary sm" id="schGoAdminBtn">前往「教务 · 角色与菜单」勾选开启</button>
+          </div>
+          <div id="schMainStatsBody">
           <div class="sch-filter-card sch-filter-card-v2" data-proto-id="sch-filter-bar">
             <div class="sch-filter-rows">
               <div class="sch-filter-row">
@@ -1663,7 +1867,6 @@
             <div class="sch-filter-actions">
               <button type="button" class="btn sm sch-scope-cfg-btn" id="schScopeCfgBtn" title="设置参与校级统计考核的作业范围与过滤规则" data-proto-id="sch-scope-cfg-btn" data-proto-hotspot="true">考核范围设置</button>
               <button type="button" class="btn outline-purple sm sch-spot-cfg-btn" id="schSpotCfgBtn" title="管理员统一设置全校抽查比例，实时同步至教师评阅页与移动端" data-proto-id="sch-spot-cfg-btn" data-proto-hotspot="true">⚙ 抽查比例设置（当前 <span id="schSpotCfgVal">100</span>%）</button>
-              <button type="button" class="btn primary sm" data-demo-toast="已导出《怀仁市第一中学作业订正情况统计表.xlsx》">导出统计报表</button>
             </div>
           </div>
           <div class="sch-kpi-grid" id="schKpiGrid" data-proto-id="sch-kpi-grid"></div>
@@ -1677,10 +1880,7 @@
             </div>
             <div class="sch-card" data-proto-id="sch-trend-card">
               <div class="sch-card-hd">
-                <div class="sch-hd-title-wrap">
-                  <span id="schTrendChartTitle">近 6 周高二订正闭环趋势</span>
-                  <span class="sch-card-sub">排除满分无需订正学生</span>
-                </div>
+                <span id="schTrendChartTitle">高二订正闭环趋势</span>
                 <div class="sch-legend"><span><i class="lg-line-p"></i>学生订正率</span><span><i class="lg-line-g"></i>抽查达标率</span></div>
               </div>
               <div class="sch-trend-wrap" id="schTrendWrap"></div>
@@ -1692,8 +1892,10 @@
                 <button type="button" class="sch-subtab active" data-sch-tab="teacher" data-proto-id="sch-tab-teacher" data-proto-hotspot="true">按教师评阅统计</button>
                 <button type="button" class="sch-subtab" data-sch-tab="subject" data-proto-id="sch-tab-subject" data-proto-hotspot="true">按学科统计</button>
               </div>
+              <button type="button" class="btn primary sm" data-demo-toast="已导出《怀仁市第一中学作业订正情况统计表.xlsx》">导出统计报表</button>
             </div>
             <div class="sch-table-wrap"><table class="corr-table sch-table"><thead id="schTableHead"></thead><tbody id="schTableBody"></tbody></table></div>
+          </div>
           </div>
         </section>
       </div>
@@ -1879,7 +2081,6 @@
               <button type="button" class="sgv-tool-btn" id="sgvZoomOut">−</button>
               <span class="sgv-zoom-val" id="sgvZoomVal">适应</span>
               <button type="button" class="sgv-tool-btn" id="sgvZoomIn">+</button>
-              <button type="button" class="sgv-tool-btn" id="sgvRotateBtn" title="旋转 90°">↻</button>
               <button type="button" class="sgv-tool-btn" id="sgvResetViewBtn">复位</button>
             </div>
           </div>
@@ -1893,6 +2094,189 @@
           </aside>
         </div>
       </div>
+    </div>
+  </main>
+
+  <!-- ================= 视角 6：教务管理 · 角色管理（个性化角色）与菜单管理 ================= -->
+  <main class="role-stage" id="stageAdmin">
+    <div class="admin-app">
+      <aside class="admin-sidebar" aria-label="教务管理导航">
+        <div class="admin-brand">
+          <span class="admin-brand-ic">新</span>
+          <span>新教育管理后台</span>
+        </div>
+        <div class="admin-nav-group"><span>教务管理</span><span>⌃</span></div>
+        <div class="admin-nav-item" data-demo-toast="学校管理（演示入口）">学校管理</div>
+        <div class="admin-nav-item" data-demo-toast="班级管理（演示入口）">班级管理</div>
+        <div class="admin-nav-item" data-demo-toast="教师管理（演示入口）">教师管理</div>
+        <div class="admin-nav-item" data-demo-toast="学年管理（演示入口）">学年管理</div>
+        <div class="admin-nav-item active" id="adminNavRole" data-admin-tab="role">角色管理</div>
+        <div class="admin-nav-item" id="adminNavMenu" data-admin-tab="menu">菜单管理</div>
+        <div class="admin-nav-item" data-demo-toast="选考管理（演示入口）">选考管理</div>
+        <div class="admin-nav-item" data-demo-toast="多校管理员（演示入口）">多校管理员</div>
+        <div class="admin-nav-item" data-demo-toast="学校分组（演示入口）">学校分组</div>
+        <div class="admin-nav-item" data-demo-toast="设备管理（演示入口）">设备管理</div>
+        <div class="admin-nav-item" data-demo-toast="点阵笔学校管理（演示入口）">点阵笔学校管理</div>
+        <div class="admin-nav-item" data-demo-toast="学习平板服务（演示入口）">学习平板服务</div>
+        <div class="admin-nav-item" data-demo-toast="定制包学校管理（演示入口）">定制包学校管理</div>
+      </aside>
+      <section class="admin-main">
+        <!-- 子视图 A：教务 → 角色管理 → 个性化角色管理列表（点击「编辑」弹出编辑角色弹窗，默认展开） -->
+        <div id="adminRoleView">
+          <div class="admin-card">
+            <div class="admin-subtabs" style="justify-content:space-between;align-items:center;">
+              <div>
+                <button type="button" class="admin-stab" data-demo-toast="默认角色管理">默认角色管理</button>
+                <button type="button" class="admin-stab active">个性化角色管理</button>
+              </div>
+              <button type="button" class="btn primary sm" id="adminOpenRoleModalBtn">添加 / 编辑角色</button>
+            </div>
+            <table class="admin-menu-tbl">
+              <thead>
+                <tr>
+                  <th style="width:68px;">序号</th>
+                  <th>所属学校</th>
+                  <th>角色名称</th>
+                  <th>作业订正配置</th>
+                  <th>操作人</th>
+                  <th style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-new-row">
+                  <td>1</td>
+                  <td><b>怀仁市第一中学</b></td>
+                  <td>学校管理员</td>
+                  <td id="adminTblCorrStatus">已勾选</td>
+                  <td>学校管理员</td>
+                  <td>
+                    <span class="admin-op-links">
+                      <button type="button" class="admin-op-btn" id="adminEditRoleBtn">编辑</button>
+                      <button type="button" class="admin-op-btn del" data-demo-toast="演示角色不可删除">删除</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>示范实验高级中学</td>
+                  <td>学校管理员</td>
+                  <td>未勾选</td>
+                  <td>运营管理员</td>
+                  <td><span class="admin-op-links"><button type="button" class="admin-op-btn" data-demo-toast="请编辑第 1 行「怀仁市第一中学」体验联动">编辑</button><button type="button" class="admin-op-btn del" data-demo-toast="演示角色不可删除">删除</button></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 「编辑角色」居中弹窗（还原截图） -->
+          <div class="admin-modal-mask" id="adminRoleModalMask">
+            <div class="admin-role-modal" role="dialog" aria-modal="true" aria-labelledby="adminRoleModalTitle">
+              <div class="admin-rm-hd">
+                <span id="adminRoleModalTitle">编辑角色</span>
+                <button type="button" class="sc-close-x" id="adminRoleModalClose" aria-label="关闭">×</button>
+              </div>
+              <div class="admin-rm-bd">
+                <div class="admin-role-form">
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl"><em>*</em>角色名称：</div>
+                    <div class="admin-role-chips">
+                      <span class="admin-rchip">多角色菜单</span>
+                      <span class="admin-rchip active">学校管理员</span>
+                      <span class="admin-rchip">校长</span>
+                      <span class="admin-rchip">年级主任</span>
+                      <span class="admin-rchip">学科组长</span>
+                      <span class="admin-rchip">班主任</span>
+                      <span class="admin-rchip">学科教师</span>
+                      <span class="admin-rchip">学生</span>
+                    </div>
+                  </div>
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl"><em>*</em>所属学校：</div>
+                    <div>
+                      <span class="admin-school-box"><span class="admin-school-tag">怀仁市第一中学 ×</span></span>
+                    </div>
+                  </div>
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl">配置信息：</div>
+                    <div class="admin-cfg-checks" data-proto-id="admin-service-card">
+                      <label class="admin-chk"><input type="checkbox" checked disabled>默认勾选排名</label>
+                      <label class="admin-chk"><input type="checkbox" checked disabled>安卓扫描仪显示考试</label>
+                      <label class="admin-chk"><input type="checkbox" checked disabled>安卓扫描仪显示教研</label>
+                      <label class="admin-chk is-corr is-on" id="adminCorrCheckWrap">
+                        <input type="checkbox" id="adminCorrServiceToggle" checked data-proto-id="admin-corr-service-toggle" data-proto-hotspot="true">
+                        <span id="adminCorrServiceTxt">作业订正</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl">前台菜单权限设置：</div>
+                    <div class="admin-menu-box">
+                      <span class="admin-mtag">扫描管理 ×</span>
+                      <span class="admin-mtag">学科扫描量统计 ×</span>
+                      <span class="admin-mtag">作业批改报表 ×</span>
+                      <span class="admin-mtag is-new" id="adminRoleMenuCorrTag">作业订正统计 ×</span>
+                      <span class="admin-mtag">布置记录 ×</span>
+                      <span class="admin-mtag">提交明细 ×</span>
+                      <span class="admin-mtag">数据汇总 ×</span>
+                      <span class="admin-mtag">扫描仪运行监测 ×</span>
+                      <span class="admin-mtag">数据中心 ×</span>
+                      <span class="admin-mtag">管理工作台 ×</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="admin-corr-note" id="adminCorrNote">
+                  <div id="adminCorrNoteTxt"><b>当前已勾选「作业订正」：</b>扫描仪显示「作业订正」入口，校级后台「数据中心 → 扫描管理」显示「作业订正统计」菜单，师/生 Web、Pad 与 App 正常使用全部订正能力。</div>
+                  <div class="admin-corr-actions">
+                    <button type="button" class="btn sm" id="adminJumpMenuBtn">查看「菜单管理」</button>
+                    <button type="button" class="btn sm" id="adminJumpScannerBtn">扫描仪效果</button>
+                    <button type="button" class="btn sm" id="adminJumpSchoolBtn">校级统计效果</button>
+                  </div>
+                </div>
+              </div>
+              <div class="admin-rm-ft">
+                <button type="button" class="btn sm" id="adminRoleModalCancel">取消</button>
+                <button type="button" class="btn primary sm" id="adminRoleModalOk">确定</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子视图 B：教务 → 菜单管理 → 度学菜单管理（数据中心下新增「作业订正统计」） -->
+        <div id="adminMenuView" hidden data-proto-reveal-by="adminNavMenu">
+          <div class="admin-card" data-proto-id="admin-menu-card" data-proto-reveal-by="adminNavMenu">
+            <div class="admin-subtabs">
+              <button type="button" class="admin-stab active">度学菜单管理</button>
+              <button type="button" class="admin-stab" data-demo-toast="度学角色菜单管理">度学角色菜单管理</button>
+              <button type="button" class="admin-stab" data-demo-toast="新教育菜单管理">新教育菜单管理</button>
+              <button type="button" class="admin-stab" data-demo-toast="新教育角色菜单管理">新教育角色菜单管理</button>
+            </div>
+            <table class="admin-menu-tbl">
+              <thead>
+                <tr>
+                  <th>菜单名称</th>
+                  <th>菜单URL</th>
+                  <th>状态</th>
+                  <th>类型</th>
+                  <th>创建时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>− 管理工作台</td><td>management_workbench</td><td>显示</td><td>目录</td><td>2026-09-11</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span><span>关联角色</span></span></td></tr>
+                <tr><td class="admin-indent-1">− 数据中心</td><td>data_center_scan_mgmt</td><td>显示</td><td>菜单</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span><span>关联角色</span></span></td></tr>
+                <tr><td class="admin-indent-2">扫描管理</td><td>data_center_scan_mgmt</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">学科扫描量统计</td><td>course_statistics</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">作业批改报表</td><td>hw_garding_res</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr class="is-new-row"><td class="admin-indent-2">作业订正统计（新增）</td><td>hw_correction_stats</td><td>显示</td><td>按钮</td><td>2026-12-28</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span><span>关联角色</span></span></td></tr>
+                <tr><td class="admin-indent-2">布置记录</td><td>online_recording</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">提交明细</td><td>online_submit_details</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">数据汇总</td><td>online_data_summary</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">扫描仪运行监测</td><td>scanner_running_monitor</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -1920,7 +2304,7 @@
         <div class="guide-step-card">
           <h4>2. 学校统一配置抽查比例 + 评阅页双版式 + 批阅痕迹</h4>
           <ul>
-            <li><b>校级端</b>提供独立「抽查比例设置」入口（支持管理员手动输入 1%–100%），教师评阅可在「随机抽查 / 逐份检查」间切换并去重累加，但不可修改抽查比例。</li>
+            <li><b>校级端</b>提供独立「抽查比例设置」入口（默认 100%，支持管理员手动输入 1%–100%），教师端支持按作业与按学生双维度评阅，校级按单份作业达标统计，教师不可自行修改抽查比例。</li>
             <li>评阅页直接展示<b>叠加批阅痕迹的订正卷</b>（可开关），支持 <b>双页对开</b>与 <b>单页翻页</b>，逐份检查时学生名单可一键收起，顶栏可一键查看未交名单与异常题卡。</li>
           </ul>
         </div>
@@ -1940,7 +2324,7 @@
   <script src="v2-store.js"></script>
   <script src="v2.js"></script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "v2", "aiNavigation": null, "states": [{"id": "default", "title": "教师端 · 作业详情", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["tb-corr-link", "tb-anomaly-icon", "btn-open-review", "rp-tab-workbook", "unlinked-dock-btn"], "manualTargets": [{"id": "e0430337-d43c-4cfd-805b-d137cc48f4ba", "label": "新开独立全屏评阅工作台（支持随机抽查与一键 A/B/C/D 评级）", "anchor": {"protoId": "", "selector": "#btnOpenReviewTab", "tag": "button", "text": "评阅", "parentText": "高二(6)班 高二(7)班 已交：34 未交：1 平均分：77.1 / 100 批阅进度：100% 批阅 订正： 26 / 30 评阅"}}], "excludedTargets": []}}, {"id": "teacher-correction", "title": "教师端 · 订正情况名单", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rp-stu-review-btn", "btn-open-review"], "manualTargets": [{"id": "2aaf4f28-6587-40fe-8454-bdc4ade3f7b8", "label": "订正情况", "anchor": {"protoId": "", "selector": "#rpBody > div:nth-of-type(1) > button:nth-of-type(2)", "tag": "button", "text": "订正情况", "parentText": "作答原卷 订正情况"}}], "excludedTargets": []}}, {"id": "teacher-anomaly", "title": "教师端 · 异常题卡处理弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": []}}, {"id": "school", "title": "校级端 · 订正情况统计", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sch-start-date", "sch-end-date", "sch-scope-cfg-btn", "sch-spot-cfg-btn", "sch-tab-teacher", "sch-tab-subject"]}}, {"id": "school-scope", "title": "校级端 · 考核范围设置弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["scope-low-rule", "scope-confirm-btn"]}}, {"id": "school-spot", "title": "校级端 · 抽查比例设置弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["spot-ratio-input", "spot-save-btn"]}}, {"id": "school-viewer", "title": "校级端 · 学生订正看卷弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sgv-ver-corrected", "sgv-ver-compare", "sgv-marks-toggle", "sgv-prev-btn", "sgv-next-btn"]}}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "v2", "aiNavigation": null, "states": [{"id": "default", "title": "教师端 · 作业详情", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["tb-corr-link", "tb-anomaly-icon", "btn-open-review", "rp-tab-workbook", "unlinked-dock-btn"], "manualTargets": [{"id": "e0430337-d43c-4cfd-805b-d137cc48f4ba", "label": "新开独立全屏评阅工作台（支持随机抽查与一键 A/B/C/D 评级）", "anchor": {"protoId": "", "selector": "#btnOpenReviewTab", "tag": "button", "text": "评阅", "parentText": "高二(6)班 高二(7)班 已交：34 未交：1 平均分：77.1 / 100 批阅进度：100% 批阅 订正： 26 / 30 评阅"}}], "excludedTargets": [], "revealChains": [{"id": "chain-workbook-correction", "label": "作业本 → 订正情况", "steps": [{"protoId": "rp-tab-workbook", "selector": "[data-proto-id=\"rp-tab-workbook\"]", "tag": "span", "text": "作业本", "kind": "click", "value": "true", "label": "作业本"}, {"protoId": "rp-sub-correction", "selector": "[data-proto-id=\"rp-sub-correction\"]", "tag": "button", "text": "订正情况", "kind": "click", "value": "true", "label": "订正情况"}]}]}}, {"id": "teacher-correction", "title": "教师端 · 订正情况名单", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rp-stu-review-btn", "btn-open-review", "rp-sub-correction"], "manualTargets": [], "excludedTargets": []}}, {"id": "teacher-anomaly", "title": "教师端 · 异常题卡处理弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": []}}, {"id": "school", "title": "校级端 · 订正情况统计", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sch-start-date", "sch-end-date", "sch-scope-cfg-btn", "sch-spot-cfg-btn", "sch-tab-teacher", "sch-tab-subject"]}}, {"id": "school-scope", "title": "校级端 · 考核范围设置弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["scope-low-rule", "scope-confirm-btn"]}}, {"id": "school-spot", "title": "校级端 · 抽查比例设置弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["spot-ratio-input", "spot-save-btn"]}}, {"id": "school-viewer", "title": "校级端 · 学生订正看卷弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["sgv-ver-corrected", "sgv-ver-compare", "sgv-marks-toggle", "sgv-prev-btn", "sgv-next-btn"]}}, {"id": "admin", "title": "教务管理 · 学校服务开通", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["admin-corr-service-toggle"], "manualTargets": [{"id": "7faecb4c-a2c2-4220-9f0f-9b8a76a1f809", "label": "菜单管理", "anchor": {"protoId": "", "selector": "#adminNavMenu", "tag": "div", "text": "菜单管理", "parentText": "新 新教育管理后台 教务管理 ⌃ 学校管理 班级管理 教师管理 学年管理 角色管理 菜单管理 选考管理 多校管理员 学校分组 设备管理 点阵笔学校管理 学习平板服务 定制包学校管理"}}], "excludedTargets": []}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {
@@ -2136,6 +2520,12 @@
         if (!expected) return true;
         const a = loose(text(el)), b = loose(expected);
         if (a === b) return true;
+        // 含动态计数的短标签（如“4 未交”→“6 未交”、“订正：26/30”→“订正：24/30”）：
+        // 仅数字变化且非数字文案骨架完全一致时，仍视为同一目标；纯数字单元格不放宽。
+        if (/\d/.test(a) && /\d/.test(b)) {
+            const ma = a.replace(/\d+(?:\.\d+)?/g, '#'), mb = b.replace(/\d+(?:\.\d+)?/g, '#');
+            if (ma === mb && /[^\d#/%:：.,，\-+()（）]/.test(ma)) return true;
+        }
         if (Math.min(a.length, b.length) < 24) return false;
         const ga = grams(a), gb = grams(b);
         let hit = 0;
@@ -2392,13 +2782,19 @@
         if (!p) return { element, rect: clip, point: { x: clip.x, y: clip.y, visible: clip.visible && (fullDocument || paintedAt(element, clip.x, clip.y)) }, legacy: true };
         const ew = Math.max(r.width, element.scrollWidth), eh = Math.max(r.height, element.scrollHeight);
         let px = p.x, py = p.y;
+        const base = note.anchor?.rect;
         if (Number.isFinite(p.rx) && Number.isFinite(p.ry)) {
-            // placement 的比例以边框矩形归一化，复原必须使用同一尺寸。
-            // tooltip / 绝对定位子节点可撑大 scrollWidth/Height，却没有改变控件本身。
-            px = p.rx * r.width; py = p.ry * r.height;
+            // placement 的比例以边框矩形归一化，复原必须使用同一尺寸；
+            // 但左对齐宽容器（如横向工具栏）在 4K 等大屏被拉宽时，内部左对齐控件不会等比右移，
+            // 保留原始左侧像素偏移 p.x，避免序号飘入右侧空白区。
+            const jc = typeof getComputedStyle === 'function' ? (getComputedStyle(element).justifyContent || '') : '';
+            const keepLeftPx = base?.width >= 300 && r.width > base.width * 1.08
+                && Number.isFinite(p.x) && p.x > 0 && p.x <= base.width
+                && !/(flex-end|end|right|center|space-between|space-around|space-evenly)/.test(jc);
+            px = keepLeftPx ? p.x : p.rx * r.width;
+            py = p.ry * r.height;
         } else {
             // 旧锚点无 rx/ry：仅当当前响应式尺寸缩小导致绝对偏移越界、且偏移在创建时 rect 内时，按原尺寸比例回退。
-            const base = note.anchor?.rect;
             if (px > ew && base?.width > 0 && px <= base.width) px = px / base.width * ew;
             if (py > eh && base?.height > 0 && py <= base.height) py = py / base.height * eh;
         }
@@ -2608,20 +3004,40 @@
         }
         return fallback;
     }
+    function findStepMatches(step) {
+        const all = sel => { try { return [...document.querySelectorAll(sel || ':not(*)')].filter(n => !owned(n)); } catch (_) { return []; } };
+        if (step.protoId) return all(`[data-proto-id="${CSS.escape(step.protoId)}"]`);
+        const direct = all(step.selector);
+        if (direct.length === 1 && (!step.tag || direct[0].tagName.toLowerCase() === step.tag)
+            && (idBound(step) || !step.text || sameText(direct[0], step.text))) return direct;
+        if (step.text && /^[a-z][a-z0-9-]*$/i.test(step.tag || '')) {
+            const byText = all(step.tag).filter(el =>
+                sameText(el, step.text) && (!step.parentText || sameText(el.parentElement, step.parentText)));
+            if (byText.length) return byText;
+        }
+        return direct.length > 1 ? direct : [];
+    }
+    function isStepActive(el) {
+        if (!el) return false;
+        if (el.getAttribute?.('aria-selected') === 'true' || el.getAttribute?.('aria-expanded') === 'true' || el.getAttribute?.('aria-pressed') === 'true') return true;
+        if (['true', 'page', 'step', 'location'].includes((el.getAttribute?.('aria-current') || '').toLowerCase())) return true;
+        if (el.tagName === 'DETAILS' && el.open) return true;
+        return !!(el.classList && ['active', 'is-active', 'selected', 'is-selected', 'open', 'is-open'].some(c => el.classList.contains(c)));
+    }
     function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
         const target = allowConcealed ? resolveHidden(anchor) : null;
         const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
-            let matches = [];
-            try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            const matches = findStepMatches(step);
+            return matches.length === 1 && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
             if (!element || attempted.has(element)) continue;
             if (condition.kind === 'click' && controls.slice(i + 1).some(next => {
                 if (!next) return false;
+                if (isStepActive(element)) return true;
                 const controlled = (element.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
                 for (let branch = next; branch && branch !== document.body; branch = branch.parentElement) {
                     if (controlled.includes(branch.id) || branch.getAttribute('data-proto-reveal-by') === condition.selector) return true;
@@ -2642,6 +3058,81 @@
         element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
+    }
+    let autoClickDepth = 0;
+    const isAutoClicking = () => autoClickDepth > 0;
+    function stepSatisfied(el, step) {
+        if (!el || !step) return false;
+        return step.kind === 'click' ? isStepActive(el) : conditionValue(el, step) === step.value;
+    }
+    function chainGuide(chain) {
+        const steps = Array.isArray(chain?.steps) ? chain.steps : [];
+        if (!steps.length) return null;
+        const controls = steps.map(step => {
+            const matches = findStepMatches(step);
+            return matches.length === 1 && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+        });
+        const lastEl = controls[steps.length - 1];
+        if (lastEl && stepSatisfied(lastEl, steps[steps.length - 1])) return null;
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i], el = controls[i];
+            if (!el) continue;
+            if (step.kind === 'click' && controls.slice(i + 1).some(next => {
+                if (!next) return false;
+                if (isStepActive(el)) return true;
+                const controlled = (el.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
+                for (let branch = next; branch && branch !== document.body; branch = branch.parentElement) {
+                    if (controlled.includes(branch.id) || branch.getAttribute('data-proto-reveal-by') === step.selector) return true;
+                }
+                return false;
+            })) continue;
+            if (step.kind !== 'click' && conditionValue(el, step) === step.value) continue;
+            const remaining = steps.slice(i);
+            const pathText = remaining.map(s => s.label || s.text || conditionGuideLabel(s)).filter(Boolean).join(' → ');
+            return {
+                trigger: el,
+                action: step.kind,
+                startIndex: i,
+                steps,
+                remainingSteps: remaining,
+                label: chain.label || pathText || '展开',
+                pathText: pathText || chain.label || '展开',
+                isMulti: remaining.length > 1,
+                chainId: chain.id || '',
+            };
+        }
+        return null;
+    }
+    async function runRevealChain(steps, { startIndex = 0, skipFirstClick = false } = {}) {
+        const list = Array.isArray(steps) ? steps : [];
+        if (!list.length || startIndex >= list.length) return false;
+        autoClickDepth++;
+        try {
+            let acted = false;
+            const begin = skipFirstClick ? startIndex + 1 : startIndex;
+            if (skipFirstClick) await new Promise(r => setTimeout(r, 24));
+            for (let i = begin; i < list.length; i++) {
+                const step = list[i];
+                const deadline = Date.now() + 1200;
+                let el = null;
+                while (Date.now() <= deadline) {
+                    const matches = findStepMatches(step);
+                    if (matches.length === 1 && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true') {
+                        el = matches[0];
+                        break;
+                    }
+                    await new Promise(r => setTimeout(r, 32));
+                }
+                if (!el) return acted;
+                if (stepSatisfied(el, step)) continue;
+                applyCondition({ element: el, condition: step });
+                acted = true;
+                if (i + 1 < list.length) await new Promise(r => setTimeout(r, 24));
+            }
+            return acted;
+        } finally {
+            autoClickDepth--;
+        }
     }
     const failedRevealTriggers = new WeakMap();
     const DISCLOSURE_WORDS = /(?:展开|更多|显示|查看|收起|高级|筛选|折叠|expand|more|show|toggle)/i;
@@ -2768,14 +3259,14 @@
             try { return [...document.querySelectorAll(locator || ':not(*)')].filter(n => !owned(n)); } catch (_) { return []; }
         };
         const inspectStep = step => {
-            const matches = find(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector);
+            const matches = findStepMatches(step);
             const control = matches.length === 1 ? matches[0] : null;
             return { ...step, label: step.label || text(control) || controlLabel(control) || '展开',
                 status: matches.length > 1 ? 'duplicate' : !control ? 'missing' : control.disabled || control.getAttribute('aria-disabled') === 'true' ? 'disabled' : visible(control) ? 'ready' : 'hidden' };
         };
         if (anchor?.revealSteps?.length) {
             const rows = anchor.revealSteps.map(inspectStep), broken = rows.some(s => ['missing', 'duplicate', 'disabled'].includes(s.status)) || !shown && rows.every(s => s.status === 'hidden');
-            return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
+            return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : shown ? '目标当前已可见；隐藏后按手动配置的顺序展开' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
         const chain = ancestors(el), visited = new Set();
@@ -2970,6 +3461,11 @@
         revealHint,
         reveal,
         revealAndWait,
+        findStepMatches,
+        isStepActive,
+        chainGuide,
+        runRevealChain,
+        isAutoClicking,
         rect,
         placement,
         point,
@@ -3148,19 +3644,21 @@
     let hintScopes = [];
 
     // review-pins.js 启动时读取的宿主对象：标注在 init 消息到达后填充，正文 HTML 由壳预渲染（气泡层无 Markdown 渲染器）。
+    const currentHintScope = () => {
+        const state = window.ProtoAnchors.currentIds?.().stateId || 'default';
+        return hintScopes.find(item => item.id === state)?.interactionHints;
+    };
     window.__REVIEW__ = {
         notes: [],
         selectedNoteId: null,
         asideOpen: () => asideOpen,
+        revealChains: () => currentHintScope()?.revealChains || [],
         onSync: (map, state, stale) => post({ type: 'sync', map, state, stale }),
         onFocus: (noteId) => post({ type: 'focus', noteId }),
         onSelect: (noteId) => post({ type: 'selection', noteId }),
         renderBody: (note) => note.bodyHtml || '<p>' + esc(note.body || '') + '</p>',
     };
-    window.ProtoHotspots?.init({ scope: () => {
-        const state = window.ProtoAnchors.currentIds?.().stateId || 'default';
-        return hintScopes.find(item => item.id === state)?.interactionHints;
-    } });
+    window.ProtoHotspots?.init({ scope: currentHintScope });
 
     // 气泡层在本文件之后加载；init 早到时等它就位再重排（最多等 5s）。
     function relayout(tries) {
@@ -3289,13 +3787,16 @@
 .__review_guide:hover{border-style:solid;border-color:var(--g-line);background:rgba(249,115,22,.18);box-shadow:0 0 0 2px rgba(234,88,12,.26);}
 .__review_guide:active{background:rgba(249,115,22,.28);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
-.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:auto;cursor:pointer;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag.is-icon-only{min-width:18px;padding:0 3px;justify-content:center;}
 .__review_guide_tag svg{width:11px;height:11px;flex:none;overflow:visible;}
 .__review_guide_ptr{transform-origin:4.5px 4.5px;animation:__rvGuideTap 2s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_ring{transform-origin:4.5px 4.5px;opacity:0;animation:__rvGuideRipple 2s ease-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_count{line-height:1;}
 .__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
-.__review_guide:hover .__review_guide_tag{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+.__review_guide:hover .__review_guide_tag,.__review_guide_tag:hover{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+.__review_guide_tip{position:fixed;z-index:2147483002;pointer-events:none;padding:4px 8px;border-radius:6px;background:rgba(17,24,39,.92);color:#fff;font:500 11px/1.4 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;max-width:min(320px,calc(100vw - 16px));overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.22);opacity:0;transition:opacity 120ms ease-out;}
+.__review_guide_tip.is-show{opacity:1;}
 @keyframes __rvGuideTap{0%,55%,100%{transform:translate(0,0) scale(1);}18%{transform:translate(-.4px,-.4px) scale(.86);}32%{transform:translate(0,0) scale(1);}}
 @keyframes __rvGuideRipple{0%,14%{opacity:0;transform:scale(.45);}22%{opacity:.85;transform:scale(.75);}56%,100%{opacity:0;transform:scale(1.75);}}
 @media(prefers-reduced-motion:reduce){.__review_guide_ptr,.__review_guide_ring{animation:none;}.__review_guide_ring{opacity:.45;transform:scale(1);}}
@@ -3560,7 +4061,14 @@
         if (popNoteId && !visibleIds.has(popNoteId)) hidePop();
         // 无落点分流（Feature 1 引导 + 失锚判定）：元素还在且被折叠/隐藏 → 正常颜色，可展开的盖透明脉冲描边框引导；
         // 元素真找不到、或可见但落点失效（目标变化）才算失锚（右栏灰显、置底、不可点）。
+        const rvGuideRegistry = window.__rvGuideRegistry || (window.__rvGuideRegistry = new Map());
+        rvGuideRegistry.clear();
         const groups = new Map();
+        const addChain = (g, cg) => {
+            if (!cg?.steps?.length) return;
+            const key = JSON.stringify(cg.steps.map(s => [s.protoId || s.selector, s.kind, s.value]));
+            if (!g.chainKeys.has(key)) { g.chainKeys.add(key); g.chains.push(cg); }
+        };
         for (const n of noPoint) {
             let el = null; try { el = window.ProtoAnchors.resolveHidden(n.anchor); } catch (_) { /* ignore */ }
             let hint = null;
@@ -3575,8 +4083,20 @@
             }
             let g = groups.get(hint.trigger);
             const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [], chains: [], chainKeys: new Set() }));
             if (g.actionKey === actionKey) g.notes.push(n);
+            if (n.anchor?.revealSteps?.length > 1 && window.ProtoAnchors?.chainGuide) {
+                const cg = window.ProtoAnchors.chainGuide({ id: n.id, label: '', steps: n.anchor.revealSteps });
+                if (cg && cg.trigger === hint.trigger) addChain(g, cg);
+            }
+        }
+        const independentChains = typeof R.revealChains === 'function' ? R.revealChains() : (R.revealChains || []);
+        for (const chain of independentChains) {
+            const cg = window.ProtoAnchors?.chainGuide?.(chain);
+            if (!cg?.trigger) continue;
+            let g = groups.get(cg.trigger);
+            if (!g) groups.set(cg.trigger, (g = { target: null, label: cg.label, action: cg.action, actionKey: `chain\n${cg.action}\n${cg.label}`, notes: [], chains: [], chainKeys: new Set() }));
+            addChain(g, cg);
         }
         const GICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle class="__review_guide_ring" cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.35"/><path class="__review_guide_ptr" d="M4.5 4.5L7.4 13.4L9.2 10.1L12.6 8.3L4.5 4.5Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>';
         const existing = [...glayer.querySelectorAll('.__review_guide')];
@@ -3597,30 +4117,84 @@
                 guide.type = 'button'; guide.className = '__review_guide';
                 guide.__rvTrig = trig;
                 guide.style.setProperty('--g-delay', (-(gi++ % 4) * 0.45) + 's');
-                guide.onclick = async e => { e.preventDefault(); e.stopPropagation(); try { await window.ProtoAnchors.revealAndWait(guide.__rvTarget); } catch (_) { /* ignore */ } layout(); };
+                guide.onclick = async e => {
+                    e.preventDefault(); e.stopPropagation();
+                    try {
+                        if (guide.__rvChain) await window.ProtoAnchors.runRevealChain?.(guide.__rvChain.steps, { startIndex: guide.__rvChain.startIndex, skipFirstClick: false });
+                        else if (guide.__rvTarget) await window.ProtoAnchors.revealAndWait(guide.__rvTarget);
+                        else guide.__rvTrig?.click?.();
+                    } catch (_) { /* ignore */ }
+                    layout();
+                };
                 glayer.appendChild(guide);
             }
+            const singleChain = g.chains.length === 1 ? g.chains[0] : null;
             guide.__rvTarget = g.target;
-            const html = '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>';
+            guide.__rvChain = singleChain;
+            const hasNotes = g.notes.length > 0;
+            const html = hasNotes
+                ? '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>'
+                : '<span class="__review_guide_tag is-icon-only">' + GICON + '</span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action) || !!singleChain;
             guide.toggleAttribute('data-action', actionable);
             guide.toggleAttribute('inert', !actionable);
-            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
-            guide.setAttribute('aria-label', guide.title);
+            const tipText = singleChain && singleChain.isMulti
+                ? '点击直达：' + singleChain.pathText + (hasNotes ? ' · 含 ' + g.notes.length + ' 处标注' : '')
+                : hasNotes ? g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）' : '点击展开：' + g.label;
+            guide.title = tipText;
+            guide.setAttribute('aria-label', tipText);
             const box = { left, top, right, bottom, width: right - left, height: bottom - top };
             guide.style.left = box.left + 'px'; guide.style.top = box.top + 'px';
             guide.style.width = box.width + 'px'; guide.style.height = box.height + 'px';
             const tagEl = guide.querySelector('.__review_guide_tag');
             if (tagEl && window.ProtoAnchors?.guideTagPosition) {
-                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || 32, tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
+                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || (hasNotes ? 32 : 18), tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
                 tagEl.style.left = placedTag.dx + 'px';
                 tagEl.style.top = placedTag.dy + 'px';
                 tagEl.dataset.placement = placedTag.placement;
             }
+            rvGuideRegistry.set(trig, { chains: g.chains, tipText, guide });
             alive.add(guide);
         });
         existing.forEach(x => { if (!alive.has(x)) x.remove(); });
+        if (!window.__rvGuideEventsBound) {
+            window.__rvGuideEventsBound = true;
+            let rvTip = null;
+            const hideTip = () => rvTip?.classList.remove('is-show');
+            const findHit = target => {
+                const g = target?.closest?.('.__review_guide');
+                if (g?.__rvTrig && rvGuideRegistry.has(g.__rvTrig)) return { trig: g.__rvTrig, entry: rvGuideRegistry.get(g.__rvTrig) };
+                for (let el = target?.nodeType === 3 ? target.parentElement : target; el && el !== document.body; el = el.parentElement) {
+                    if (rvGuideRegistry.has(el)) return { trig: el, entry: rvGuideRegistry.get(el) };
+                }
+                return null;
+            };
+            document.addEventListener('pointermove', e => {
+                const hit = findHit(e.target);
+                if (!hit?.entry?.tipText) { hideTip(); return; }
+                if (!rvTip || !rvTip.isConnected) {
+                    rvTip = document.createElement('div');
+                    rvTip.className = '__review_guide_tip';
+                    glayer.appendChild(rvTip);
+                }
+                rvTip.textContent = hit.entry.tipText;
+                rvTip.classList.add('is-show');
+                const r = hit.trig.getBoundingClientRect();
+                const tw = rvTip.offsetWidth || 120, th = rvTip.offsetHeight || 24;
+                rvTip.style.left = Math.max(8, Math.min(r.left + (r.width - tw) / 2, innerWidth - tw - 8)) + 'px';
+                rvTip.style.top = (r.top - th - 6 >= 8 ? r.top - th - 6 : Math.min(innerHeight - th - 8, r.bottom + 6)) + 'px';
+            }, true);
+            document.addEventListener('pointerleave', hideTip, true);
+            document.addEventListener('click', e => {
+                if (window.ProtoAnchors?.isAutoClicking?.() || e.target?.closest?.('.__review_guide,.__review_pin,.__review_pop')) return;
+                const hit = findHit(e.target);
+                if (!hit || hit.entry.chains.length !== 1 || !hit.entry.chains[0].isMulti) return;
+                hideTip();
+                const chain = hit.entry.chains[0];
+                window.ProtoAnchors?.runRevealChain?.(chain.steps, { startIndex: chain.startIndex, skipFirstClick: true }).then(layout);
+            }, true);
+        }
         const orderKey = JSON.stringify(arranged.map(n => [n.id, n.displayNumber]));
         const staleKey = JSON.stringify(stale);
         if (orderKey !== lastOrder || staleKey !== lastStale || state !== lastState) {
