@@ -2,6 +2,8 @@
   'use strict';
 
   var KEY = 'cardhead-proto-v1';
+  var CARD_SIZES = ['A4', 'A3', 'B4', '8K'];
+  var DEFAULT_CARD_SIZE = 'A4';
 
   var TYPE_DEFS = [
     { key: 'barcode', name: '条形码区', color: '#1677ff' },
@@ -183,6 +185,10 @@
 
   /* ---------------- 种子数据 ---------------- */
   var SEED_CARD_IDS = ['c-1', 'c-2', 'c-3', 'c-4', 'c-5', 'c-6', 'c-7', 'c-8'];
+  var SEED_CARD_SIZES = {
+    'c-1': '8K', 'c-2': 'B4', 'c-3': '8K', 'c-4': 'A4',
+    'c-5': 'A4', 'c-6': 'A3', 'c-7': 'A3', 'c-8': 'A3'
+  };
 
   function seedState() {
     var groups = [
@@ -208,6 +214,7 @@
         groupId: d.groupId,
         thumb: svgDataUrl(previewSvg(d.kind)),
         regions: [],
+        cardSize: normalizeCardSize(SEED_CARD_SIZES[d.id]),
         createdAt: d.createdAt,
         builtin: true
       };
@@ -226,6 +233,7 @@
             if (SEED_CARD_IDS.indexOf(c.id) > -1) c.builtin = true;
             else if (typeof c.builtin !== 'boolean') c.builtin = false;
             c.handwritten = !!c.handwritten;
+            c.cardSize = CARD_SIZES.indexOf(c.cardSize) > -1 ? c.cardSize : (SEED_CARD_SIZES[c.id] || DEFAULT_CARD_SIZE);
           });
           return st;
         }
@@ -246,6 +254,9 @@
   }
 
   /* ---------------- 工具 ---------------- */
+  function normalizeCardSize(value) {
+    return CARD_SIZES.indexOf(value) > -1 ? value : DEFAULT_CARD_SIZE;
+  }
   function uid(prefix) {
     return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
@@ -272,6 +283,9 @@
 
   window.CHData = {
     KEY: KEY,
+    CARD_SIZES: CARD_SIZES,
+    DEFAULT_CARD_SIZE: DEFAULT_CARD_SIZE,
+    normalizeCardSize: normalizeCardSize,
     TYPE_DEFS: TYPE_DEFS,
     ICON: ICON,
     esc: esc,

@@ -174,10 +174,27 @@
             }
             return { protoId: el.getAttribute('data-proto-id') || '', selector: el.id ? '#' + CSS.escape(el.id) : '', tag: el.tagName.toLowerCase() };
         };
+        const sameText = (el, expected) => !expected || (el?.textContent || '').replace(/\s+/g, ' ').trim() === String(expected).replace(/\s+/g, ' ').trim();
         const resolve = anchor => {
             if (anchor?.protoId) { const hits = byId.get(anchor.protoId) || []; return hits.length === 1 ? hits[0] : null; }
-            if (window.ProtoAnchors) return window.ProtoAnchors.resolveHidden(anchor);
-            try { const hits = [...document.querySelectorAll(anchor?.selector || ':not(*)')]; return hits.length === 1 ? hits[0] : null; } catch (_) { return null; }
+            if (window.ProtoAnchors) {
+                const hit = window.ProtoAnchors.resolveHidden(anchor);
+                if (hit) return hit;
+            }
+            try {
+                const hits = [...document.querySelectorAll(anchor?.selector || ':not(*)')].filter(el => !owned(el));
+                if (hits.length === 1 && (!anchor?.tag || hits[0].tagName.toLowerCase() === anchor.tag)
+                    && (!anchor?.text || sameText(hits[0], anchor.text))) return hits[0];
+            } catch (_) { /* ignore invalid selector */ }
+            if (anchor?.text && /^[a-z][a-z0-9-]*$/i.test(anchor.tag || '')) {
+                const byTag = elements.filter(el => !owned(el) && el.tagName.toLowerCase() === anchor.tag.toLowerCase() && sameText(el, anchor.text));
+                if (anchor.parentText) {
+                    const withParent = byTag.filter(el => sameText(el.parentElement, anchor.parentText));
+                    if (withParent.length === 1) return withParent[0];
+                }
+                if (byTag.length === 1) return byTag[0];
+            }
+            return null;
         };
         let entries = [];
         if (scope?.mode === 'targets' && Array.isArray(scope.protoIds)) {
@@ -596,7 +613,7 @@
           <button class="linkbtn" id="btnSample" type="button">使用示例 PDF</button>
         </div>
 
-        <div class="stage-pane pane-crop" data-pane="2">
+        <div class="stage-pane pane-crop" data-pane="2" data-proto-reveal-by='#editorSteps [data-step="2"]' data-proto-reveal-label="框选卡头">
           <div class="stage-toolbar">
             <span class="stage-tip" id="cropTip">在 PDF 页面上按住并拖动，框选卡头区域</span>
             <div class="stage-tools">
@@ -609,7 +626,7 @@
           </div>
           <div class="canvas-area" id="cropCanvasArea">
             <div class="crop-tip" id="cropFloatTip">拖拽框选卡头区域</div>
-            <div class="img-wrap" id="cropWrap">
+            <div class="img-wrap" id="cropWrap" data-proto-id="crop-page">
               <img id="cropImg" alt="待框选的 PDF 页面" draggable="false">
               <div class="crop-box hidden" id="cropBox">
                 <span class="handle" data-h="nw"></span>
@@ -621,7 +638,7 @@
           </div>
         </div>
 
-        <div class="stage-pane pane-draw" data-pane="3">
+        <div class="stage-pane pane-draw" data-pane="3" data-proto-reveal-by='#editorSteps [data-step="3"]' data-proto-reveal-label="基础标识">
           <div class="stage-toolbar">
             <span class="stage-tip" id="drawTip">在右侧选择基础标识，然后在页面上拖拽绘制</span>
             <button class="btn sm" id="btnRecrop" type="button">重新框选</button>
@@ -635,7 +652,7 @@
           </div>
         </div>
 
-        <div class="stage-pane pane-final" data-pane="4">
+        <div class="stage-pane pane-final" data-pane="4" data-proto-reveal-by='#editorSteps [data-step="4"]' data-proto-reveal-label="命名保存">
           <div class="stage-toolbar">
             <span class="stage-tip">最终预览</span>
           </div>
@@ -649,7 +666,7 @@
       </div>
 
       <aside class="editor-side">
-        <div class="side-pane" data-side="1">
+        <div class="side-pane" data-side="1" data-proto-reveal-by='#editorSteps [data-step="1"]' data-proto-reveal-label="上传 PDF">
           <h3>上传说明</h3>
           <ul class="tip-list">
             <li>支持上传 PDF 格式的试卷或答题卡原卷</li>
@@ -659,7 +676,7 @@
           <p class="side-note">基础标识用于扫描识别定位，包括条形码区、填涂学号区、班级姓名学号区与手写学号区。</p>
         </div>
 
-        <div class="side-pane" data-side="2">
+        <div class="side-pane" data-side="2" data-proto-reveal-by='#editorSteps [data-step="2"]' data-proto-reveal-label="框选卡头">
           <div class="side-card">
             <div class="side-card-head">框选预览</div>
             <div class="crop-preview">
@@ -671,7 +688,21 @@
           <p class="side-note">在页面上拖拽可绘制框选范围，拖拽框内可移动位置，拖动四角可调整大小。</p>
         </div>
 
-        <div class="side-pane" data-side="3">
+        <div class="side-pane" data-side="3" data-proto-reveal-by='#editorSteps [data-step="3"]' data-proto-reveal-label="基础标识">
+          <div class="size-card">
+            <label class="size-row" for="cardSizeSelect">
+              <span class="size-text">
+                <span class="size-title">题卡尺寸</span>
+                <span class="size-sub">选择卡头对应的纸张规格</span>
+              </span>
+              <select class="input size-select" id="cardSizeSelect" data-proto-id="card-size-select" aria-label="题卡尺寸">
+                <option value="A4">A4</option>
+                <option value="A3">A3</option>
+                <option value="B4">B4</option>
+                <option value="8K">8K</option>
+              </select>
+            </label>
+          </div>
           <div class="hand-card">
             <label class="hand-switch-row" for="handwrittenSwitch">
               <span class="hand-switch-text">
@@ -684,7 +715,7 @@
               </span>
             </label>
           </div>
-          <div class="marker-card" id="markerCard">
+          <div class="marker-card" id="markerCard" data-proto-id="base-marker-panel">
             <div class="marker-head">
               <span class="marker-title">基础标识 <span id="markerCount">(0/4)</span></span>
               <span class="marker-actions">
@@ -696,8 +727,8 @@
           <p class="side-note" id="markerNote">条形码区、填涂学号区、手写学号区至少绘制 1 个；班级、姓名、学号区可选，同一标识重复绘制会替换原有区域。</p>
         </div>
 
-        <div class="side-pane" data-side="4">
-          <form class="save-form" id="saveForm" novalidate>
+        <div class="side-pane" data-side="4" data-proto-reveal-by='#editorSteps [data-step="4"]' data-proto-reveal-label="命名保存">
+          <form class="save-form" id="saveForm" data-proto-id="save-form" novalidate>
             <label class="field">
               <span class="field-label">卡头名称 <i>*</i></span>
               <input class="input" id="cardNameInput" maxlength="40" placeholder="如：作业A4(12位数字串)(作品框)" autocomplete="off">
@@ -727,7 +758,7 @@
       <div class="foot-actions">
         <button class="btn" id="btnCancel" type="button">取消</button>
         <button class="btn" id="btnPrev" type="button" hidden>上一步</button>
-        <button class="btn primary" id="btnNext" type="button">下一步</button>
+        <button class="btn primary" id="btnNext" type="button" data-proto-id="step-next-btn">下一步</button>
       </div>
     </footer>
   </div>
@@ -806,6 +837,12 @@
         if (!expected) return true;
         const a = loose(text(el)), b = loose(expected);
         if (a === b) return true;
+        // 含动态计数的短标签（如“4 未交”→“6 未交”、“订正：26/30”→“订正：24/30”）：
+        // 仅数字变化且非数字文案骨架完全一致时，仍视为同一目标；纯数字单元格不放宽。
+        if (/\d/.test(a) && /\d/.test(b)) {
+            const ma = a.replace(/\d+(?:\.\d+)?/g, '#'), mb = b.replace(/\d+(?:\.\d+)?/g, '#');
+            if (ma === mb && /[^\d#/%:：.,，\-+()（）]/.test(ma)) return true;
+        }
         if (Math.min(a.length, b.length) < 24) return false;
         const ga = grams(a), gb = grams(b);
         let hit = 0;
@@ -1062,13 +1099,19 @@
         if (!p) return { element, rect: clip, point: { x: clip.x, y: clip.y, visible: clip.visible && (fullDocument || paintedAt(element, clip.x, clip.y)) }, legacy: true };
         const ew = Math.max(r.width, element.scrollWidth), eh = Math.max(r.height, element.scrollHeight);
         let px = p.x, py = p.y;
+        const base = note.anchor?.rect;
         if (Number.isFinite(p.rx) && Number.isFinite(p.ry)) {
-            // placement 的比例以边框矩形归一化，复原必须使用同一尺寸。
-            // tooltip / 绝对定位子节点可撑大 scrollWidth/Height，却没有改变控件本身。
-            px = p.rx * r.width; py = p.ry * r.height;
+            // placement 的比例以边框矩形归一化，复原必须使用同一尺寸；
+            // 但左对齐宽容器（如横向工具栏）在 4K 等大屏被拉宽时，内部左对齐控件不会等比右移，
+            // 保留原始左侧像素偏移 p.x，避免序号飘入右侧空白区。
+            const jc = typeof getComputedStyle === 'function' ? (getComputedStyle(element).justifyContent || '') : '';
+            const keepLeftPx = base?.width >= 300 && r.width > base.width * 1.08
+                && Number.isFinite(p.x) && p.x > 0 && p.x <= base.width
+                && !/(flex-end|end|right|center|space-between|space-around|space-evenly)/.test(jc);
+            px = keepLeftPx ? p.x : p.rx * r.width;
+            py = p.ry * r.height;
         } else {
             // 旧锚点无 rx/ry：仅当当前响应式尺寸缩小导致绝对偏移越界、且偏移在创建时 rect 内时，按原尺寸比例回退。
-            const base = note.anchor?.rect;
             if (px > ew && base?.width > 0 && px <= base.width) px = px / base.width * ew;
             if (py > eh && base?.height > 0 && py <= base.height) py = py / base.height * eh;
         }
@@ -1278,20 +1321,40 @@
         }
         return fallback;
     }
+    function findStepMatches(step) {
+        const all = sel => { try { return [...document.querySelectorAll(sel || ':not(*)')].filter(n => !owned(n)); } catch (_) { return []; } };
+        if (step.protoId) return all(`[data-proto-id="${CSS.escape(step.protoId)}"]`);
+        const direct = all(step.selector);
+        if (direct.length === 1 && (!step.tag || direct[0].tagName.toLowerCase() === step.tag)
+            && (idBound(step) || !step.text || sameText(direct[0], step.text))) return direct;
+        if (step.text && /^[a-z][a-z0-9-]*$/i.test(step.tag || '')) {
+            const byText = all(step.tag).filter(el =>
+                sameText(el, step.text) && (!step.parentText || sameText(el.parentElement, step.parentText)));
+            if (byText.length) return byText;
+        }
+        return direct.length > 1 ? direct : [];
+    }
+    function isStepActive(el) {
+        if (!el) return false;
+        if (el.getAttribute?.('aria-selected') === 'true' || el.getAttribute?.('aria-expanded') === 'true' || el.getAttribute?.('aria-pressed') === 'true') return true;
+        if (['true', 'page', 'step', 'location'].includes((el.getAttribute?.('aria-current') || '').toLowerCase())) return true;
+        if (el.tagName === 'DETAILS' && el.open) return true;
+        return !!(el.classList && ['active', 'is-active', 'selected', 'is-selected', 'open', 'is-open'].some(c => el.classList.contains(c)));
+    }
     function manualCondition(anchor, attempted = new Set(), allowConcealed = false) {
         const steps = anchor?.revealSteps || [];
         const target = allowConcealed ? resolveHidden(anchor) : null;
         const concealed = target && declaredCondition(target, true)?.element;
         const controls = steps.map(step => {
-            let matches = [];
-            try { matches = [...document.querySelectorAll(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector || ':not(*)')]; } catch (_) { /* invalid locator */ }
-            return matches.length === 1 && !owned(matches[0]) && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+            const matches = findStepMatches(step);
+            return matches.length === 1 && (visible(matches[0]) || matches[0] === concealed) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
         });
         for (let i = 0; i < steps.length; i++) {
             const condition = steps[i], element = controls[i];
             if (!element || attempted.has(element)) continue;
             if (condition.kind === 'click' && controls.slice(i + 1).some(next => {
                 if (!next) return false;
+                if (isStepActive(element)) return true;
                 const controlled = (element.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
                 for (let branch = next; branch && branch !== document.body; branch = branch.parentElement) {
                     if (controlled.includes(branch.id) || branch.getAttribute('data-proto-reveal-by') === condition.selector) return true;
@@ -1312,6 +1375,81 @@
         element.dispatchEvent(new Event('input', { bubbles: true }));
         element.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
+    }
+    let autoClickDepth = 0;
+    const isAutoClicking = () => autoClickDepth > 0;
+    function stepSatisfied(el, step) {
+        if (!el || !step) return false;
+        return step.kind === 'click' ? isStepActive(el) : conditionValue(el, step) === step.value;
+    }
+    function chainGuide(chain) {
+        const steps = Array.isArray(chain?.steps) ? chain.steps : [];
+        if (!steps.length) return null;
+        const controls = steps.map(step => {
+            const matches = findStepMatches(step);
+            return matches.length === 1 && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true' ? matches[0] : null;
+        });
+        const lastEl = controls[steps.length - 1];
+        if (lastEl && stepSatisfied(lastEl, steps[steps.length - 1])) return null;
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i], el = controls[i];
+            if (!el) continue;
+            if (step.kind === 'click' && controls.slice(i + 1).some(next => {
+                if (!next) return false;
+                if (isStepActive(el)) return true;
+                const controlled = (el.getAttribute('aria-controls') || '').split(/\s+/).filter(Boolean);
+                for (let branch = next; branch && branch !== document.body; branch = branch.parentElement) {
+                    if (controlled.includes(branch.id) || branch.getAttribute('data-proto-reveal-by') === step.selector) return true;
+                }
+                return false;
+            })) continue;
+            if (step.kind !== 'click' && conditionValue(el, step) === step.value) continue;
+            const remaining = steps.slice(i);
+            const pathText = remaining.map(s => s.label || s.text || conditionGuideLabel(s)).filter(Boolean).join(' → ');
+            return {
+                trigger: el,
+                action: step.kind,
+                startIndex: i,
+                steps,
+                remainingSteps: remaining,
+                label: chain.label || pathText || '展开',
+                pathText: pathText || chain.label || '展开',
+                isMulti: remaining.length > 1,
+                chainId: chain.id || '',
+            };
+        }
+        return null;
+    }
+    async function runRevealChain(steps, { startIndex = 0, skipFirstClick = false } = {}) {
+        const list = Array.isArray(steps) ? steps : [];
+        if (!list.length || startIndex >= list.length) return false;
+        autoClickDepth++;
+        try {
+            let acted = false;
+            const begin = skipFirstClick ? startIndex + 1 : startIndex;
+            if (skipFirstClick) await new Promise(r => setTimeout(r, 24));
+            for (let i = begin; i < list.length; i++) {
+                const step = list[i];
+                const deadline = Date.now() + 1200;
+                let el = null;
+                while (Date.now() <= deadline) {
+                    const matches = findStepMatches(step);
+                    if (matches.length === 1 && visible(matches[0]) && !matches[0].disabled && matches[0].getAttribute('aria-disabled') !== 'true') {
+                        el = matches[0];
+                        break;
+                    }
+                    await new Promise(r => setTimeout(r, 32));
+                }
+                if (!el) return acted;
+                if (stepSatisfied(el, step)) continue;
+                applyCondition({ element: el, condition: step });
+                acted = true;
+                if (i + 1 < list.length) await new Promise(r => setTimeout(r, 24));
+            }
+            return acted;
+        } finally {
+            autoClickDepth--;
+        }
     }
     const failedRevealTriggers = new WeakMap();
     const DISCLOSURE_WORDS = /(?:展开|更多|显示|查看|收起|高级|筛选|折叠|expand|more|show|toggle)/i;
@@ -1438,14 +1576,14 @@
             try { return [...document.querySelectorAll(locator || ':not(*)')].filter(n => !owned(n)); } catch (_) { return []; }
         };
         const inspectStep = step => {
-            const matches = find(step.protoId ? `[data-proto-id="${CSS.escape(step.protoId)}"]` : step.selector);
+            const matches = findStepMatches(step);
             const control = matches.length === 1 ? matches[0] : null;
             return { ...step, label: step.label || text(control) || controlLabel(control) || '展开',
                 status: matches.length > 1 ? 'duplicate' : !control ? 'missing' : control.disabled || control.getAttribute('aria-disabled') === 'true' ? 'disabled' : visible(control) ? 'ready' : 'hidden' };
         };
         if (anchor?.revealSteps?.length) {
             const rows = anchor.revealSteps.map(inspectStep), broken = rows.some(s => ['missing', 'duplicate', 'disabled'].includes(s.status)) || !shown && rows.every(s => s.status === 'hidden');
-            return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : '按手动配置的顺序展开', rows, { source: '手动配置' });
+            return result(broken ? 'needed' : 'manual', broken ? '手动路径当前不可用，请检查入口或补充上层步骤' : !el ? '目标当前未渲染，可测试手动路径后检查定位' : shown ? '目标当前已可见；隐藏后按手动配置的顺序展开' : '按手动配置的顺序展开', rows, { source: '手动配置' });
         }
         if (!el) return result('missing', '标注目标未找到，请先检查页面状态或重新绑定序号');
         const chain = ancestors(el), visited = new Set();
@@ -1640,6 +1778,11 @@
         revealHint,
         reveal,
         revealAndWait,
+        findStepMatches,
+        isStepActive,
+        chainGuide,
+        runRevealChain,
+        isAutoClicking,
         rect,
         placement,
         point,
@@ -1818,19 +1961,21 @@
     let hintScopes = [];
 
     // review-pins.js 启动时读取的宿主对象：标注在 init 消息到达后填充，正文 HTML 由壳预渲染（气泡层无 Markdown 渲染器）。
+    const currentHintScope = () => {
+        const state = window.ProtoAnchors.currentIds?.().stateId || 'default';
+        return hintScopes.find(item => item.id === state)?.interactionHints;
+    };
     window.__REVIEW__ = {
         notes: [],
         selectedNoteId: null,
         asideOpen: () => asideOpen,
+        revealChains: () => currentHintScope()?.revealChains || [],
         onSync: (map, state, stale) => post({ type: 'sync', map, state, stale }),
         onFocus: (noteId) => post({ type: 'focus', noteId }),
         onSelect: (noteId) => post({ type: 'selection', noteId }),
         renderBody: (note) => note.bodyHtml || '<p>' + esc(note.body || '') + '</p>',
     };
-    window.ProtoHotspots?.init({ scope: () => {
-        const state = window.ProtoAnchors.currentIds?.().stateId || 'default';
-        return hintScopes.find(item => item.id === state)?.interactionHints;
-    } });
+    window.ProtoHotspots?.init({ scope: currentHintScope });
 
     // 气泡层在本文件之后加载；init 早到时等它就位再重排（最多等 5s）。
     function relayout(tries) {
@@ -1959,13 +2104,16 @@
 .__review_guide:hover{border-style:solid;border-color:var(--g-line);background:rgba(249,115,22,.18);box-shadow:0 0 0 2px rgba(234,88,12,.26);}
 .__review_guide:active{background:rgba(249,115,22,.28);}
 .__review_guide:focus-visible{outline:2px solid var(--g-line);outline-offset:2px;}
-.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:none;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag{position:absolute;box-sizing:border-box;left:0;top:calc(100% + 4px);display:inline-flex;align-items:center;gap:2px;height:18px;min-width:30px;padding:0 5px 0 4px;border:1.5px solid #fff;border-radius:999px;background:var(--g-fill);color:var(--g-ink);font:600 11px/1 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 6px rgba(234,88,12,.34);pointer-events:auto;cursor:pointer;transition:background-color 150ms ease-out,box-shadow 150ms ease-out;}
+.__review_guide_tag.is-icon-only{min-width:18px;padding:0 3px;justify-content:center;}
 .__review_guide_tag svg{width:11px;height:11px;flex:none;overflow:visible;}
 .__review_guide_ptr{transform-origin:4.5px 4.5px;animation:__rvGuideTap 2s ease-in-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_ring{transform-origin:4.5px 4.5px;opacity:0;animation:__rvGuideRipple 2s ease-out infinite;animation-delay:var(--g-delay,0s);}
 .__review_guide_count{line-height:1;}
 .__review_guide[data-action] .__review_guide_tag{pointer-events:auto;cursor:pointer;}
-.__review_guide:hover .__review_guide_tag{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+.__review_guide:hover .__review_guide_tag,.__review_guide_tag:hover{background:#c2410c;box-shadow:0 0 0 2px rgba(234,88,12,.30),0 2px 6px rgba(234,88,12,.38);}
+.__review_guide_tip{position:fixed;z-index:2147483002;pointer-events:none;padding:4px 8px;border-radius:6px;background:rgba(17,24,39,.92);color:#fff;font:500 11px/1.4 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;white-space:nowrap;max-width:min(320px,calc(100vw - 16px));overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 12px rgba(0,0,0,.22);opacity:0;transition:opacity 120ms ease-out;}
+.__review_guide_tip.is-show{opacity:1;}
 @keyframes __rvGuideTap{0%,55%,100%{transform:translate(0,0) scale(1);}18%{transform:translate(-.4px,-.4px) scale(.86);}32%{transform:translate(0,0) scale(1);}}
 @keyframes __rvGuideRipple{0%,14%{opacity:0;transform:scale(.45);}22%{opacity:.85;transform:scale(.75);}56%,100%{opacity:0;transform:scale(1.75);}}
 @media(prefers-reduced-motion:reduce){.__review_guide_ptr,.__review_guide_ring{animation:none;}.__review_guide_ring{opacity:.45;transform:scale(1);}}
@@ -2230,7 +2378,14 @@
         if (popNoteId && !visibleIds.has(popNoteId)) hidePop();
         // 无落点分流（Feature 1 引导 + 失锚判定）：元素还在且被折叠/隐藏 → 正常颜色，可展开的盖透明脉冲描边框引导；
         // 元素真找不到、或可见但落点失效（目标变化）才算失锚（右栏灰显、置底、不可点）。
+        const rvGuideRegistry = window.__rvGuideRegistry || (window.__rvGuideRegistry = new Map());
+        rvGuideRegistry.clear();
         const groups = new Map();
+        const addChain = (g, cg) => {
+            if (!cg?.steps?.length) return;
+            const key = JSON.stringify(cg.steps.map(s => [s.protoId || s.selector, s.kind, s.value]));
+            if (!g.chainKeys.has(key)) { g.chainKeys.add(key); g.chains.push(cg); }
+        };
         for (const n of noPoint) {
             let el = null; try { el = window.ProtoAnchors.resolveHidden(n.anchor); } catch (_) { /* ignore */ }
             let hint = null;
@@ -2245,8 +2400,20 @@
             }
             let g = groups.get(hint.trigger);
             const actionKey = `${hint.kind}\n${hint.action || ''}\n${hint.label}`;
-            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [] }));
+            if (!g) groups.set(hint.trigger, (g = { target: hint.target, label: hint.label, action: hint.action, actionKey, notes: [], chains: [], chainKeys: new Set() }));
             if (g.actionKey === actionKey) g.notes.push(n);
+            if (n.anchor?.revealSteps?.length > 1 && window.ProtoAnchors?.chainGuide) {
+                const cg = window.ProtoAnchors.chainGuide({ id: n.id, label: '', steps: n.anchor.revealSteps });
+                if (cg && cg.trigger === hint.trigger) addChain(g, cg);
+            }
+        }
+        const independentChains = typeof R.revealChains === 'function' ? R.revealChains() : (R.revealChains || []);
+        for (const chain of independentChains) {
+            const cg = window.ProtoAnchors?.chainGuide?.(chain);
+            if (!cg?.trigger) continue;
+            let g = groups.get(cg.trigger);
+            if (!g) groups.set(cg.trigger, (g = { target: null, label: cg.label, action: cg.action, actionKey: `chain\n${cg.action}\n${cg.label}`, notes: [], chains: [], chainKeys: new Set() }));
+            addChain(g, cg);
         }
         const GICON = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle class="__review_guide_ring" cx="4.5" cy="4.5" r="3" stroke="currentColor" stroke-width="1.35"/><path class="__review_guide_ptr" d="M4.5 4.5L7.4 13.4L9.2 10.1L12.6 8.3L4.5 4.5Z" fill="currentColor" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/></svg>';
         const existing = [...glayer.querySelectorAll('.__review_guide')];
@@ -2267,30 +2434,84 @@
                 guide.type = 'button'; guide.className = '__review_guide';
                 guide.__rvTrig = trig;
                 guide.style.setProperty('--g-delay', (-(gi++ % 4) * 0.45) + 's');
-                guide.onclick = async e => { e.preventDefault(); e.stopPropagation(); try { await window.ProtoAnchors.revealAndWait(guide.__rvTarget); } catch (_) { /* ignore */ } layout(); };
+                guide.onclick = async e => {
+                    e.preventDefault(); e.stopPropagation();
+                    try {
+                        if (guide.__rvChain) await window.ProtoAnchors.runRevealChain?.(guide.__rvChain.steps, { startIndex: guide.__rvChain.startIndex, skipFirstClick: false });
+                        else if (guide.__rvTarget) await window.ProtoAnchors.revealAndWait(guide.__rvTarget);
+                        else guide.__rvTrig?.click?.();
+                    } catch (_) { /* ignore */ }
+                    layout();
+                };
                 glayer.appendChild(guide);
             }
+            const singleChain = g.chains.length === 1 ? g.chains[0] : null;
             guide.__rvTarget = g.target;
-            const html = '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>';
+            guide.__rvChain = singleChain;
+            const hasNotes = g.notes.length > 0;
+            const html = hasNotes
+                ? '<span class="__review_guide_tag">' + GICON + '<span class="__review_guide_count">' + g.notes.length + '</span></span>'
+                : '<span class="__review_guide_tag is-icon-only">' + GICON + '</span>';
             if (guide.__rvHtml !== html) { guide.innerHTML = html; guide.__rvHtml = html; }
-            const actionable = ['select', 'checkbox', 'radio'].includes(g.action);
+            const actionable = ['select', 'checkbox', 'radio'].includes(g.action) || !!singleChain;
             guide.toggleAttribute('data-action', actionable);
             guide.toggleAttribute('inert', !actionable);
-            guide.title = g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）';
-            guide.setAttribute('aria-label', guide.title);
+            const tipText = singleChain && singleChain.isMulti
+                ? '点击直达：' + singleChain.pathText + (hasNotes ? ' · 含 ' + g.notes.length + ' 处标注' : '')
+                : hasNotes ? g.label + ' · ' + g.notes.length + ' 处标注（' + g.notes.map(n => n.displayNumber).join(' ') + '）' : '点击展开：' + g.label;
+            guide.title = tipText;
+            guide.setAttribute('aria-label', tipText);
             const box = { left, top, right, bottom, width: right - left, height: bottom - top };
             guide.style.left = box.left + 'px'; guide.style.top = box.top + 'px';
             guide.style.width = box.width + 'px'; guide.style.height = box.height + 'px';
             const tagEl = guide.querySelector('.__review_guide_tag');
             if (tagEl && window.ProtoAnchors?.guideTagPosition) {
-                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || 32, tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
+                const placedTag = window.ProtoAnchors.guideTagPosition(box, tagEl.offsetWidth || (hasNotes ? 32 : 18), tagEl.offsetHeight || 18, occupied, innerWidth, innerHeight, trig);
                 tagEl.style.left = placedTag.dx + 'px';
                 tagEl.style.top = placedTag.dy + 'px';
                 tagEl.dataset.placement = placedTag.placement;
             }
+            rvGuideRegistry.set(trig, { chains: g.chains, tipText, guide });
             alive.add(guide);
         });
         existing.forEach(x => { if (!alive.has(x)) x.remove(); });
+        if (!window.__rvGuideEventsBound) {
+            window.__rvGuideEventsBound = true;
+            let rvTip = null;
+            const hideTip = () => rvTip?.classList.remove('is-show');
+            const findHit = target => {
+                const g = target?.closest?.('.__review_guide');
+                if (g?.__rvTrig && rvGuideRegistry.has(g.__rvTrig)) return { trig: g.__rvTrig, entry: rvGuideRegistry.get(g.__rvTrig) };
+                for (let el = target?.nodeType === 3 ? target.parentElement : target; el && el !== document.body; el = el.parentElement) {
+                    if (rvGuideRegistry.has(el)) return { trig: el, entry: rvGuideRegistry.get(el) };
+                }
+                return null;
+            };
+            document.addEventListener('pointermove', e => {
+                const hit = findHit(e.target);
+                if (!hit?.entry?.tipText) { hideTip(); return; }
+                if (!rvTip || !rvTip.isConnected) {
+                    rvTip = document.createElement('div');
+                    rvTip.className = '__review_guide_tip';
+                    glayer.appendChild(rvTip);
+                }
+                rvTip.textContent = hit.entry.tipText;
+                rvTip.classList.add('is-show');
+                const r = hit.trig.getBoundingClientRect();
+                const tw = rvTip.offsetWidth || 120, th = rvTip.offsetHeight || 24;
+                rvTip.style.left = Math.max(8, Math.min(r.left + (r.width - tw) / 2, innerWidth - tw - 8)) + 'px';
+                rvTip.style.top = (r.top - th - 6 >= 8 ? r.top - th - 6 : Math.min(innerHeight - th - 8, r.bottom + 6)) + 'px';
+            }, true);
+            document.addEventListener('pointerleave', hideTip, true);
+            document.addEventListener('click', e => {
+                if (window.ProtoAnchors?.isAutoClicking?.() || e.target?.closest?.('.__review_guide,.__review_pin,.__review_pop')) return;
+                const hit = findHit(e.target);
+                if (!hit || hit.entry.chains.length !== 1 || !hit.entry.chains[0].isMulti) return;
+                hideTip();
+                const chain = hit.entry.chains[0];
+                window.ProtoAnchors?.runRevealChain?.(chain.steps, { startIndex: chain.startIndex, skipFirstClick: true }).then(layout);
+            }, true);
+        }
         const orderKey = JSON.stringify(arranged.map(n => [n.id, n.displayNumber]));
         const staleKey = JSON.stringify(stale);
         if (orderKey !== lastOrder || staleKey !== lastStale || state !== lastState) {

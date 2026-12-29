@@ -33,6 +33,7 @@
   var confirmOk = $('#confirmOk');
   var confirmAction = null;
 
+  var appEl = $('#app');
   var editorMask = $('#editorMask');
   var editorBody = $('#editorBody');
   var editorTitle = $('#editorTitle');
@@ -72,6 +73,7 @@
   var btnPrev = $('#btnPrev');
   var btnNext = $('#btnNext');
   var handSwitch = $('#handwrittenSwitch');
+  var cardSizeSelect = $('#cardSizeSelect');
   var pdfPager = $('#pdfPager');
   var pdfPrev = $('#pdfPrev');
   var pdfNext = $('#pdfNext');
@@ -99,6 +101,7 @@
       baseCrop: null,
       originalCrop: null,
       handwritten: false,
+      cardSize: CH.DEFAULT_CARD_SIZE,
       sourceDirty: false,
       pdfDoc: null,
       pdfPages: 0,
@@ -537,6 +540,7 @@
     previewMeta.innerHTML =
       '<div class="pm-row"><span class="g-tag">' + CH.esc(CH.groupName(state, card.groupId)) + '</span>' +
       (card.handwritten ? '<span class="g-tag blue">手写题卡</span>' : '') +
+      '<span>题卡尺寸：' + CH.esc(CH.normalizeCardSize(card.cardSize)) + '</span>' +
       '<span>创建于 ' + CH.esc(card.createdAt) + '</span></div>' +
       '<div class="pm-row">基础标识：' + (chips || '<span>未绘制</span>') + '</div>';
     previewMask.hidden = false;
@@ -690,6 +694,13 @@
   function syncBodyLock() {
     var locked = !editorMask.hidden || !previewMask.hidden || !confirmMask.hidden;
     document.body.classList.toggle('modal-open', locked);
+    if (editorMask.hidden) {
+      appEl.removeAttribute('aria-hidden');
+      appEl.removeAttribute('inert');
+    } else {
+      appEl.setAttribute('aria-hidden', 'true');
+      appEl.setAttribute('inert', '');
+    }
   }
 
   /* ================= 卡头编辑器 ================= */
@@ -768,6 +779,7 @@
       ? card.groupId : '';
     ed.defaultGroup = origGid;
     ed.handwritten = !!card.handwritten;
+    ed.cardSize = CH.normalizeCardSize(card.cardSize);
     var savedDigits = DEFAULT_STUDENT_NO_DIGITS;
     (card.regions || []).forEach(function (r) {
       if (r.type === 'studentNo') savedDigits = normalizeStudentNoDigits(r.digits);
@@ -777,6 +789,7 @@
       name: card.name,
       groupId: origGid,
       handwritten: !!card.handwritten,
+      cardSize: ed.cardSize,
       regions: JSON.stringify((card.regions || []).map(cloneRegion)),
       thumb: card.thumb
     };
@@ -836,6 +849,7 @@
     summaryImg.removeAttribute('src');
     summaryMeta.textContent = '';
     handSwitch.checked = !!ed.handwritten;
+    cardSizeSelect.value = CH.normalizeCardSize(ed.cardSize);
     ed.activeType = null;
     updatePdfPager();
     renderMarkers();
@@ -947,7 +961,8 @@
     var regionLine = names.length
       ? '已绘制 ' + names.length + '/4 个基础标识（' + names.join(' / ') + '）'
       : '未绘制基础标识';
-    summaryMeta.innerHTML = '<div>卡头类型：' + (ed.handwritten ? '手写题卡' : '普通卡头') + '</div>' +
+    summaryMeta.innerHTML = '<div>题卡尺寸：' + CH.esc(CH.normalizeCardSize(ed.cardSize)) + '</div>' +
+      '<div>卡头类型：' + (ed.handwritten ? '手写题卡' : '普通卡头') + '</div>' +
       '<div>' + CH.esc(regionLine) + '</div>';
   }
 
@@ -958,10 +973,12 @@
       dirty = cardNameInput.value.trim() !== ed.original.name ||
         gid !== ed.original.groupId ||
         ed.handwritten !== ed.original.handwritten ||
+        ed.cardSize !== ed.original.cardSize ||
         JSON.stringify(ed.regions) !== ed.original.regions ||
         ed.cropped !== ed.original.thumb;
     } else {
-      dirty = !!ed.image || !!cardNameInput.value.trim() || ed.regions.length > 0 || ed.handwritten;
+      dirty = !!ed.image || !!cardNameInput.value.trim() || ed.regions.length > 0 || ed.handwritten ||
+        ed.cardSize !== CH.DEFAULT_CARD_SIZE;
     }
     if (!dirty) { forceCloseEditor(); return; }
     openConfirm({
@@ -1007,6 +1024,10 @@
 
   handSwitch.addEventListener('change', function () {
     ed.handwritten = handSwitch.checked;
+    renderSummary();
+  });
+  cardSizeSelect.addEventListener('change', function () {
+    ed.cardSize = CH.normalizeCardSize(cardSizeSelect.value);
     renderSummary();
   });
 
@@ -1583,6 +1604,7 @@
       card.thumb = ed.cropped;
       card.regions = ed.regions.slice();
       card.handwritten = !!ed.handwritten;
+      card.cardSize = CH.normalizeCardSize(ed.cardSize);
     } else {
       card = {
         id: CH.uid('c'),
@@ -1591,6 +1613,7 @@
         thumb: ed.cropped,
         regions: ed.regions.slice(),
         handwritten: !!ed.handwritten,
+        cardSize: CH.normalizeCardSize(ed.cardSize),
         createdAt: CH.nowStr(),
         builtin: false
       };
