@@ -400,14 +400,23 @@
 .crop-preview .empty { font-size: 12px; color: #b4bac4; }
 .crop-meta { padding: 8px 14px; font-size: 12px; color: var(--text-3); }
 
-/* 手写题卡开关 */
-.hand-card {
+/* 题卡尺寸与手写题卡开关 */
+.hand-card, .size-card {
   margin-bottom: 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 2px 10px rgba(31, 35, 41, .05);
 }
+.size-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 14px;
+  cursor: pointer;
+}
+.size-text { min-width: 0; }
+.size-title { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+.size-sub { display: block; margin-top: 3px; font-size: 11px; color: #9aa3af; line-height: 1.5; }
+.size-select { flex: none; width: 88px; height: 30px; padding: 0 6px; font-size: 12px; cursor: pointer; }
 .hand-switch-row {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 12px 14px;
