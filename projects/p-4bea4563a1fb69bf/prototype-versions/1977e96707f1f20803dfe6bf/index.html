@@ -689,6 +689,22 @@
         </div>
 
         <div class="side-pane" data-side="3" data-proto-reveal-by='#editorSteps [data-step="3"]' data-proto-reveal-label="基础标识">
+          <div class="type-card">
+            <div class="type-row">
+              <span class="type-title">卡头类型</span>
+              <div class="type-switch" id="cardTypeSwitch" data-proto-id="card-type-switch" role="radiogroup" aria-label="卡头类型">
+                <label class="type-option">
+                  <input type="radio" name="cardType" value="homework" checked>
+                  <span>作业</span>
+                </label>
+                <label class="type-option">
+                  <input type="radio" name="cardType" value="study">
+                  <span>学案</span>
+                </label>
+              </div>
+            </div>
+            <div class="type-hint" id="cardTypeHint">作业卡头在校本、图书作业制作模板时显示</div>
+          </div>
           <div class="size-card">
             <label class="size-row" for="cardSizeSelect">
               <span class="size-text">
@@ -738,11 +754,6 @@
               <span class="field-label">所属分组</span>
               <select class="input" id="groupSelect"></select>
             </label>
-            <div class="inline-newgroup" id="inlineNewGroup" hidden>
-              <input class="input" id="newGroupInput" maxlength="12" placeholder="输入新分组名称" autocomplete="off">
-              <button class="btn sm" id="btnCreateGroupInline" type="button">添加</button>
-              <span class="field-error" id="newGroupError"></span>
-            </div>
           </form>
           <div class="side-card summary-card">
             <div class="side-card-head">保存预览</div>

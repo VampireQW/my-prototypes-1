@@ -4,6 +4,11 @@
   var KEY = 'cardhead-proto-v1';
   var CARD_SIZES = ['A4', 'A3', 'B4', '8K'];
   var DEFAULT_CARD_SIZE = 'A4';
+  var CARD_TYPES = [
+    { key: 'homework', name: '作业', hint: '作业卡头在校本、图书作业制作模板时显示' },
+    { key: 'study', name: '学案', hint: '学案卡头仅在学案模板制作时显示' }
+  ];
+  var DEFAULT_CARD_TYPE = 'homework';
 
   var TYPE_DEFS = [
     { key: 'barcode', name: '条形码区', color: '#1677ff' },
@@ -214,7 +219,9 @@
         groupId: d.groupId,
         thumb: svgDataUrl(previewSvg(d.kind)),
         regions: [],
+        handwritten: false,
         cardSize: normalizeCardSize(SEED_CARD_SIZES[d.id]),
+        cardType: DEFAULT_CARD_TYPE,
         createdAt: d.createdAt,
         builtin: true
       };
@@ -234,6 +241,7 @@
             else if (typeof c.builtin !== 'boolean') c.builtin = false;
             c.handwritten = !!c.handwritten;
             c.cardSize = CARD_SIZES.indexOf(c.cardSize) > -1 ? c.cardSize : (SEED_CARD_SIZES[c.id] || DEFAULT_CARD_SIZE);
+            c.cardType = normalizeCardType(c.cardType);
           });
           return st;
         }
@@ -256,6 +264,9 @@
   /* ---------------- 工具 ---------------- */
   function normalizeCardSize(value) {
     return CARD_SIZES.indexOf(value) > -1 ? value : DEFAULT_CARD_SIZE;
+  }
+  function normalizeCardType(value) {
+    return CARD_TYPES.some(function (t) { return t.key === value; }) ? value : DEFAULT_CARD_TYPE;
   }
   function uid(prefix) {
     return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -285,7 +296,10 @@
     KEY: KEY,
     CARD_SIZES: CARD_SIZES,
     DEFAULT_CARD_SIZE: DEFAULT_CARD_SIZE,
+    CARD_TYPES: CARD_TYPES,
+    DEFAULT_CARD_TYPE: DEFAULT_CARD_TYPE,
     normalizeCardSize: normalizeCardSize,
+    normalizeCardType: normalizeCardType,
     TYPE_DEFS: TYPE_DEFS,
     ICON: ICON,
     esc: esc,

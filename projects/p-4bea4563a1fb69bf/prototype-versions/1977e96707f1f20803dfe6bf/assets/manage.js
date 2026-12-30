@@ -62,9 +62,6 @@
   var cardNameInput = $('#cardNameInput');
   var nameError = $('#nameError');
   var groupSelect = $('#groupSelect');
-  var inlineNewGroup = $('#inlineNewGroup');
-  var newGroupInput = $('#newGroupInput');
-  var newGroupError = $('#newGroupError');
   var summaryImg = $('#summaryImg');
   var summaryMeta = $('#summaryMeta');
   var dzTitle = $('.dz-title', dropzone);
@@ -74,6 +71,8 @@
   var btnNext = $('#btnNext');
   var handSwitch = $('#handwrittenSwitch');
   var cardSizeSelect = $('#cardSizeSelect');
+  var cardTypeRadios = $$('input[name="cardType"]');
+  var cardTypeHint = $('#cardTypeHint');
   var pdfPager = $('#pdfPager');
   var pdfPrev = $('#pdfPrev');
   var pdfNext = $('#pdfNext');
@@ -102,6 +101,7 @@
       originalCrop: null,
       handwritten: false,
       cardSize: CH.DEFAULT_CARD_SIZE,
+      cardType: CH.DEFAULT_CARD_TYPE,
       sourceDirty: false,
       pdfDoc: null,
       pdfPages: 0,
@@ -537,9 +537,11 @@
       if (!def) return '';
       return '<span class="region-chip" style="--c:' + def.color + '"><i></i>' + regionLabel(r) + '</span>';
     }).join('');
+    var typeDef = CH.CARD_TYPES.find(function (t) { return t.key === CH.normalizeCardType(card.cardType); }) || CH.CARD_TYPES[0];
     previewMeta.innerHTML =
       '<div class="pm-row"><span class="g-tag">' + CH.esc(CH.groupName(state, card.groupId)) + '</span>' +
       (card.handwritten ? '<span class="g-tag blue">手写题卡</span>' : '') +
+      '<span>卡头类型：' + CH.esc(typeDef.name) + '</span>' +
       '<span>题卡尺寸：' + CH.esc(CH.normalizeCardSize(card.cardSize)) + '</span>' +
       '<span>创建于 ' + CH.esc(card.createdAt) + '</span></div>' +
       '<div class="pm-row">基础标识：' + (chips || '<span>未绘制</span>') + '</div>';
@@ -780,6 +782,7 @@
     ed.defaultGroup = origGid;
     ed.handwritten = !!card.handwritten;
     ed.cardSize = CH.normalizeCardSize(card.cardSize);
+    ed.cardType = CH.normalizeCardType(card.cardType);
     var savedDigits = DEFAULT_STUDENT_NO_DIGITS;
     (card.regions || []).forEach(function (r) {
       if (r.type === 'studentNo') savedDigits = normalizeStudentNoDigits(r.digits);
@@ -790,6 +793,7 @@
       groupId: origGid,
       handwritten: !!card.handwritten,
       cardSize: ed.cardSize,
+      cardType: ed.cardType,
       regions: JSON.stringify((card.regions || []).map(cloneRegion)),
       thumb: card.thumb
     };
@@ -839,20 +843,24 @@
     cardNameInput.classList.remove('invalid');
     nameError.textContent = '';
     groupSelect.innerHTML = '<option value="">未分组</option>' +
-      state.groups.map(function (g) { return '<option value="' + g.id + '">' + CH.esc(g.name) + '</option>'; }).join('') +
-      '<option value="__new__">＋ 新建分组…</option>';
+      state.groups.map(function (g) { return '<option value="' + g.id + '">' + CH.esc(g.name) + '</option>'; }).join('');
     groupSelect.value = (ed.defaultGroup && state.groups.some(function (g) { return g.id === ed.defaultGroup; }))
       ? ed.defaultGroup : '';
-    inlineNewGroup.hidden = true;
-    newGroupInput.value = '';
-    newGroupError.textContent = '';
     summaryImg.removeAttribute('src');
     summaryMeta.textContent = '';
     handSwitch.checked = !!ed.handwritten;
     cardSizeSelect.value = CH.normalizeCardSize(ed.cardSize);
+    syncCardTypeUI();
     ed.activeType = null;
     updatePdfPager();
     renderMarkers();
+  }
+
+  function syncCardTypeUI() {
+    var type = CH.normalizeCardType(ed.cardType);
+    cardTypeRadios.forEach(function (r) { r.checked = r.value === type; });
+    var def = CH.CARD_TYPES.find(function (t) { return t.key === type; }) || CH.CARD_TYPES[0];
+    cardTypeHint.textContent = def.hint;
   }
 
   var REQUIRED_REGION_TYPES = ['barcode', 'studentNo', 'handNo'];
@@ -961,24 +969,27 @@
     var regionLine = names.length
       ? '已绘制 ' + names.length + '/4 个基础标识（' + names.join(' / ') + '）'
       : '未绘制基础标识';
+    var typeDef = CH.CARD_TYPES.find(function (t) { return t.key === CH.normalizeCardType(ed.cardType); }) || CH.CARD_TYPES[0];
     summaryMeta.innerHTML = '<div>题卡尺寸：' + CH.esc(CH.normalizeCardSize(ed.cardSize)) + '</div>' +
-      '<div>卡头类型：' + (ed.handwritten ? '手写题卡' : '普通卡头') + '</div>' +
+      '<div>卡头类型：' + CH.esc(typeDef.name) + '</div>' +
+      '<div>手写题卡：' + (ed.handwritten ? '是' : '否') + '</div>' +
       '<div>' + CH.esc(regionLine) + '</div>';
   }
 
   function requestCloseEditor() {
     var dirty;
     if (ed.editingId) {
-      var gid = groupSelect.value === '__new__' ? '__new__' : (groupSelect.value || '');
+      var gid = groupSelect.value || '';
       dirty = cardNameInput.value.trim() !== ed.original.name ||
         gid !== ed.original.groupId ||
         ed.handwritten !== ed.original.handwritten ||
         ed.cardSize !== ed.original.cardSize ||
+        ed.cardType !== ed.original.cardType ||
         JSON.stringify(ed.regions) !== ed.original.regions ||
         ed.cropped !== ed.original.thumb;
     } else {
       dirty = !!ed.image || !!cardNameInput.value.trim() || ed.regions.length > 0 || ed.handwritten ||
-        ed.cardSize !== CH.DEFAULT_CARD_SIZE;
+        ed.cardSize !== CH.DEFAULT_CARD_SIZE || ed.cardType !== CH.DEFAULT_CARD_TYPE;
     }
     if (!dirty) { forceCloseEditor(); return; }
     openConfirm({
@@ -1029,6 +1040,13 @@
   cardSizeSelect.addEventListener('change', function () {
     ed.cardSize = CH.normalizeCardSize(cardSizeSelect.value);
     renderSummary();
+  });
+  cardTypeRadios.forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      if (!radio.checked) return;
+      ed.cardType = CH.normalizeCardType(radio.value);
+      syncCardTypeUI();
+    });
   });
 
   /* ---- 上传 ---- */
@@ -1516,34 +1534,6 @@
 
   /* ---- 保存表单 ---- */
   $('#saveForm').addEventListener('submit', function (e) { e.preventDefault(); });
-  groupSelect.addEventListener('change', function () {
-    var isNew = groupSelect.value === '__new__';
-    inlineNewGroup.hidden = !isNew;
-    newGroupError.textContent = '';
-    if (isNew) newGroupInput.focus();
-  });
-
-  $('#btnCreateGroupInline').addEventListener('click', function () {
-    var val = newGroupInput.value.trim();
-    newGroupError.textContent = '';
-    if (!val) { newGroupError.textContent = '请输入分组名称'; newGroupInput.focus(); return; }
-    if (state.groups.some(function (g) { return g.name === val; })) {
-      newGroupError.textContent = '已存在同名分组';
-      newGroupInput.focus();
-      return;
-    }
-    var g = { id: CH.uid('g'), name: val };
-    state.groups.push(g);
-    CH.save(state);
-    groupSelect.innerHTML = '<option value="">未分组</option>' +
-      state.groups.map(function (x) { return '<option value="' + x.id + '">' + CH.esc(x.name) + '</option>'; }).join('') +
-      '<option value="__new__">＋ 新建分组…</option>';
-    groupSelect.value = g.id;
-    inlineNewGroup.hidden = true;
-    newGroupInput.value = '';
-    renderGroups();
-    toast('分组已创建');
-  });
 
   cardNameInput.addEventListener('input', function () {
     cardNameInput.classList.remove('invalid');
@@ -1580,20 +1570,7 @@
       return;
     }
 
-    var gid = groupSelect.value;
-    newGroupError.textContent = '';
-    if (gid === '__new__') {
-      var gn = newGroupInput.value.trim();
-      if (!gn) { newGroupError.textContent = '请输入分组名称'; newGroupInput.focus(); return; }
-      var exist = state.groups.find(function (g) { return g.name === gn; });
-      if (exist) {
-        gid = exist.id;
-      } else {
-        var g = { id: CH.uid('g'), name: gn };
-        state.groups.push(g);
-        gid = g.id;
-      }
-    }
+    var gid = groupSelect.value || '';
     if (gid && !state.groups.some(function (g) { return g.id === gid; })) gid = '';
 
     var card;
@@ -1605,6 +1582,7 @@
       card.regions = ed.regions.slice();
       card.handwritten = !!ed.handwritten;
       card.cardSize = CH.normalizeCardSize(ed.cardSize);
+      card.cardType = CH.normalizeCardType(ed.cardType);
     } else {
       card = {
         id: CH.uid('c'),
@@ -1614,6 +1592,7 @@
         regions: ed.regions.slice(),
         handwritten: !!ed.handwritten,
         cardSize: CH.normalizeCardSize(ed.cardSize),
+        cardType: CH.normalizeCardType(ed.cardType),
         createdAt: CH.nowStr(),
         builtin: false
       };
