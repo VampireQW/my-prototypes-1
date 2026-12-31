@@ -4,6 +4,12 @@
   var KEY = 'cardhead-proto-v1';
   var CARD_SIZES = ['A4', 'A3', 'B4', '8K'];
   var DEFAULT_CARD_SIZE = 'A4';
+  var CARD_TYPES = [
+    { key: 'homework', name: '作业', hint: '作业卡头在校本、图书作业制作模板时显示' },
+    { key: 'study', name: '学案', hint: '学案卡头仅在学案模板制作时显示' }
+  ];
+  var DEFAULT_CARD_TYPE = 'homework';
+  var DEFAULT_LOCATOR_SIZE = { w: 92, h: 32 };
 
   var TYPE_DEFS = [
     { key: 'barcode', name: '条形码区', color: '#1677ff' },
@@ -214,7 +220,11 @@
         groupId: d.groupId,
         thumb: svgDataUrl(previewSvg(d.kind)),
         regions: [],
+        handwritten: false,
         cardSize: normalizeCardSize(SEED_CARD_SIZES[d.id]),
+        cardType: DEFAULT_CARD_TYPE,
+        locators: null,
+        locatorSize: normalizeLocatorSize(null),
         createdAt: d.createdAt,
         builtin: true
       };
@@ -234,6 +244,9 @@
             else if (typeof c.builtin !== 'boolean') c.builtin = false;
             c.handwritten = !!c.handwritten;
             c.cardSize = CARD_SIZES.indexOf(c.cardSize) > -1 ? c.cardSize : (SEED_CARD_SIZES[c.id] || DEFAULT_CARD_SIZE);
+            c.cardType = normalizeCardType(c.cardType);
+            c.locators = normalizeCardLocators(c.locators);
+            c.locatorSize = normalizeLocatorSize(c.locatorSize);
           });
           return st;
         }
@@ -256,6 +269,35 @@
   /* ---------------- 工具 ---------------- */
   function normalizeCardSize(value) {
     return CARD_SIZES.indexOf(value) > -1 ? value : DEFAULT_CARD_SIZE;
+  }
+  function normalizeCardType(value) {
+    return CARD_TYPES.some(function (t) { return t.key === value; }) ? value : DEFAULT_CARD_TYPE;
+  }
+  function round6(value) {
+    return Math.round(value * 1e6) / 1e6;
+  }
+  function normalizeLocatorSize(value) {
+    var w = parseInt(value && value.w, 10);
+    var h = parseInt(value && value.h, 10);
+    if (!isFinite(w) || w < 1) w = DEFAULT_LOCATOR_SIZE.w;
+    if (!isFinite(h) || h < 1) h = DEFAULT_LOCATOR_SIZE.h;
+    return {
+      w: Math.min(2000, Math.max(8, Math.round(w))),
+      h: Math.min(2000, Math.max(8, Math.round(h)))
+    };
+  }
+  function normalizeLocatorRect(value) {
+    if (!value || typeof value !== 'object') return null;
+    var x = Number(value.x), y = Number(value.y), w = Number(value.w), h = Number(value.h);
+    if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) return null;
+    return { x: round6(x), y: round6(y), w: round6(w), h: round6(h) };
+  }
+  function normalizeCardLocators(value) {
+    if (!value || typeof value !== 'object') return null;
+    var topLeft = normalizeLocatorRect(value.topLeft);
+    var bottomRight = normalizeLocatorRect(value.bottomRight);
+    if (!topLeft && !bottomRight) return null;
+    return { topLeft: topLeft, bottomRight: bottomRight };
   }
   function uid(prefix) {
     return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -285,7 +327,13 @@
     KEY: KEY,
     CARD_SIZES: CARD_SIZES,
     DEFAULT_CARD_SIZE: DEFAULT_CARD_SIZE,
+    CARD_TYPES: CARD_TYPES,
+    DEFAULT_CARD_TYPE: DEFAULT_CARD_TYPE,
+    DEFAULT_LOCATOR_SIZE: DEFAULT_LOCATOR_SIZE,
     normalizeCardSize: normalizeCardSize,
+    normalizeCardType: normalizeCardType,
+    normalizeLocatorSize: normalizeLocatorSize,
+    normalizeCardLocators: normalizeCardLocators,
     TYPE_DEFS: TYPE_DEFS,
     ICON: ICON,
     esc: esc,

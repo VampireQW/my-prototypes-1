@@ -556,6 +556,7 @@
     <div class="preview-body">
       <div class="preview-img-wrap">
         <img id="previewImg" alt="卡头预览">
+        <div class="locator-layer" id="previewLocators"></div>
         <div class="region-layer" id="previewRegions"></div>
       </div>
       <div class="preview-meta" id="previewMeta"></div>
@@ -614,25 +615,40 @@
         </div>
 
         <div class="stage-pane pane-crop" data-pane="2" data-proto-reveal-by='#editorSteps [data-step="2"]' data-proto-reveal-label="框选卡头">
-          <div class="stage-toolbar">
-            <span class="stage-tip" id="cropTip">在 PDF 页面上按住并拖动，框选卡头区域</span>
-            <div class="stage-tools">
-              <div class="pdf-pager" id="pdfPager" hidden>
-                <button class="btn sm" id="pdfPrev" type="button">上一页</button>
-                <span class="pdf-page-info" id="pdfPageInfo">第 1 / 1 页</span>
-                <button class="btn sm" id="pdfNext" type="button">下一页</button>
-              </div>
+          <div class="stage-toolbar crop-toolbar">
+            <div class="crop-tb-group pdf-pager" id="pdfPager">
+              <span class="pdf-page-info" id="pdfPageInfo">第 1 / 1 页</span>
+              <button class="tb-btn" id="pdfPrev" type="button">上一页</button>
+              <button class="tb-btn" id="pdfNext" type="button">下一页</button>
+            </div>
+            <span class="crop-tb-sep" aria-hidden="true"></span>
+            <div class="crop-tb-group zoom-group" role="group" aria-label="缩放">
+              <button class="zoom-btn" id="zoomOut" type="button" aria-label="缩小" title="缩小">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.3"/><path d="M10.2 10.2L14 14M5 7h4"/></svg>
+              </button>
+              <span class="zoom-value" id="zoomValue">100%</span>
+              <button class="zoom-btn" id="zoomIn" type="button" aria-label="放大" title="放大">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.3"/><path d="M10.2 10.2L14 14M5 7h4M7 5v4"/></svg>
+              </button>
             </div>
           </div>
-          <div class="canvas-area" id="cropCanvasArea">
-            <div class="crop-tip" id="cropFloatTip">拖拽框选卡头区域</div>
-            <div class="img-wrap" id="cropWrap" data-proto-id="crop-page">
-              <img id="cropImg" alt="待框选的 PDF 页面" draggable="false">
-              <div class="crop-box hidden" id="cropBox">
-                <span class="handle" data-h="nw"></span>
-                <span class="handle" data-h="ne"></span>
-                <span class="handle" data-h="sw"></span>
-                <span class="handle" data-h="se"></span>
+          <div class="canvas-area crop-canvas" id="cropCanvasArea">
+            <div class="crop-tip" id="cropFloatTip">在页面上按住拖拽，框选卡头区域</div>
+            <div class="crop-zoom-stage" id="cropZoomStage">
+              <div class="img-wrap" id="cropWrap" data-proto-id="crop-page" data-tool="crop">
+                <img id="cropImg" alt="待框选的 PDF 页面" draggable="false">
+                <div class="crop-box hidden" id="cropBox">
+                  <span class="handle" data-h="nw"></span>
+                  <span class="handle" data-h="ne"></span>
+                  <span class="handle" data-h="sw"></span>
+                  <span class="handle" data-h="se"></span>
+                </div>
+                <div class="locator-box locator-topLeft hidden" id="locatorTopLeft" data-locator="topLeft" style="--c:#fa8c16">
+                  <span class="locator-tag">左上定位点</span>
+                </div>
+                <div class="locator-box locator-bottomRight hidden" id="locatorBottomRight" data-locator="bottomRight" style="--c:#722ed1">
+                  <span class="locator-tag">右下定位点</span>
+                </div>
               </div>
             </div>
           </div>
@@ -646,6 +662,7 @@
           <div class="canvas-area draw-area" id="drawCanvasArea">
             <div class="img-wrap" id="drawWrap">
               <img id="drawImg" alt="卡头预览图" draggable="false">
+              <div class="locator-layer" id="drawLocators"></div>
               <div class="region-layer" id="regionLayer"></div>
               <div class="draw-rect" id="drawRect" hidden></div>
             </div>
@@ -659,6 +676,7 @@
           <div class="canvas-area">
             <div class="img-wrap final-wrap">
               <img id="finalImg" alt="卡头最终预览" draggable="false">
+              <div class="locator-layer" id="finalLocators"></div>
               <div class="region-layer" id="finalRegionLayer"></div>
             </div>
           </div>
@@ -677,18 +695,6 @@
         </div>
 
         <div class="side-pane" data-side="2" data-proto-reveal-by='#editorSteps [data-step="2"]' data-proto-reveal-label="框选卡头">
-          <div class="side-card">
-            <div class="side-card-head">框选预览</div>
-            <div class="crop-preview">
-              <img id="cropPreviewImg" alt="框选预览" hidden>
-              <span class="empty" id="cropPreviewEmpty">尚未框选</span>
-            </div>
-            <div class="crop-meta" id="cropMeta">—</div>
-          </div>
-          <p class="side-note">在页面上拖拽可绘制框选范围，拖拽框内可移动位置，拖动四角可调整大小。</p>
-        </div>
-
-        <div class="side-pane" data-side="3" data-proto-reveal-by='#editorSteps [data-step="3"]' data-proto-reveal-label="基础标识">
           <div class="size-card">
             <label class="size-row" for="cardSizeSelect">
               <span class="size-text">
@@ -702,6 +708,76 @@
                 <option value="8K">8K</option>
               </select>
             </label>
+          </div>
+          <div class="marker-card crop-task-card" id="cropTaskCard" data-proto-id="crop-task-panel">
+            <div class="marker-head">
+              <span class="marker-title">卡头与定位点 <span id="cropTaskCount">(0/3)</span></span>
+            </div>
+            <div class="marker-list" id="cropTaskList">
+              <div class="marker-row" data-task="crop" style="--c:#1677ff">
+                <span class="marker-name"><i class="dot"></i>卡头区域</span>
+                <span class="marker-row-actions">
+                  <button class="link" type="button" data-act="crop">框选</button>
+                  <button class="link" type="button" data-act="clear" disabled>清除</button>
+                </span>
+              </div>
+              <div class="marker-row" data-task="topLeft" style="--c:#fa8c16">
+                <span class="marker-name"><i class="dot"></i>左上定位点</span>
+                <span class="marker-row-actions">
+                  <button class="link" type="button" data-act="draw">绘制</button>
+                  <button class="link" type="button" data-act="clear" disabled>清除</button>
+                </span>
+              </div>
+              <div class="marker-row" data-task="bottomRight" style="--c:#722ed1">
+                <span class="marker-name"><i class="dot"></i>右下定位点</span>
+                <span class="marker-row-actions">
+                  <button class="link" type="button" data-act="draw">绘制</button>
+                  <button class="link" type="button" data-act="clear" disabled>清除</button>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="marker-card locator-card" id="locatorSizeCard">
+            <div class="marker-head">
+              <span class="marker-title">定位点设置</span>
+            </div>
+            <div class="locator-size-row">
+              <span class="locator-size-label">定位点尺寸</span>
+              <span class="locator-size-fields" role="group" aria-label="定位点尺寸">
+                <input class="input locator-size-input" id="locatorWInput" type="number" min="8" max="2000" step="1" value="92" inputmode="numeric" aria-label="定位点宽度">
+                <span class="locator-size-x">×</span>
+                <input class="input locator-size-input" id="locatorHInput" type="number" min="8" max="2000" step="1" value="32" inputmode="numeric" aria-label="定位点高度">
+                <span class="locator-size-unit">px</span>
+              </span>
+            </div>
+          </div>
+          <div class="side-card">
+            <div class="side-card-head">框选预览</div>
+            <div class="crop-preview">
+              <img id="cropPreviewImg" alt="框选预览" hidden>
+              <span class="empty" id="cropPreviewEmpty">尚未框选</span>
+            </div>
+            <div class="crop-meta" id="cropMeta">—</div>
+          </div>
+          <p class="side-note">先框选卡头区域，再分别绘制左上、右下定位点；定位点按“定位点设置”的尺寸生成，按住拖动可调整位置。三项全部完成后可进入下一步。</p>
+        </div>
+
+        <div class="side-pane" data-side="3" data-proto-reveal-by='#editorSteps [data-step="3"]' data-proto-reveal-label="基础标识">
+          <div class="type-card">
+            <div class="type-row">
+              <span class="type-title">卡头类型</span>
+              <div class="type-switch" id="cardTypeSwitch" data-proto-id="card-type-switch" role="radiogroup" aria-label="卡头类型">
+                <label class="type-option">
+                  <input type="radio" name="cardType" value="homework" checked>
+                  <span>作业</span>
+                </label>
+                <label class="type-option">
+                  <input type="radio" name="cardType" value="study">
+                  <span>学案</span>
+                </label>
+              </div>
+            </div>
+            <div class="type-hint" id="cardTypeHint">作业卡头在校本、图书作业制作模板时显示</div>
           </div>
           <div class="hand-card">
             <label class="hand-switch-row" for="handwrittenSwitch">
@@ -738,11 +814,6 @@
               <span class="field-label">所属分组</span>
               <select class="input" id="groupSelect"></select>
             </label>
-            <div class="inline-newgroup" id="inlineNewGroup" hidden>
-              <input class="input" id="newGroupInput" maxlength="12" placeholder="输入新分组名称" autocomplete="off">
-              <button class="btn sm" id="btnCreateGroupInline" type="button">添加</button>
-              <span class="field-error" id="newGroupError"></span>
-            </div>
           </form>
           <div class="side-card summary-card">
             <div class="side-card-head">保存预览</div>
