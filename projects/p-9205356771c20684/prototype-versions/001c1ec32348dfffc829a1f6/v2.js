@@ -175,6 +175,11 @@
       window.location.href = 'mobile.html';
       return;
     }
+    if (role === 'admin') {
+      persist();
+      window.location.href = 'admin.html';
+      return;
+    }
     state.activeRole = role;
     hideUnlinkedPop();
     closeAnomalyModal();
@@ -188,11 +193,9 @@
     $('stageStudent').classList.toggle('active', false);
     $('stageMobile').classList.toggle('active', false);
     $('stageSchool').classList.toggle('active', role === 'school');
-    $('stageAdmin').classList.toggle('active', role === 'admin');
 
     if (role === 'teacher') renderTeacherAll();
     if (role === 'school') renderSchoolAll();
-    if (role === 'admin') renderAdminAll();
     updateGlobalBadges();
   }
 
@@ -301,12 +304,10 @@
 
     const cls6 = state.classes['高二(6)班'];
     const nowLabel = S.formatNowExact();
-    const s6 = cls6.find((s) => s.id === 's6');
-    if (s6) { s6.status = 'pending'; s6.gradeLevel = null; s6.rounds.push({ round: (s6.rounds?.length || 0) + 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
-    const s10 = cls6.find((s) => s.id === 's10');
-    if (s10) { s10.status = 'pending'; s10.gradeLevel = null; s10.rounds.push({ round: 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
-    const s11 = cls6.find((s) => s.id === 's11');
-    if (s11) { s11.status = 'pending'; s11.gradeLevel = null; s11.rounds.push({ round: 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
+    ['s11', 's12', 's_ex_16'].forEach((sid) => {
+      const stu = cls6.find((s) => s.id === sid);
+      if (stu) { stu.status = 'pending'; stu.gradeLevel = null; stu.rounds.push({ round: (stu.rounds?.length || 0) + 1, time: nowLabel, img: 'assets/sheet-full-page-1.jpg', gradeLevel: null, comment: '' }); }
+    });
 
     const anomList = state.anomaliesByScope['course:高二(6)班'];
     if (!anomList.some((a) => a.id === 'anom-noinit-1')) {
@@ -413,8 +414,36 @@
     $('tbCorrDone').textContent = String(stats.submittedCorr);
     $('tbCorrNeed').textContent = String(stats.need);
 
+    const hasCorr = stats.submittedCorr > 0;
+    const hasAnom = anomalies.length > 0;
+    $('tbCorrSep').hidden = !(hasCorr || hasAnom);
+    $('tbCorrLink').hidden = !hasCorr;
+    const reviewBtn = $('btnOpenReviewTab');
+    reviewBtn.hidden = !hasCorr;
+    if (hasCorr) {
+      const ratioPct = Math.round((state.schoolSpotRatio || 1) * 100);
+      const pct = stats.reviewRate;
+      const isMet = stats.targetMet;
+      reviewBtn.classList.toggle('is-met', isMet);
+      reviewBtn.innerHTML = (isMet ? '<span class="btn-review-check" aria-hidden="true">✓</span>' : '') + '评阅 ' + pct + '%';
+      let tipTxt;
+      if (isMet && ratioPct < 100) {
+        tipTxt = '已评 ' + stats.graded + '/' + stats.submittedCorr + ' 份（' + pct + '%）· 已达学校抽查目标（' + ratioPct + '%，至少 ' + stats.spotTotal + ' 份）';
+      } else if (isMet) {
+        tipTxt = '已评 ' + stats.graded + '/' + stats.submittedCorr + ' 份（' + pct + '%）· 已全部评阅';
+      } else if (ratioPct < 100) {
+        tipTxt = '已评 ' + stats.graded + '/' + stats.submittedCorr + ' 份（' + pct + '%）· 距学校抽查目标（' + ratioPct + '%，至少 ' + stats.spotTotal + ' 份）还差 ' + Math.max(1, stats.spotTotal - stats.graded) + ' 份';
+      } else {
+        tipTxt = '已评 ' + stats.graded + '/' + stats.submittedCorr + ' 份（' + pct + '%）· 待评 ' + stats.pending + ' 份';
+      }
+      reviewBtn.setAttribute('data-tip', tipTxt);
+    } else {
+      reviewBtn.classList.remove('is-met');
+      reviewBtn.removeAttribute('data-tip');
+    }
+
     const anomIcon = $('tbAnomalyIcon');
-    anomIcon.hidden = anomalies.length === 0;
+    anomIcon.hidden = !hasAnom;
     anomIcon.setAttribute('data-tip', '处理异常题卡');
 
     renderAnalysisQuestions(students);
@@ -642,9 +671,17 @@
       const previewCls = clsList.includes(state.teacherClass) ? state.teacherClass : clsList[0];
       const st = S.computeClassStats(S.getUnlinkedStudents(u, previewCls), state.schoolSpotRatio);
       const isActive = state.activeAssignmentScope === ('unlinked:' + u.id);
-      const corrInline = st.submittedCorr > 0
-        ? '<span class="upi-meta-corr"><span class="upi-tag prog">订正 ' + st.submittedCorr + '/' + st.need + '</span></span>'
-        : '';
+      const ratioPct = Math.round((state.schoolSpotRatio || 1) * 100);
+      let corrInline = '';
+      if (st.submittedCorr > 0) {
+        const cardTip = st.targetMet
+          ? ('已评 ' + st.graded + '/' + st.submittedCorr + ' 份（' + st.reviewRate + '%）· ' + (ratioPct < 100 ? '已达学校抽查目标（' + ratioPct + '%，至少 ' + st.spotTotal + ' 份）' : '已全部评阅'))
+          : ('已评 ' + st.graded + '/' + st.submittedCorr + ' 份（' + st.reviewRate + '%）· ' + (ratioPct < 100 ? '距抽查目标（' + ratioPct + '%，至少 ' + st.spotTotal + ' 份）还差 ' + Math.max(1, st.spotTotal - st.graded) + ' 份' : '待评 ' + st.pending + ' 份'));
+        corrInline =
+          '<span class="upi-meta-corr">' +
+            '<span class="upi-tag prog" data-tip="' + S.escHtml(cardTip) + '">订正 ' + st.submittedCorr + '/' + st.need + ' · 已评' + st.reviewRate + '%' + (st.targetMet ? '<span class="upi-met-ck" aria-hidden="true">✓</span>' : '') + '</span>' +
+          '</span>';
+      }
 
       return (
         '<div class="upi-card ' + (isActive ? 'active' : '') + '" data-unlinked-id="' + u.id + '">' +
@@ -846,6 +883,17 @@
     return Math.max(1, Math.round((e - s) / 86400000) + 1);
   }
 
+  function calcRate1(num, den) {
+    if (!den || den <= 0 || num <= 0) return 0;
+    if (num >= den) return 100;
+    return Math.min(99.9, Math.round((num * 1000) / den) / 10);
+  }
+  function calcRateInt(num, den) {
+    if (!den || den <= 0 || num <= 0) return 0;
+    if (num >= den) return 100;
+    return Math.min(99, Math.round((num * 100) / den));
+  }
+
   function getMergedSchoolRows(ignoreSubject) {
     const days = getSchoolRangeDays();
     const rangeMul = (days >= 28 && days <= 32) ? 1 : Math.max(0.08, Math.min(4, days / 30));
@@ -857,13 +905,23 @@
 
     return getSchoolBaseClasses().map((row) => {
       const assignments = Math.max(1, Math.round((row.assignments || 0) * mul));
-      let need = Math.round((row.baseNeed || 0) * mul);
-      let submitted = Math.round((row.baseSubmitted || 0) * mul);
-      let gradeA = Math.round((row.baseA || 0) * mul);
-      let gradeB = Math.round((row.baseB || 0) * mul);
-      let gradeC = Math.round((row.baseC || 0) * mul);
-      let gradeD = Math.round((row.baseD || 0) * mul);
-      if (row.liveClassKey && state.classes[row.liveClassKey]) {
+      const baseNeed = Math.round((row.baseNeed || 0) * mul);
+      const baseSubmitted = Math.round((row.baseSubmitted || 0) * mul);
+      const baseA = Math.round((row.baseA || 0) * mul);
+      const baseB = Math.round((row.baseB || 0) * mul);
+      const baseC = Math.round((row.baseC || 0) * mul);
+      const baseD = Math.round((row.baseD || 0) * mul);
+      const baseReviewed = baseA + baseB + baseC + baseD;
+
+      let need = baseNeed;
+      let submitted = baseSubmitted;
+      let gradeA = baseA;
+      let gradeB = baseB;
+      let gradeC = baseC;
+      let gradeD = baseD;
+      let liveMet = 0;
+      const hasLive = Boolean(row.liveClassKey && state.classes[row.liveClassKey]);
+      if (hasLive) {
         const live = S.computeClassStats(state.classes[row.liveClassKey], ratio);
         need += live.need;
         submitted += live.submittedCorr;
@@ -871,17 +929,19 @@
         gradeB += live.gradeB;
         gradeC += live.gradeC;
         gradeD += live.gradeD;
+        liveMet = live.targetMet ? 1 : 0;
       }
-      // 已评份数严格等于 A/B/C/D 四档之和，杜绝 baseReviewed 缺失导致 NaN 或舍入误差
+      // 已评人次严格等于 A/B/C/D 四档真实之和；抽查达标率按单份作业达标数 ÷ 开展作业数计算
       const reviewed = gradeA + gradeB + gradeC + gradeD;
-      const spotTarget = submitted ? Math.max(1, Math.ceil(submitted * ratio)) : 0;
-      const spotCapped = Math.min(reviewed, spotTarget);
-      const submitRate = need ? Math.round((submitted / need) * 1000) / 10 : 0;
-      const spotRate = spotTarget ? Math.min(100, Math.round((reviewed / spotTarget) * 1000) / 10) : 100;
-      const fullRate = submitted ? Math.min(100, Math.round((reviewed / submitted) * 1000) / 10) : 0;
+      const baseAssignCount = hasLive ? Math.max(0, assignments - 1) : assignments;
+      const baseRevRatio = baseSubmitted ? (baseReviewed / baseSubmitted) : 0;
+      const baseMet = baseAssignCount ? Math.min(baseAssignCount, Math.round(baseAssignCount * Math.min(1, baseRevRatio / Math.max(0.05, ratio)))) : 0;
+      const metAssignments = Math.max(0, Math.min(assignments, baseMet + liveMet));
+      const submitRate = calcRate1(submitted, need);
+      const spotRate = calcRate1(metAssignments, assignments);
       return {
-        ...row, assignments, need, submitted, reviewed, spotTarget, spotCapped, gradeA, gradeB, gradeC, gradeD,
-        submitRate, spotRate, fullRate,
+        ...row, assignments, metAssignments, need, submitted, reviewed, gradeA, gradeB, gradeC, gradeD,
+        submitRate, spotRate,
         warn: submitRate < 75 || spotRate < 100
       };
     }).filter((r) => r.grade === gradeFilter && (subjectFilter === 'all' || r.subject === subjectFilter));
@@ -1062,8 +1122,8 @@
       }
     });
 
-    // 2. 补充该时间段内代表样卷（总展示上限 8 份，不超该单元格人数）
-    const targetLen = Math.min(Math.max(items.length, Math.min(totalCount, 8)), 12);
+    // 2. 按该单元格真实总份数补齐样本（取消 8 份上限），随后随机打乱排序供抽查
+    const targetLen = Math.max(items.length, Number(totalCount) || 0);
     const seedBase = (scopeKey + grade).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     const baseRow = matchedRows[0] || { name: schoolActiveGrade + '(1)班', subject: scopeKey, teacher: '任课教师' };
     const hwPool = SGV_HW_BY_SUBJECT[baseRow.subject] || ['配套订正作业卷'];
@@ -1071,11 +1131,11 @@
     const scoreRange = { A: [82, 94], B: [74, 86], C: [64, 76], D: [54, 68] }[grade] || [70, 85];
 
     let k = 0;
-    while (items.length < targetLen && k < 24) {
+    while (items.length < targetLen) {
       const r = matchedRows[k % Math.max(1, matchedRows.length)] || baseRow;
       const stuName = SGV_SAMPLE_NAMES[(seedBase + k * 3) % SGV_SAMPLE_NAMES.length];
       const hwTitle = hwPool[(seedBase + k) % hwPool.length];
-      const dayNum = Math.max(1, 8 - (k % 7));
+      const dayNum = Math.max(1, 28 - (k % 28));
       const hour = String(8 + ((seedBase + k * 2) % 10)).padStart(2, '0');
       const min = String((12 + k * 9) % 58).padStart(2, '0');
       const score = scoreRange[0] + ((seedBase + k * 5) % (scoreRange[1] - scoreRange[0] + 1));
@@ -1098,6 +1158,12 @@
         isLive: false
       });
       k += 1;
+    }
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = items[i];
+      items[i] = items[j];
+      items[j] = tmp;
     }
     return {
       title: mode === 'teacher' ? (baseRow.teacher + ' · ' + baseRow.name + '（' + baseRow.subject + '）') : (schoolActiveGrade + ' · ' + scopeKey + '学科'),
@@ -1143,9 +1209,7 @@
     const pill = $('sgvGradePill');
     pill.className = 'sgv-grade-pill ' + gradeCls;
     pill.textContent = gm.fullLabel;
-    $('sgvHdMeta').textContent = sgvState.totalCount > sgvState.items.length
-      ? ('共 ' + sgvState.totalCount + ' 人次 · 抽查最近 ' + sgvState.items.length + ' 份')
-      : ('共 ' + sgvState.items.length + ' 份');
+    $('sgvHdMeta').textContent = '共 ' + sgvState.items.length + ' 份 · 随机排序';
 
     document.querySelectorAll('[data-sgv-ver]').forEach((b) => {
       b.classList.toggle('active', b.getAttribute('data-sgv-ver') === sgvState.ver);
@@ -1202,7 +1266,7 @@
       $('sgvPgnoLeft').textContent = '原卷 · 第 ' + pgNo + ' 页';
       $('sgvPgnoRight').textContent = '订正卷 · 第 ' + pgNo + ' 页';
       $('sgvDockPg').textContent = '对比 · 第 ' + pgNo + '/2 页';
-      S.applyCorrStamp($('sgvCorrStampLeft'), false);
+      S.applyCorrStamp($('sgvCorrStampLeft'), pgNo === 1 && Boolean(item.grade), item.grade, item.comment);
       S.applyCorrStamp($('sgvCorrStampRight'), pgNo === 1 && Boolean(item.grade), item.grade, item.comment);
     } else if (isDual) {
       const isCorr = sgvState.ver === 'corrected';
@@ -1218,7 +1282,7 @@
       $('sgvPgnoLeft').textContent = prefix + ' · 第 1 页';
       $('sgvPgnoRight').textContent = prefix + ' · 第 2 页';
       $('sgvDockPg').textContent = '双页 1-2/2';
-      S.applyCorrStamp($('sgvCorrStampLeft'), isCorr && Boolean(item.grade), item.grade, item.comment);
+      S.applyCorrStamp($('sgvCorrStampLeft'), Boolean(item.grade), item.grade, item.comment);
       S.applyCorrStamp($('sgvCorrStampRight'), false);
     } else {
       const isCorr = sgvState.ver === 'corrected';
@@ -1231,7 +1295,7 @@
       leftMarks.innerHTML = sgvState.showMarks ? buildSgvMarksSvg(item.score, pgNo) : '';
       $('sgvPgnoLeft').textContent = (isCorr ? '订正卷' : '原卷') + ' · 第 ' + pgNo + ' 页';
       $('sgvDockPg').textContent = '第 ' + pgNo + '/2 页';
-      S.applyCorrStamp($('sgvCorrStampLeft'), isCorr && pgNo === 1 && Boolean(item.grade), item.grade, item.comment);
+      S.applyCorrStamp($('sgvCorrStampLeft'), pgNo === 1 && Boolean(item.grade), item.grade, item.comment);
       S.applyCorrStamp($('sgvCorrStampRight'), false);
     }
 
@@ -1315,16 +1379,55 @@
     toast('全校抽查比例已保存为 ' + num + '%，并已同步至教师评阅工作台');
   }
 
-  function renderAdminAll() {
-    const on = state.schoolCorrectionServiceEnabled !== false;
-    const btn = $('adminCorrServiceToggle');
-    btn.classList.toggle('on', on);
-    btn.setAttribute('aria-checked', String(on));
-    $('adminCorrServiceTxt').textContent = on ? '开通' : '不开通';
-    $('adminCorrNote').classList.toggle('is-off', !on);
-    $('adminCorrNoteTxt').innerHTML = on
-      ? '<b>当前已开通「作业订正」服务：</b>扫描仪显示「作业订正」入口，校级后台显示「扫描管理 → 作业订正统计」菜单，师/生 Web 与 App 正常使用全部订正评阅与查看能力。'
-      : '<b>当前已关闭「作业订正」服务（方案 A 生效中）：</b>① 扫描仪隐藏「作业订正」入口并阻断新订正产生；② 校级后台隐藏「扫描管理 → 作业订正统计」菜单；③ 师/生 Web 与 App 按有无订正数据驱动——新作业不展示订正板块，历史已产生订正保留只读查看。';
+  function buildNaturalWeekTrend(startStr, endStr, baseTrend, latestSub, latestSpot) {
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const parseLocalDate = (str, fallback) => {
+      if (!str) return new Date(fallback);
+      const d = new Date(str + 'T00:00:00');
+      return Number.isNaN(d.getTime()) ? new Date(fallback) : d;
+    };
+    const startDate = parseLocalDate(startStr, '2026-11-30T00:00:00');
+    const endDate = parseLocalDate(endStr, '2026-12-30T00:00:00');
+    const from = startDate <= endDate ? startDate : endDate;
+    const to = startDate <= endDate ? endDate : startDate;
+
+    // 对齐至各自所在自然周的周一（周一至周日）
+    const firstMon = new Date(from);
+    firstMon.setDate(firstMon.getDate() - ((firstMon.getDay() + 6) % 7));
+    const lastMon = new Date(to);
+    lastMon.setDate(lastMon.getDate() - ((lastMon.getDay() + 6) % 7));
+
+    const weeks = [];
+    const cur = new Date(firstMon);
+    while (cur <= lastMon && weeks.length < 53) {
+      const sun = new Date(cur);
+      sun.setDate(sun.getDate() + 6);
+      const startLbl = pad2(cur.getMonth() + 1) + '/' + pad2(cur.getDate());
+      const endLbl = pad2(sun.getMonth() + 1) + '/' + pad2(sun.getDate());
+      const isLast = cur.getTime() === lastMon.getTime();
+      weeks.push({
+        label: isLast ? '本周' : startLbl,
+        rangeText: startLbl + '–' + endLbl,
+        isLast
+      });
+      cur.setDate(cur.getDate() + 7);
+    }
+    if (!weeks.length) {
+      weeks.push({ label: '本周', rangeText: pad2(to.getMonth() + 1) + '/' + pad2(to.getDate()), isLast: true });
+    }
+    const base = Array.isArray(baseTrend) && baseTrend.length
+      ? baseTrend
+      : [{ submit: latestSub, spot: latestSpot }];
+    return weeks.map((w, idx) => {
+      if (w.isLast) {
+        return { week: w.label, rangeText: w.rangeText, submit: latestSub, spot: latestSpot };
+      }
+      const distFromEnd = weeks.length - 1 - idx;
+      const srcIdx = Math.max(0, Math.min(base.length - 1, base.length - 1 - distFromEnd));
+      const src = base[srcIdx];
+      const spotVal = typeof src.spot === 'number' ? src.spot : (typeof src.review === 'number' ? src.review : 0);
+      return { week: w.label, rangeText: w.rangeText, submit: src.submit, spot: spotVal };
+    });
   }
 
   function renderSchoolAll() {
@@ -1343,16 +1446,20 @@
       btn.classList.toggle('active', btn.getAttribute('data-sch-subject') === schoolActiveSubject);
     });
     const scopeLabel = schoolActiveSubject === 'all' ? schoolActiveGrade : (schoolActiveGrade + ' · ' + schoolActiveSubject);
-    if ($('schSubjectChartTitle')) $('schSubjectChartTitle').textContent = schoolActiveGrade + '各学科学生订正率 & 教师抽查达标率';
-    if ($('schTrendChartTitle')) $('schTrendChartTitle').textContent = '近 6 周' + scopeLabel + '订正闭环趋势';
+    if ($('schSubjectChartTitle')) {
+      $('schSubjectChartTitle').textContent = schoolActiveSubject === 'all'
+        ? (schoolActiveGrade + '各学科数据对比')
+        : (schoolActiveGrade + ' · ' + schoolActiveSubject + '高亮');
+    }
+    if ($('schTrendChartTitle')) $('schTrendChartTitle').textContent = scopeLabel + '订正闭环趋势';
 
     const rows = getMergedSchoolRows();
+    if ($('schExportBtn')) $('schExportBtn').disabled = rows.length === 0;
     const totalAssignments = rows.reduce((a, r) => a + r.assignments, 0);
+    const totalMetAssignments = rows.reduce((a, r) => a + r.metAssignments, 0);
     const totalNeed = rows.reduce((a, r) => a + r.need, 0);
     const totalSub = rows.reduce((a, r) => a + r.submitted, 0);
     const totalRev = rows.reduce((a, r) => a + r.reviewed, 0);
-    const totalSpotTarget = rows.reduce((a, r) => a + r.spotTarget, 0);
-    const totalSpotCapped = rows.reduce((a, r) => a + r.spotCapped, 0);
     const totalA = rows.reduce((a, r) => a + r.gradeA, 0);
     const totalB = rows.reduce((a, r) => a + r.gradeB, 0);
     const totalC = rows.reduce((a, r) => a + r.gradeC, 0);
@@ -1360,110 +1467,162 @@
     const totalUnsub = Math.max(0, totalNeed - totalSub);
 
     const totalExpectedHw = totalAssignments ? Math.max(totalAssignments, Math.round(totalAssignments / 0.785)) : 0;
-    const hwCovRate = totalExpectedHw ? ((totalAssignments / totalExpectedHw) * 100).toFixed(1) : '0.0';
-    const avgSubRate = totalNeed ? ((totalSub / totalNeed) * 100).toFixed(1) : '0.0';
-    const unsubRate = totalNeed ? ((totalUnsub / totalNeed) * 100).toFixed(1) : '0.0';
-    const avgSpotRate = totalSpotTarget ? Math.min(100, (totalSpotCapped / totalSpotTarget) * 100).toFixed(1) : '100.0';
-    const avgFullRate = totalSub ? Math.min(100, (totalRev / totalSub) * 100).toFixed(1) : '0.0';
+    const hwCovValHtml = totalExpectedHw > 0 ? (calcRate1(totalAssignments, totalExpectedHw).toFixed(1) + '<small>%</small>') : '-';
+    const hwCovSubTxt = totalExpectedHw > 0 ? ('已开展 ' + totalAssignments.toLocaleString() + ' 份 / 应订正 ' + totalExpectedHw.toLocaleString() + ' 份') : '暂无考核作业';
+    const subValHtml = totalNeed > 0 ? (calcRate1(totalSub, totalNeed).toFixed(1) + '<small>%</small>') : '-';
+    const subSubTxt = totalNeed > 0 ? ('实订正 ' + totalSub.toLocaleString() + ' 人次 / 应订正 ' + totalNeed.toLocaleString() + ' 人次') : '暂无应订正人次';
+    const spotValHtml = totalAssignments > 0 ? (calcRate1(totalMetAssignments, totalAssignments).toFixed(1) + '<small>%</small>') : '-';
+    const spotSubTxt = totalAssignments > 0 ? ('达标 ' + totalMetAssignments.toLocaleString() + ' 份 / 开展订正 ' + totalAssignments.toLocaleString() + ' 份') : '暂无已开展订正作业';
 
-    const pctA = totalRev ? ((totalA / totalRev) * 100).toFixed(1) : '0.0';
-    const pctB = totalRev ? ((totalB / totalRev) * 100).toFixed(1) : '0.0';
-    const pctC = totalRev ? ((totalC / totalRev) * 100).toFixed(1) : '0.0';
-    const pctD = totalRev ? ((totalD / totalRev) * 100).toFixed(1) : '0.0';
+    const pctATxt = totalRev > 0 ? (((totalA / totalRev) * 100).toFixed(1) + '%') : '-';
+    const pctBTxt = totalRev > 0 ? (((totalB / totalRev) * 100).toFixed(1) + '%') : '-';
+    const pctCTxt = totalRev > 0 ? (((totalC / totalRev) * 100).toFixed(1) + '%') : '-';
+    const pctDTxt = totalRev > 0 ? (((totalD / totalRev) * 100).toFixed(1) + '%') : '-';
+    const unsubSubTxt = totalNeed > 0
+      ? ('未交订正占比 ' + ((totalUnsub / totalNeed) * 100).toFixed(1) + '%（' + totalUnsub.toLocaleString() + ' 人次）')
+      : '未交订正占比 -';
 
     $('schKpiGrid').innerHTML =
-      '<div class="sch-kpi"><div class="sch-kpi-hd"><span>开展二次订正作业</span><span>覆盖率 ' + hwCovRate + '%</span></div><div class="sch-kpi-val">' + totalAssignments + '<small>份</small></div><div class="sch-kpi-sub"><span>应订正 ' + totalExpectedHw.toLocaleString() + ' 份</span></div></div>' +
-      '<div class="sch-kpi"><div class="sch-kpi-hd"><span>学生订正提交率</span></div><div class="sch-kpi-val">' + avgSubRate + '<small>%</small></div><div class="sch-kpi-sub"><span>实订正 ' + totalSub.toLocaleString() + ' 人次 / 应订正 ' + totalNeed.toLocaleString() + ' 人次</span></div></div>' +
-      '<div class="sch-kpi"><div class="sch-kpi-hd"><span>教师抽查达标率</span><span>校配抽查 ' + ratioPct + '%</span></div><div class="sch-kpi-val">' + avgSpotRate + '<small>%</small></div><div class="sch-kpi-sub"><span>全量检查占比 ' + avgFullRate + '%</span></div></div>' +
+      '<div class="sch-kpi"><div class="sch-kpi-hd"><span>作业订正覆盖率</span></div><div class="sch-kpi-val">' + hwCovValHtml + '</div><div class="sch-kpi-sub"><span>' + hwCovSubTxt + '</span></div></div>' +
+      '<div class="sch-kpi"><div class="sch-kpi-hd"><span>学生订正提交率</span></div><div class="sch-kpi-val">' + subValHtml + '</div><div class="sch-kpi-sub"><span>' + subSubTxt + '</span></div></div>' +
+      '<div class="sch-kpi"><div class="sch-kpi-hd"><span>教师抽查达标率</span></div><div class="sch-kpi-val">' + spotValHtml + '</div><div class="sch-kpi-sub"><span>' + spotSubTxt + '</span></div></div>' +
       '<div class="sch-kpi">' +
         '<div class="sch-kpi-hd"><span>订正质量分布</span></div>' +
         '<div class="sch-kpi-grades">' +
-          '<div class="skg-item"><span class="skg-lbl">A 级</span><b class="skg-pct ga">' + pctA + '%</b><span class="skg-cnt">' + totalA + '</span></div>' +
-          '<div class="skg-item"><span class="skg-lbl">B 级</span><b class="skg-pct gb">' + pctB + '%</b><span class="skg-cnt">' + totalB + '</span></div>' +
-          '<div class="skg-item"><span class="skg-lbl">C 级</span><b class="skg-pct gc">' + pctC + '%</b><span class="skg-cnt">' + totalC + '</span></div>' +
-          '<div class="skg-item gd"><span class="skg-lbl">D 未订正</span><b class="skg-pct gd">' + pctD + '%</b><span class="skg-cnt">' + totalD + '</span></div>' +
+          '<div class="skg-item"><span class="skg-lbl">A 级</span><b class="skg-pct ga">' + pctATxt + '</b><span class="skg-cnt">' + totalA + '</span></div>' +
+          '<div class="skg-item"><span class="skg-lbl">B 级</span><b class="skg-pct gb">' + pctBTxt + '</b><span class="skg-cnt">' + totalB + '</span></div>' +
+          '<div class="skg-item"><span class="skg-lbl">C 级</span><b class="skg-pct gc">' + pctCTxt + '</b><span class="skg-cnt">' + totalC + '</span></div>' +
+          '<div class="skg-item gd"><span class="skg-lbl">D 未订正</span><b class="skg-pct gd">' + pctDTxt + '</b><span class="skg-cnt">' + totalD + '</span></div>' +
         '</div>' +
-        '<div class="sch-kpi-sub"><span>未交订正占比 ' + unsubRate + '%（' + totalUnsub.toLocaleString() + ' 人次）</span></div>' +
+        '<div class="sch-kpi-sub"><span>' + unsubSubTxt + '</span></div>' +
       '</div>';
 
     const subjectMap = {};
     rows.forEach((r) => {
-      if (!subjectMap[r.subject]) subjectMap[r.subject] = { name: r.subject, need: 0, sub: 0, rev: 0, spotTarget: 0, spotCapped: 0, a: 0, b: 0, c: 0, d: 0, assignments: 0 };
+      if (!subjectMap[r.subject]) subjectMap[r.subject] = { name: r.subject, teachers: new Set(), need: 0, sub: 0, rev: 0, assignments: 0, metAssignments: 0, a: 0, b: 0, c: 0, d: 0 };
       const s = subjectMap[r.subject];
-      s.need += r.need; s.sub += r.submitted; s.rev += r.reviewed; s.spotTarget += r.spotTarget; s.spotCapped += r.spotCapped;
-      s.a += r.gradeA; s.b += r.gradeB; s.c += r.gradeC; s.d += r.gradeD; s.assignments += r.assignments;
+      if (r.reviewed > 0 && r.teacher) s.teachers.add(r.teacher);
+      s.need += r.need; s.sub += r.submitted; s.rev += r.reviewed; s.assignments += r.assignments; s.metAssignments += r.metAssignments;
+      s.a += r.gradeA; s.b += r.gradeB; s.c += r.gradeC; s.d += r.gradeD;
     });
     const subjectList = Object.values(subjectMap).map((s) => ({
       ...s,
-      submitRate: s.need ? Math.round((s.sub / s.need) * 100) : 0,
-      spotRate: s.spotTarget ? Math.min(100, Math.round((s.spotCapped / s.spotTarget) * 100)) : 100,
-      fullRate: s.sub ? Math.min(100, Math.round((s.rev / s.sub) * 100)) : 0
+      teacherCount: s.teachers.size,
+      submitRate: calcRate1(s.sub, s.need),
+      spotRate: calcRate1(s.metAssignments, s.assignments)
     }));
 
     // 左侧各学科对比条始终展示当前年级全部学科，选中单一学科时高亮该学科方便横向参照
     const gradeAllRows = getMergedSchoolRows(true);
     const barSubjectMap = {};
     gradeAllRows.forEach((r) => {
-      if (!barSubjectMap[r.subject]) barSubjectMap[r.subject] = { name: r.subject, need: 0, sub: 0, rev: 0, spotTarget: 0, spotCapped: 0 };
+      if (!barSubjectMap[r.subject]) barSubjectMap[r.subject] = { name: r.subject, need: 0, sub: 0, assignments: 0, metAssignments: 0 };
       const s = barSubjectMap[r.subject];
-      s.need += r.need; s.sub += r.submitted; s.rev += r.reviewed; s.spotTarget += r.spotTarget; s.spotCapped += r.spotCapped;
+      s.need += r.need; s.sub += r.submitted; s.assignments += r.assignments; s.metAssignments += r.metAssignments;
     });
     const barSubjectList = Object.values(barSubjectMap).map((s) => ({
       ...s,
-      submitRate: s.need ? Math.round((s.sub / s.need) * 100) : 0,
-      spotRate: s.spotTarget ? Math.min(100, Math.round((s.spotCapped / s.spotTarget) * 100)) : 100
+      submitRate: calcRateInt(s.sub, s.need),
+      spotRate: calcRateInt(s.metAssignments, s.assignments)
     }));
 
     $('schSubjectBars').innerHTML = barSubjectList.map((s) => {
       const cls = schoolActiveSubject === 'all'
         ? 'ssb-row is-clickable'
         : (schoolActiveSubject === s.name ? 'ssb-row is-clickable is-active' : 'ssb-row is-clickable is-dimmed');
-      return '<div class="' + cls + '" data-bar-subject="' + s.name + '" title="点击筛选「' + s.name + '」"><span class="ssb-name">' + s.name + '</span><div class="ssb-tracks"><div class="ssb-track p"><i style="width:' + s.submitRate + '%"></i></div><div class="ssb-track g"><i style="width:' + s.spotRate + '%"></i></div></div><span class="ssb-vals">' + s.submitRate + '% / ' + s.spotRate + '%</span></div>';
-    }).join('') || '<div style="padding:20px;text-align:center;color:#94a3b8;">暂无学科数据</div>';
+      const subBar = s.submitRate >= 22
+        ? '<i style="width:' + s.submitRate + '%"><span class="ssb-bar-val in">' + s.submitRate + '%</span></i>'
+        : '<i style="width:' + s.submitRate + '%"></i><span class="ssb-bar-val out p">' + s.submitRate + '%</span>';
+      const spotBar = s.spotRate >= 22
+        ? '<i style="width:' + s.spotRate + '%"><span class="ssb-bar-val in">' + s.spotRate + '%</span></i>'
+        : '<i style="width:' + s.spotRate + '%"></i><span class="ssb-bar-val out g">' + s.spotRate + '%</span>';
+      return '<div class="' + cls + '" data-bar-subject="' + s.name + '" title="点击筛选「' + s.name + '」"><span class="ssb-name">' + s.name + '</span><div class="ssb-tracks"><div class="ssb-track p" title="学生订正率：' + s.submitRate + '%">' + subBar + '</div><div class="ssb-track g" title="抽查达标率：' + s.spotRate + '%">' + spotBar + '</div></div></div>';
+    }).join('') || '<div class="sch-empty-box">当前筛选条件下暂无订正数据</div>';
 
-    const rawTrend = (state.schoolBase.weeklyTrendByGrade && state.schoolBase.weeklyTrendByGrade[schoolActiveGrade]) || state.schoolBase.weeklyTrend || [];
-    const trend = rawTrend.map((d, i, arr) => {
-      const spotVal = typeof d.spot === 'number' ? d.spot : (typeof d.review === 'number' ? d.review : 0);
-      return i === arr.length - 1
-        ? { week: d.week, submit: Math.round(Number(avgSubRate)), spot: Math.round(Number(avgSpotRate)) }
-        : { week: d.week, submit: d.submit, spot: spotVal };
-    });
-    const topY = 14, botY = 138, plotH = botY - topY, leftX = 44, rightX = 464;
-    const xPos = (i) => Math.round(leftX + 24 + i * ((rightX - leftX - 48) / Math.max(1, trend.length - 1)));
-    const yPos = (val) => (botY - (Math.max(0, Math.min(100, val)) / 100) * plotH).toFixed(1);
-    const yTicksHtml = [100, 75, 50, 25, 0].map((pct) => {
-      const y = yPos(pct);
-      const isZero = pct === 0;
-      return '<line x1="' + leftX + '" y1="' + y + '" x2="' + rightX + '" y2="' + y + '" stroke="' + (isZero ? '#dce2ee' : '#edf1f8') + '"' + (isZero ? '' : ' stroke-dasharray="3 3"') + '/>' +
-        '<text x="' + (leftX - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#8a94ab">' + pct + '%</text>';
-    }).join('');
-    const ptsSub = trend.map((d, i) => xPos(i) + ',' + yPos(d.submit)).join(' ');
-    const ptsSpot = trend.map((d, i) => xPos(i) + ',' + yPos(d.spot)).join(' ');
-    $('schTrendWrap').innerHTML =
-      '<svg viewBox="0 0 480 168" preserveAspectRatio="xMidYMid meet">' +
-        yTicksHtml +
-        '<line x1="' + leftX + '" y1="' + topY + '" x2="' + leftX + '" y2="' + botY + '" stroke="#dce2ee" stroke-width="1"/>' +
-        '<polyline fill="none" stroke="#6a4df4" stroke-width="2.4" points="' + ptsSub + '"/>' +
-        '<polyline fill="none" stroke="#20b86a" stroke-width="2.4" stroke-dasharray="5 3" points="' + ptsSpot + '"/>' +
-        trend.map((d, i) => {
-          const cx = xPos(i);
-          const cySub = yPos(d.submit);
-          const cySpot = yPos(d.spot);
-          return '<circle cx="' + cx + '" cy="' + cySub + '" r="3.6" fill="#6a4df4"><title>' + d.week + ' 学生订正率：' + d.submit + '%</title></circle>' +
-            '<circle cx="' + cx + '" cy="' + cySpot + '" r="3.3" fill="#20b86a"><title>' + d.week + ' 抽查达标率：' + d.spot + '%</title></circle>' +
-            '<text x="' + cx + '" y="157" text-anchor="middle" font-size="11" fill="#7a869e">' + d.week + '</text>';
-        }).join('') +
-      '</svg>';
+    if (rows.length === 0) {
+      $('schTrendWrap').innerHTML = '<div class="sch-empty-box">当前筛选条件下暂无订正数据</div>';
+    } else {
+      const rawTrend = (state.schoolBase.weeklyTrendByGrade && state.schoolBase.weeklyTrendByGrade[schoolActiveGrade]) || state.schoolBase.weeklyTrend || [];
+      const trend = buildNaturalWeekTrend(
+        $('schStartDate') ? $('schStartDate').value : '',
+        $('schEndDate') ? $('schEndDate').value : '',
+        rawTrend,
+        calcRateInt(totalSub, totalNeed),
+        calcRateInt(totalMetAssignments, totalAssignments)
+      );
+      const topY = 22, botY = 140, plotH = botY - topY;
+      const isScrollable = trend.length > 8;
+      const plotW = isScrollable ? Math.max(436, trend.length * 64 + 24) : 436;
+      const padX = 28;
+      const xPos = (i) => (trend.length === 1 ? Math.round(plotW / 2) : Math.round(padX + i * ((plotW - padX * 2) / (trend.length - 1))));
+      const yPos = (val) => (botY - (Math.max(0, Math.min(100, val)) / 100) * plotH).toFixed(1);
+
+      const yAxisTicks = [100, 75, 50, 25, 0].map((pct) => {
+        const y = yPos(pct);
+        return '<text x="36" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#8a94ab">' + pct + '%</text>';
+      }).join('');
+      const gridLines = [100, 75, 50, 25, 0].map((pct) => {
+        const y = yPos(pct);
+        const isZero = pct === 0;
+        return '<line x1="0" y1="' + y + '" x2="' + plotW + '" y2="' + y + '" stroke="' + (isZero ? '#dce2ee' : '#edf1f8') + '"' + (isZero ? '' : ' stroke-dasharray="3 3"') + '/>';
+      }).join('');
+      const ptsSub = trend.map((d, i) => xPos(i) + ',' + yPos(d.submit)).join(' ');
+      const ptsSpot = trend.map((d, i) => xPos(i) + ',' + yPos(d.spot)).join(' ');
+
+      $('schTrendWrap').innerHTML =
+        '<div class="sch-trend-shell">' +
+          '<div class="sch-trend-yaxis">' +
+            '<svg viewBox="0 0 42 172" aria-hidden="true">' +
+              yAxisTicks +
+              '<line x1="41" y1="' + topY + '" x2="41" y2="' + botY + '" stroke="#dce2ee" stroke-width="1"/>' +
+            '</svg>' +
+          '</div>' +
+          '<div class="sch-trend-scroll" id="schTrendScroll">' +
+            '<svg viewBox="0 0 ' + plotW + ' 172" style="width:' + (isScrollable ? (plotW + 'px') : '100%') + '" preserveAspectRatio="' + (isScrollable ? 'xMinYMid meet' : 'none') + '">' +
+              gridLines +
+              (trend.length > 1 ? '<polyline fill="none" stroke="#6a4df4" stroke-width="2.4" points="' + ptsSub + '"/>' : '') +
+              (trend.length > 1 ? '<polyline fill="none" stroke="#20b86a" stroke-width="2.4" stroke-dasharray="5 3" points="' + ptsSpot + '"/>' : '') +
+              trend.map((d, i) => {
+                const cx = xPos(i);
+                const cySub = Number(yPos(d.submit));
+                const cySpot = Number(yPos(d.spot));
+                const close = Math.abs(d.submit - d.spot) < 12;
+                let lblSubY = cySub - 8;
+                let lblSpotY = cySpot - 8;
+                if (close) {
+                  if (d.submit >= d.spot) { lblSubY = cySub - 8; lblSpotY = cySpot + 14; }
+                  else { lblSpotY = cySpot - 8; lblSubY = cySub + 14; }
+                }
+                if (lblSubY < 11) lblSubY = cySub + 14;
+                if (lblSpotY < 11) lblSpotY = cySpot + 14;
+                const tipHead = d.week + '（' + d.rangeText + '）';
+                return '<circle cx="' + cx + '" cy="' + cySub.toFixed(1) + '" r="3.6" fill="#6a4df4"><title>' + tipHead + ' 学生订正率：' + d.submit + '%</title></circle>' +
+                  '<circle cx="' + cx + '" cy="' + cySpot.toFixed(1) + '" r="3.3" fill="#20b86a"><title>' + tipHead + ' 抽查达标率：' + d.spot + '%</title></circle>' +
+                  '<text x="' + cx + '" y="' + lblSubY.toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#6a4df4">' + d.submit + '%</text>' +
+                  '<text x="' + cx + '" y="' + lblSpotY.toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">' + d.spot + '%</text>' +
+                  '<text x="' + cx + '" y="160" text-anchor="middle" font-size="11" fill="#7a869e"><title>' + d.rangeText + '</title>' + d.week + '</text>';
+              }).join('') +
+            '</svg>' +
+          '</div>' +
+        '</div>';
+      const scrollEl = $('schTrendScroll');
+      if (scrollEl && isScrollable) {
+        scrollEl.scrollLeft = scrollEl.scrollWidth;
+      }
+    }
 
     const head = $('schTableHead');
     const body = $('schTableBody');
     if (schoolActiveTab === 'subject') {
       head.innerHTML = '<tr><th>学科</th>' +
-        sortThHtml('开展订正作业数', 'assignments') +
+        sortThHtml('评阅教师数', 'teacherCount') +
         sortThHtml('应订正人次', 'need') +
         sortThHtml('实订正人次', 'sub') +
         sortThHtml('学生订正率', 'submitRate') +
+        sortThHtml('开展作业数', 'assignments') +
+        sortThHtml('达标作业数', 'metAssignments') +
         sortThHtml('抽查达标率', 'spotRate') +
+        sortThHtml('已评人次', 'rev') +
         sortThHtml('A级', 'a', 'sch-th-grade ga') +
         sortThHtml('B级', 'b', 'sch-th-grade gb') +
         sortThHtml('C级', 'c', 'sch-th-grade gc') +
@@ -1471,15 +1630,17 @@
         '</tr>';
       const list = sortSchoolList(subjectList, 'subject');
       body.innerHTML = list.map((s) =>
-        '<tr><td><b>' + s.name + '</b></td><td>' + s.assignments + ' 份</td><td>' + s.need + '</td><td><b>' + s.sub + '</b></td><td><b>' + s.submitRate + '%</b></td><td class="' + (s.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + s.spotRate + '%</b></td>' + gradeCellsHtml(s.a, s.b, s.c, s.d, 'subject', s.name) + '</tr>'
-      ).join('') || '<tr><td colspan="10" style="text-align:center;padding:22px;color:#8a94ab;">暂无学科数据</td></tr>';
+        '<tr><td><b>' + s.name + '</b></td><td>' + s.teacherCount + ' 人</td><td>' + s.need + '</td><td><b>' + s.sub + '</b></td><td><b>' + s.submitRate + '%</b></td><td>' + s.assignments + ' 份</td><td>' + s.metAssignments + ' 份</td><td class="' + (s.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + s.spotRate + '%</b></td><td><b>' + s.rev + '</b></td>' + gradeCellsHtml(s.a, s.b, s.c, s.d, 'subject', s.name) + '</tr>'
+      ).join('') || '<tr><td colspan="13" style="text-align:center;padding:22px;color:#8a94ab;">暂无学科数据</td></tr>';
     } else {
       head.innerHTML = '<tr><th>教师</th><th>学科 / 班级</th>' +
+        sortThHtml('应订正人次', 'need') +
         sortThHtml('实订正人次', 'submitted') +
         sortThHtml('学生订正率', 'submitRate') +
-        sortThHtml('应抽查份数', 'spotTarget') +
-        sortThHtml('已评份数', 'reviewed') +
+        sortThHtml('开展作业数', 'assignments') +
+        sortThHtml('达标作业数', 'metAssignments') +
         sortThHtml('抽查达标率', 'spotRate') +
+        sortThHtml('已评人次', 'reviewed') +
         sortThHtml('A级', 'gradeA', 'sch-th-grade ga') +
         sortThHtml('B级', 'gradeB', 'sch-th-grade gb') +
         sortThHtml('C级', 'gradeC', 'sch-th-grade gc') +
@@ -1487,10 +1648,10 @@
         '</tr>';
       const list = sortSchoolList(rows, 'teacher');
       body.innerHTML = list.map((r) =>
-        '<tr><td><b>' + r.teacher + '</b>' + (r.liveClassKey ? ' <span class="st-tag st-resubmit">实时联动</span>' : '') + '</td><td>' + r.subject + ' · ' + r.name + '</td><td><b>' + r.submitted + '</b></td>' +
+        '<tr><td><b>' + r.teacher + '</b>' + (r.liveClassKey ? ' <span class="st-tag st-resubmit">实时联动</span>' : '') + '</td><td>' + r.subject + ' · ' + r.name + '</td><td>' + r.need + '</td><td><b>' + r.submitted + '</b></td>' +
         '<td class="' + (r.submitRate < 75 ? 'sch-warn-txt' : '') + '"><b>' + r.submitRate + '%</b></td>' +
-        '<td>' + r.spotTarget + ' 份</td><td>' + r.reviewed + ' 份</td><td class="' + (r.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + r.spotRate + '%</b></td>' + gradeCellsHtml(r.gradeA, r.gradeB, r.gradeC, r.gradeD, 'teacher', r.name) + '</tr>'
-      ).join('') || '<tr><td colspan="11" style="text-align:center;padding:22px;color:#8a94ab;">暂无教师数据</td></tr>';
+        '<td>' + r.assignments + ' 份</td><td>' + r.metAssignments + ' 份</td><td class="' + (r.spotRate < 100 ? 'sch-warn-txt' : '') + '"><b>' + r.spotRate + '%</b></td><td><b>' + r.reviewed + '</b></td>' + gradeCellsHtml(r.gradeA, r.gradeB, r.gradeC, r.gradeD, 'teacher', r.name) + '</tr>'
+      ).join('') || '<tr><td colspan="13" style="text-align:center;padding:22px;color:#8a94ab;">暂无教师数据</td></tr>';
     }
   }
 
@@ -1653,9 +1814,12 @@
     activeTipTarget = el;
     const r = el.getBoundingClientRect();
     floatTip.textContent = el.getAttribute('data-tip') || '处理异常题卡';
-    floatTip.style.left = Math.round(r.left + r.width / 2) + 'px';
-    floatTip.style.top = Math.round(r.top - 8) + 'px';
     floatTip.hidden = false;
+    const halfW = floatTip.offsetWidth / 2;
+    const rawLeft = Math.round(r.left + r.width / 2);
+    const clampedLeft = Math.max(halfW + 12, Math.min(rawLeft, window.innerWidth - halfW - 12));
+    floatTip.style.left = Math.round(clampedLeft) + 'px';
+    floatTip.style.top = Math.round(r.top - 8) + 'px';
   }
   function hideFloatTip() { activeTipTarget = null; floatTip.hidden = true; }
   document.addEventListener('mouseover', (e) => {
@@ -1876,7 +2040,6 @@
   $('sgvFillBtn').addEventListener('click', () => { sgvState.fit = 'fill'; sgvState.zoom = 1; sgvState.rotate = 0; renderSchoolGradeViewer(); });
   $('sgvZoomIn').addEventListener('click', () => { sgvState.fit = 'fill'; sgvState.zoom = Math.min(2, +(sgvState.zoom + 0.15).toFixed(2)); renderSchoolGradeViewer(); });
   $('sgvZoomOut').addEventListener('click', () => { sgvState.fit = 'fill'; sgvState.zoom = Math.max(0.55, +(sgvState.zoom - 0.15).toFixed(2)); renderSchoolGradeViewer(); });
-  $('sgvRotateBtn').addEventListener('click', () => { sgvState.rotate = (sgvState.rotate + 90) % 360; renderSchoolGradeViewer(); });
   $('sgvResetViewBtn').addEventListener('click', () => { sgvState.fit = 'fit'; sgvState.zoom = 1; sgvState.rotate = 0; renderSchoolGradeViewer(); });
   $('sgvPrevBtn').addEventListener('click', () => {
     if (sgvState.idx > 0) { sgvState.idx -= 1; sgvState.page = 0; renderSchoolGradeViewer(); }
@@ -1886,16 +2049,7 @@
   });
 
   $('schSpotCfgBtn').addEventListener('click', openSpotCfgModal);
-  $('schGoAdminBtn').addEventListener('click', () => switchRole('admin'));
-  $('adminCorrServiceToggle').addEventListener('click', () => {
-    state.schoolCorrectionServiceEnabled = state.schoolCorrectionServiceEnabled === false;
-    persist();
-    renderAdminAll();
-    renderSchoolAll();
-    toast(state.schoolCorrectionServiceEnabled ? '已为「怀仁市第一中学」开通作业订正服务' : '已关闭作业订正服务（扫描仪入口与校级统计菜单已隐藏）');
-  });
-  $('adminJumpScannerBtn').addEventListener('click', () => switchRole('scanner'));
-  $('adminJumpSchoolBtn').addEventListener('click', () => switchRole('school'));
+  $('schGoAdminBtn').addEventListener('click', () => { persist(); window.location.href = 'admin.html'; });
   $('spotCfgClose').addEventListener('click', closeSpotCfgModal);
   $('spotCfgCancel').addEventListener('click', closeSpotCfgModal);
   $('spotCfgSaveBtn').addEventListener('click', saveSpotCfgModal);
@@ -1975,7 +2129,6 @@
     if (!$('scopeCfgMask').hidden) return 'school-scope';
     if (!$('spotCfgMask').hidden) return 'school-spot';
     if (!$('schGradeViewerMask').hidden) return 'school-viewer';
-    if (state.activeRole === 'admin') return 'admin';
     if (state.activeRole === 'school') return 'school';
     if (state.activeRole === 'teacher' && state.teacherRpTab === 'workbook' && workbookSubTab === 'correction') {
       return 'teacher-correction';
@@ -1990,7 +2143,7 @@
   function enterProtoState(stateId) {
     const valid = new Set([
       'default', 'teacher-correction', 'teacher-anomaly',
-      'school', 'school-scope', 'school-spot', 'school-viewer', 'admin'
+      'school', 'school-scope', 'school-spot', 'school-viewer'
     ]);
     if (!valid.has(stateId)) throw new Error('未知页面状态: ' + stateId);
     closeSubpageOverlay();
@@ -2029,8 +2182,6 @@
       schoolActiveSubject = 'all';
       switchRole('school');
       openSchoolGradeViewer('teacher', '高二(6)班', 'A', 150);
-    } else if (stateId === 'admin') {
-      switchRole('admin');
     }
     syncProtoState();
   }
@@ -2048,7 +2199,6 @@
   } else {
     renderTeacherAll();
     renderSchoolAll();
-    renderAdminAll();
     updateGlobalBadges();
   }
   syncStuEntrySchemeBtn();

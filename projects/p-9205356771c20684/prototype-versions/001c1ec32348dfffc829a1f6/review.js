@@ -255,9 +255,15 @@
 
     if (!ui.managingComments) {
       const val = currentText || '';
+      const lenEl = $('rvCmtLen');
+      if (lenEl) {
+        lenEl.textContent = val.length + '/30';
+        lenEl.classList.toggle('is-full', val.length >= 30);
+      }
+      const parts = val.split(/[；;]/).map((x) => x.trim()).filter(Boolean);
       $('rvQuickTags').innerHTML = list.length
         ? list.map((c) => {
-            const selected = val.includes(c.text);
+            const selected = parts.includes(c.text);
             return (
               '<button type="button" class="rv-qtag tone-' + c.tone + (selected ? ' selected' : '') + '" data-qcomment="' + S.escHtml(c.text) + '">' +
                 S.escHtml(c.text) +
@@ -444,7 +450,35 @@
     $('rvDualHl2').hidden = true;
   }
 
+  function saveGradedCommentIfChanged(showToast) {
+    if (state.schoolCorrectionServiceEnabled === false) return;
+    const subject = getCurrentSubject();
+    if (!subject || subject.status !== 'graded' || !subject.rounds || !subject.rounds.length) return;
+    const latest = subject.rounds[subject.rounds.length - 1];
+    const nextCmt = ($('rvCommentInput').value || '').trim();
+    if ((latest.comment || '') === nextCmt) return;
+    latest.comment = nextCmt;
+    if (subject.stuRef) subject.stuRef.comment = nextCmt;
+    persist();
+    // 实时同步当前可见卷面的红字等级与评语印记，不触发整区重绘
+    if (showToast) {
+      const showStamp = subject.status === 'graded' && Boolean(subject.gradeLevel);
+      ['rvCorrStampSingle', 'rvCorrStampDual1', 'rvCorrStampDual2'].forEach((id) => {
+        const el = $(id);
+        if (el && !el.hidden) S.applyCorrStamp(el, showStamp, subject.gradeLevel || '', nextCmt);
+      });
+      toast('评语已保存');
+    }
+  }
+
+  function resetAllCanvasScroll() {
+    $('rvViewport').scrollTo({ top: 0, left: 0 });
+    if ($('rvDualScroll1')) $('rvDualScroll1').scrollTo({ top: 0, left: 0 });
+    if ($('rvDualScroll2')) $('rvDualScroll2').scrollTo({ top: 0, left: 0 });
+  }
+
   function selectHwStudent(stuId) {
+    saveGradedCommentIfChanged(false);
     const stu = S.getScopeStudents(state).find((s) => s.id === stuId);
     if (!stu) return;
     ui.studentId = stu.id;
@@ -452,11 +486,12 @@
     ui.rotate = 0;
     ui.activeWrongIdx = -1;
     hideAllHighlights();
-    $('rvViewport').scrollTo({ top: 0, left: 0 });
+    resetAllCanvasScroll();
     renderAll();
   }
 
   function selectStudentModeEntry(stuKey, preferredHwId) {
+    saveGradedCommentIfChanged(false);
     ui.stuModeKey = stuKey;
     ui.stuModeHwId = preferredHwId || '';
     ui.stuUnsubOpen = false;
@@ -464,17 +499,18 @@
     ui.rotate = 0;
     ui.activeWrongIdx = -1;
     hideAllHighlights();
-    $('rvViewport').scrollTo({ top: 0, left: 0 });
+    resetAllCanvasScroll();
     renderAll();
   }
 
   function selectStudentModeHw(hwId) {
+    saveGradedCommentIfChanged(false);
     ui.stuModeHwId = hwId;
     ui.pageIndex = 0;
     ui.rotate = 0;
     ui.activeWrongIdx = -1;
     hideAllHighlights();
-    $('rvViewport').scrollTo({ top: 0, left: 0 });
+    resetAllCanvasScroll();
     renderAll();
   }
 
@@ -518,7 +554,7 @@
     ui.pageIndex = 0;
     ui.activeWrongIdx = -1;
     hideAllHighlights();
-    $('rvViewport').scrollTo({ top: 0, left: 0 });
+    resetAllCanvasScroll();
     renderAll();
   }
 
@@ -536,7 +572,6 @@
     $('rwTopGoal').classList.remove('is-exempt');
     $('rwGoalSep').hidden = false;
     $('rwGoalProgWrap').hidden = false;
-    $('rwGoalTrack').hidden = false;
     $('rwHwRightTop').hidden = isStuDim;
     $('rwStuRightTop').hidden = !isStuDim;
     $('rwRosterTabs').hidden = true;
@@ -559,6 +594,8 @@
     const clsLabel = S.getActiveClassForScope(state);
     if (state.teacherClass !== clsLabel) state.teacherClass = clsLabel;
     $('rwHwTitle').textContent = hwTitle;
+    $('rwHwTitle').title = hwTitle;
+    if ($('rwHwFullTip')) $('rwHwFullTip').textContent = hwTitle;
     $('rwClsChip').textContent = clsLabel;
     document.title = '作业订正评阅 · ' + hwTitle;
     $('rwSubDone').textContent = String(stats.submittedCorr);
@@ -571,13 +608,11 @@
 
     // 顶栏右侧：精简学校目标（学校目标 100%  进度 x/X）
     const ratioPct = Math.round((state.schoolSpotRatio || 1) * 100);
-    $('rwTopGoal').classList.toggle('met', stats.spotMet);
+    $('rwTopGoal').classList.toggle('met', stats.targetMet);
     $('rwGoalTarget').textContent = '学校目标 ' + ratioPct + '%';
     $('rwGoalSep').hidden = false;
     $('rwGoalProgWrap').hidden = false;
-    $('rwGoalProgWrap').innerHTML = '进度 <b id="rwGoalProg">' + stats.spotDone + '/' + stats.spotTotal + (stats.spotMet ? ' ✓' : '') + '</b>';
-    $('rwGoalTrack').hidden = false;
-    $('rwGoalFill').style.width = stats.spotRate + '%';
+    $('rwGoalProgWrap').innerHTML = '进度 <b id="rwGoalProg">' + stats.spotDone + '/' + stats.spotTotal + (stats.targetMet ? ' ✓' : '') + '</b>';
 
     // 右栏 2：默认隐藏整块控制卡以精简层级；仅在演示开启随机抽查时显现「随机抽查 / 逐份检查」切换
     const randomOn = Boolean(state.enableRandomSpot);
@@ -685,15 +720,12 @@
       $('rwGoalSep').hidden = true;
       $('rwGoalProgWrap').hidden = false;
       $('rwGoalProgWrap').innerHTML = '<b id="rwGoalProg">' + stuEntry.gradedCount + '/' + stuEntry.totalCount + (allDone ? ' ✓' : '') + '</b>';
-      $('rwGoalTrack').hidden = false;
-      $('rwGoalFill').style.width = pct + '%';
     } else {
       $('rwTopGoal').classList.remove('met');
       $('rwTopGoal').classList.add('is-exempt');
       $('rwGoalTarget').textContent = stuFilterMode === 'pending' ? '未评学生已全部评完 ✓' : '暂无订正记录';
       $('rwGoalSep').hidden = true;
       $('rwGoalProgWrap').hidden = true;
-      $('rwGoalTrack').hidden = true;
     }
 
     const hwListOpen = !ui.rosterCollapsed;
@@ -741,23 +773,22 @@
   function renderCenterAndRight(activeList) {
     const subject = getCurrentSubject();
     if (!subject) {
-      $('rwCanvasStuName').classList.remove('is-stu-hero');
-      $('rwCanvasStuName').textContent = reviewDim === 'student'
+      $('rwCanvasStuMeta').textContent = reviewDim === 'student'
         ? (stuFilterMode === 'pending' ? '未评学生已全部评完 ✓' : '暂无订正作业')
         : '暂无学生';
-      $('rwCanvasStuMeta').textContent = '';
       if (reviewDim === 'hw') {
         $('rwStuName').textContent = '暂无已交订正';
-        $('rwStuScore').textContent = '';
         $('rwStuStatusTag').textContent = '-';
         $('rwStuStatusTag').className = 'st-tag st-unsubmitted';
-        $('rwTimeRow').hidden = true;
       } else {
         $('rwStuHwCard').hidden = true;
       }
       $('rvWrongSection').hidden = true;
       $('rvEvalSection').hidden = true;
       $('rwFooter').hidden = true;
+      S.applyCorrStamp($('rvCorrStampSingle'), false);
+      S.applyCorrStamp($('rvCorrStampDual1'), false);
+      S.applyCorrStamp($('rvCorrStampDual2'), false);
       $('rwEmptyNotice').hidden = false;
       $('rwEmptyNotice').innerHTML = (reviewDim === 'student' && stuFilterMode === 'pending')
         ? '<div class="rw-done-empty"><div class="rw-done-empty-title">当前班级未评学生已全部评完 ✓</div><div class="rw-done-empty-sub">如需回看历史订正记录，可切换至「全部学生」</div><button type="button" class="rw-done-empty-btn" data-stu-show-all="1">查看全部学生</button></div>'
@@ -774,32 +805,27 @@
       $('rwPrevBtn').disabled = listIdx <= 0;
       $('rwNextBtn').disabled = listIdx < 0 || listIdx >= activeList.length - 1;
 
-      $('rwCanvasStuName').classList.remove('is-stu-hero');
-      $('rwCanvasStuName').textContent = subject.name;
+      const submitTimeTxt = hasRounds ? S.normalizeTime(latest.time) : '-';
       $('rwCanvasStuMeta').innerHTML =
-        '得分 <b>' + subject.score + '</b> 分 · 错 <b class="err">' + subject.wrongQuestions.length + '</b> 题';
+        '<b class="rw-cs-name" title="' + S.escHtml(subject.name) + '">' + S.escHtml(subject.name) + '</b> · 得分 <b>' + subject.score + '</b> 分 · 错 <b class="err">' + subject.wrongQuestions.length + '</b> 题 · 订正提交 <b>' + S.escHtml(submitTimeTxt) + '</b>';
 
       const meta = S.statusMeta(subject);
       $('rwStuName').textContent = subject.name;
       $('rwStuName').title = subject.name;
-      $('rwStuScore').textContent = typeof subject.score === 'number' ? (subject.score + ' 分') : '-';
       $('rwStuStatusTag').textContent = meta.short;
       $('rwStuStatusTag').className = 'st-tag ' + meta.cls;
-      $('rwTimeRow').hidden = false;
-      $('rwLatestTime').textContent = hasRounds ? S.normalizeTime(latest.time) : '-';
     } else {
       const hws = activeList;
       const hwMeta = subject.hwMeta;
       const listIdx = hws.findIndex((h) => h.hwId === hwMeta.hwId);
       $('rwStuHwCard').hidden = false;
 
-      // 画布顶栏（图片左上角）：展示当前作业名称 + 原得分 + 错题数
-      $('rwCanvasStuName').classList.remove('is-stu-hero');
-      $('rwCanvasStuName').textContent = hwMeta.title;
+      // 画布左上角统一放作业名与辅助元数据（与按作业完全对称）
+      const submitTimeTxt = hasRounds ? S.normalizeTime(latest.time) : '-';
       $('rwCanvasStuMeta').innerHTML =
-        '原得分 <b>' + subject.score + '</b> 分 · 错 <b class="err">' + subject.wrongQuestions.length + '</b> 题';
+        '<b class="rw-cs-name" title="' + S.escHtml(hwMeta.title) + '">' + S.escHtml(hwMeta.title) + '</b> · 得分 <b>' + subject.score + '</b> 分 · 错 <b class="err">' + subject.wrongQuestions.length + '</b> 题 · 订正提交 <b>' + S.escHtml(submitTimeTxt) + '</b>';
 
-      // B3. 右侧高频切换作业条 + 统一整合的当前作业信息块（全部作业在左侧展示，不挤右侧）
+      // B3. 右侧高频切换作业条 + 单行作业标题与状态标签
       $('rwStuHwIdx').textContent = (listIdx >= 0 ? (listIdx + 1) : 1) + '/' + Math.max(hws.length, 1);
       $('rwStuHwTitle').textContent = hwMeta.title;
       $('rwStuHwTitle').title = hwMeta.title;
@@ -807,8 +833,6 @@
       $('rwStuHwNextBtn').disabled = listIdx < 0 || listIdx >= hws.length - 1;
 
       const meta = S.statusMeta(subject);
-      $('rwStuHwScore').textContent = typeof subject.score === 'number' ? (subject.score + ' 分') : '-';
-      $('rwStuHwTime').textContent = hasRounds ? S.normalizeTime(latest.time) : '-';
       $('rwStuHwStatusTag').textContent = meta.short;
       $('rwStuHwStatusTag').className = 'st-tag ' + meta.cls;
     }
@@ -838,32 +862,59 @@
     const useTwoPane = isCompare || isDual;
     $('rvSingleStage').hidden = useTwoPane;
     $('rvDualStage').hidden = !useTwoPane;
+    $('rvViewport').classList.toggle('is-compare-mode', isCompare);
+    $('rvDualStage').classList.toggle('is-zoomed', ui.zoom !== 1);
     $('rvBookSpread').classList.toggle('is-compare', isCompare);
 
     const stepSize = isDual ? 2 : 1;
-    $('rvPrevPageBtn').disabled = ui.pageIndex <= 0;
-    $('rvNextPageBtn').disabled = ui.pageIndex + stepSize >= pages.length;
+    const prevDisabled = ui.pageIndex <= 0;
+    const nextDisabled = ui.pageIndex + stepSize >= pages.length;
+    $('rvPrevPageBtn').disabled = prevDisabled;
+    $('rvNextPageBtn').disabled = nextDisabled;
+    if ($('rvDockPrevPage')) $('rvDockPrevPage').disabled = prevDisabled;
+    if ($('rvDockNextPage')) $('rvDockNextPage').disabled = nextDisabled;
+
+    // 仅在已评定等级时，于第 1 页左上角以红字回显订正等级与评语（原卷与订正卷均显示）
+    const showStamp = subject.status === 'graded' && Boolean(subject.gradeLevel);
+    const stampGrade = subject.gradeLevel || '';
+    const stampComment = (latest && latest.comment) || '';
 
     if (isCompare) {
       const curPage = pages[ui.pageIndex];
       const pageHasCorr = Boolean(curPage.corrected);
+      const noInitFull = Boolean(subject.noInitialFullImg || !curPage.initial);
       $('rvPageTxt').textContent = curPage.no + ' / ' + pages.length + ' 页';
 
       const dualStage = $('rvDualStage');
       dualStage.classList.toggle('fit-page', ui.fitMode === 'fit');
       dualStage.classList.toggle('fill-width', ui.fitMode === 'fill');
 
-      $('rvDualImg1').src = curPage.initial;
-      $('rvDualImg2').src = pageHasCorr ? curPage.corrected : curPage.initial;
+      $('rvDualNoInit1').hidden = !noInitFull;
+      $('rvDualInner1').hidden = noInitFull;
+      if (!noInitFull) $('rvDualImg1').src = curPage.initial;
+      $('rvDualImg2').src = pageHasCorr ? curPage.corrected : (curPage.initial || '');
       const vb = curPage.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
       $('rvDualMarks1').setAttribute('viewBox', vb);
       $('rvDualMarks2').setAttribute('viewBox', vb);
-      $('rvDualMarks1').innerHTML = buildMarksSvg(subject, curPage.markType);
+      $('rvDualMarks1').innerHTML = noInitFull ? '' : buildMarksSvg(subject, curPage.markType);
       $('rvDualMarks2').innerHTML = buildMarksSvg(subject, curPage.markType);
-      $('rvDualPgNo1').textContent = '原卷 · 第 ' + curPage.no + ' 页';
+      $('rvDualPgNo1').textContent = noInitFull ? '原卷 · 暂无整卷图' : ('原卷 · 第 ' + curPage.no + ' 页');
       $('rvDualPgNo2').textContent = pageHasCorr ? ('订正卷 · 第 ' + curPage.no + ' 页') : ('第 ' + curPage.no + ' 页无订正（原卷）');
-      $('rvBookSpread').style.transform = 'scale(' + ui.zoom + ') rotate(' + ui.rotate + 'deg)';
+      $('rvBookSpread').style.transform = '';
+      $('rvDualInner1').style.transform = '';
+      $('rvDualInner2').style.transform = '';
+      if (ui.fitMode === 'fit' && ui.zoom === 1) {
+        $('rvDualInner1').style.width = '';
+        $('rvDualInner2').style.width = '';
+      } else {
+        const pctW = Math.round(ui.zoom * 100) + '%';
+        $('rvDualInner1').style.width = pctW;
+        $('rvDualInner2').style.width = pctW;
+      }
       $('rwFloatPill').hidden = true;
+      S.applyCorrStamp($('rvCorrStampDual1'), !noInitFull && curPage.no === 1 && showStamp, stampGrade, stampComment);
+      S.applyCorrStamp($('rvCorrStampDual2'), curPage.no === 1 && showStamp, stampGrade, stampComment);
+      S.applyCorrStamp($('rvCorrStampSingle'), false);
     } else if (isDual) {
       const leftPg = pages[ui.pageIndex];
       const rightPg = pages[ui.pageIndex + 1] || leftPg;
@@ -873,6 +924,12 @@
       dualStage.classList.toggle('fit-page', ui.fitMode === 'fit');
       dualStage.classList.toggle('fill-width', ui.fitMode === 'fill');
 
+      $('rvDualNoInit1').hidden = true;
+      $('rvDualInner1').hidden = false;
+      $('rvDualInner1').style.transform = '';
+      $('rvDualInner2').style.transform = '';
+      $('rvDualInner1').style.width = '';
+      $('rvDualInner2').style.width = '';
       $('rvDualImg1').src = isInitial ? leftPg.initial : (leftPg.corrected || leftPg.initial);
       $('rvDualImg2').src = isInitial ? rightPg.initial : (rightPg.corrected || rightPg.initial);
       $('rvDualMarks1').setAttribute('viewBox', leftPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044');
@@ -881,21 +938,29 @@
       $('rvDualMarks2').innerHTML = buildMarksSvg(subject, rightPg.markType);
       $('rvDualPgNo1').textContent = (isInitial ? '原卷 · ' : '') + '第 ' + leftPg.no + ' 页' + (!isInitial && !leftPg.corrected ? '（原卷）' : '');
       $('rvDualPgNo2').textContent = (isInitial ? '原卷 · ' : '') + '第 ' + rightPg.no + ' 页' + (!isInitial && !rightPg.corrected ? '（原卷）' : '');
-      $('rvBookSpread').style.transform = 'scale(' + ui.zoom + ') rotate(' + ui.rotate + 'deg)';
+      $('rvBookSpread').style.transform = ui.zoom === 1 ? '' : ('scale(' + ui.zoom + ')');
       $('rwFloatPill').hidden = true;
+      S.applyCorrStamp($('rvCorrStampDual1'), leftPg.no === 1 && showStamp, stampGrade, stampComment);
+      S.applyCorrStamp($('rvCorrStampDual2'), false);
+      S.applyCorrStamp($('rvCorrStampSingle'), false);
     } else {
       const curPage = pages[ui.pageIndex];
       const pageHasCorr = Boolean(curPage.corrected);
+      const noInitFull = isInitial && Boolean(subject.noInitialFullImg || !curPage.initial);
       $('rvPageTxt').textContent = curPage.no + ' / ' + pages.length + ' 页';
 
       const singleStage = $('rvSingleStage');
       singleStage.classList.toggle('fit-page', ui.fitMode === 'fit');
       singleStage.classList.toggle('fill-width', ui.fitMode === 'fill');
 
-      $('rvMainImg').src = isInitial ? curPage.initial : (pageHasCorr ? curPage.corrected : curPage.initial);
-      $('rvMarksSvg1').setAttribute('viewBox', curPage.markType === 1 ? '0 0 667 1024' : '0 0 667 1044');
-      $('rvMarksSvg1').innerHTML = buildMarksSvg(subject, curPage.markType);
-      $('rvImgWrap').style.transform = 'scale(' + ui.zoom + ') rotate(' + ui.rotate + 'deg)';
+      $('rvSingleNoInit').hidden = !noInitFull;
+      $('rvImgWrap').hidden = noInitFull;
+      if (!noInitFull) {
+        $('rvMainImg').src = isInitial ? curPage.initial : (pageHasCorr ? curPage.corrected : curPage.initial);
+        $('rvMarksSvg1').setAttribute('viewBox', curPage.markType === 1 ? '0 0 667 1024' : '0 0 667 1044');
+        $('rvMarksSvg1').innerHTML = buildMarksSvg(subject, curPage.markType);
+        $('rvImgWrap').style.transform = ui.zoom === 1 ? '' : ('scale(' + ui.zoom + ')');
+      }
 
       const floatPill = $('rwFloatPill');
       if (!isInitial && !pageHasCorr && hasRounds) {
@@ -904,6 +969,9 @@
       } else {
         floatPill.hidden = true;
       }
+      S.applyCorrStamp($('rvCorrStampSingle'), !noInitFull && curPage.no === 1 && showStamp, stampGrade, stampComment);
+      S.applyCorrStamp($('rvCorrStampDual1'), false);
+      S.applyCorrStamp($('rvCorrStampDual2'), false);
     }
 
     $('rvFitPageBtn').classList.toggle('active', ui.fitMode === 'fit' && ui.zoom === 1);
@@ -983,17 +1051,28 @@
       applyHighlightBox($('rvDualHl2'), $('rvDualHlTag2'), wq, '订正卷 · ' + wq.q);
 
       const scrollCompareToQuestion = () => {
-        const vp = $('rvViewport');
-        const p1 = $('rvDualPage1');
-        void vp.offsetHeight;
-        const vpRect = vp.getBoundingClientRect();
-        const p1Rect = p1.getBoundingClientRect();
-        if (!p1Rect.width || !p1Rect.height) return;
-        const boxTopInPage = p1Rect.height * (wq.box.top / 100);
-        const boxH = p1Rect.height * (wq.box.height / 100);
-        const boxTopInContent = vp.scrollTop + (p1Rect.top - vpRect.top) + boxTopInPage;
-        const centerLeft = Math.max(0, Math.round((vp.scrollWidth - vp.clientWidth) / 2));
-        vp.scrollTo({ top: Math.max(0, Math.round(boxTopInContent - (vpRect.height - boxH) / 2)), left: centerLeft, behavior: 'smooth' });
+        const scrollPaneToBox = (scrollId, innerId) => {
+          const sc = $(scrollId);
+          const inner = $(innerId);
+          if (!sc || !inner || inner.hidden) return;
+          void sc.offsetHeight;
+          const scRect = sc.getBoundingClientRect();
+          const inRect = inner.getBoundingClientRect();
+          if (!inRect.width || !inRect.height) return;
+          const boxTopInInner = inRect.height * (wq.box.top / 100);
+          const boxH = inRect.height * (wq.box.height / 100);
+          const boxLeftInInner = inRect.width * (wq.box.left / 100);
+          const boxW = inRect.width * (wq.box.width / 100);
+          const topInContent = sc.scrollTop + (inRect.top - scRect.top) + boxTopInInner;
+          const leftInContent = sc.scrollLeft + (inRect.left - scRect.left) + boxLeftInInner;
+          sc.scrollTo({
+            top: Math.max(0, Math.round(topInContent - (scRect.height - boxH) / 2)),
+            left: Math.max(0, Math.round(leftInContent - (scRect.width - boxW) / 2)),
+            behavior: 'smooth'
+          });
+        };
+        scrollPaneToBox('rvDualScroll1', 'rvDualInner1');
+        scrollPaneToBox('rvDualScroll2', 'rvDualInner2');
       };
 
       const img1 = $('rvDualImg1');
@@ -1363,8 +1442,26 @@
 
   $('rwRosterToggleBtn').addEventListener('click', () => { ui.rosterCollapsed = !ui.rosterCollapsed; renderAll(); });
 
+  let unsubHoverTimer = null;
+  $('rwUnsubWrap').addEventListener('mouseenter', () => {
+    clearTimeout(unsubHoverTimer);
+    if (!ui.unsubPopOpen) {
+      ui.unsubPopOpen = true;
+      renderUnsubPopover();
+    }
+  });
+  $('rwUnsubWrap').addEventListener('mouseleave', () => {
+    clearTimeout(unsubHoverTimer);
+    unsubHoverTimer = setTimeout(() => {
+      if (ui.unsubPopOpen) {
+        ui.unsubPopOpen = false;
+        renderUnsubPopover();
+      }
+    }, 180);
+  });
   $('rwUnsubBtn').addEventListener('click', (e) => {
     e.stopPropagation();
+    clearTimeout(unsubHoverTimer);
     ui.unsubPopOpen = !ui.unsubPopOpen;
     renderUnsubPopover();
   });
@@ -1430,6 +1527,8 @@
   $('rwNextBtn').addEventListener('click', () => stepPrimaryItem(1));
   $('rvPrevPageBtn').addEventListener('click', () => stepPage(-1));
   $('rvNextPageBtn').addEventListener('click', () => stepPage(1));
+  $('rvDockPrevPage').addEventListener('click', () => stepPage(-1));
+  $('rvDockNextPage').addEventListener('click', () => stepPage(1));
   $('rwClosePageBtn').addEventListener('click', () => {
     if (qs.get('embed') === '1' && window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'duxue-subpage-close' }, '*');
@@ -1470,7 +1569,6 @@
   $('rvFillWidthBtn').addEventListener('click', () => { ui.fitMode = 'fill'; ui.zoom = 1; ui.rotate = 0; saveAssignmentZoom(); refreshCenterOnly(); });
   $('rvZoomIn').addEventListener('click', () => { ui.fitMode = 'fill'; ui.zoom = Math.min(1.8, +(ui.zoom + 0.15).toFixed(2)); saveAssignmentZoom(); refreshCenterOnly(); });
   $('rvZoomOut').addEventListener('click', () => { ui.zoom = Math.max(0.7, +(ui.zoom - 0.15).toFixed(2)); saveAssignmentZoom(); refreshCenterOnly(); });
-  $('rvRotate').addEventListener('click', () => { ui.rotate = (ui.rotate + 90) % 360; refreshCenterOnly(); });
   $('rvResetView').addEventListener('click', () => {
     ui.fitMode = 'fit'; ui.zoom = 1; ui.rotate = 0; ui.activeWrongIdx = -1;
     saveAssignmentZoom();
@@ -1480,13 +1578,24 @@
 
   (function initPan() {
     const vp = $('rvViewport');
-    let pan = false, sx = 0, sy = 0, sl = 0, st = 0;
+    let panTarget = null, sx = 0, sy = 0, sl = 0, st = 0;
     vp.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
-      pan = true; sx = e.clientX; sy = e.clientY; sl = vp.scrollLeft; st = vp.scrollTop; vp.classList.add('dragging');
+      const paneScroll = vp.classList.contains('is-compare-mode') ? e.target.closest('.rw-pane-scroll') : null;
+      panTarget = paneScroll || (vp.classList.contains('is-compare-mode') ? null : vp);
+      if (!panTarget) return;
+      sx = e.clientX; sy = e.clientY; sl = panTarget.scrollLeft; st = panTarget.scrollTop;
+      panTarget.classList.add('dragging');
     });
-    window.addEventListener('mousemove', (e) => { if (!pan) return; vp.scrollLeft = sl - (e.clientX - sx); vp.scrollTop = st - (e.clientY - sy); });
-    window.addEventListener('mouseup', () => { pan = false; vp.classList.remove('dragging'); });
+    window.addEventListener('mousemove', (e) => {
+      if (!panTarget) return;
+      panTarget.scrollLeft = sl - (e.clientX - sx);
+      panTarget.scrollTop = st - (e.clientY - sy);
+    });
+    window.addEventListener('mouseup', () => {
+      if (panTarget) panTarget.classList.remove('dragging');
+      panTarget = null;
+    });
   })();
 
   // 评语管理（最多 10 条）
@@ -1533,6 +1642,17 @@
   }
   $('rvAddCmtBtn').addEventListener('click', addNewQuickComment);
   $('rvNewCmtInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNewQuickComment(); } });
+  $('rvResetCmtBtn').addEventListener('click', () => { $('cmtResetMask').hidden = false; });
+  $('cmtResetClose').addEventListener('click', () => { $('cmtResetMask').hidden = true; });
+  $('cmtResetCancel').addEventListener('click', () => { $('cmtResetMask').hidden = true; });
+  $('cmtResetMask').addEventListener('click', (e) => { if (e.target === $('cmtResetMask')) $('cmtResetMask').hidden = true; });
+  $('cmtResetConfirm').addEventListener('click', () => {
+    state.quickComments = S.QUICK_COMMENTS.map((c) => ({ text: c.text, tone: c.tone }));
+    persist();
+    $('cmtResetMask').hidden = true;
+    renderQuickCommentSection($('rvCommentInput').value);
+    toast('已恢复系统默认 8 条快捷评语');
+  });
 
   document.addEventListener('click', (e) => {
     const anchor = e.target.closest('[data-anchor-idx]');
@@ -1546,8 +1666,14 @@
       const idx = parts.indexOf(v);
       if (idx >= 0) parts.splice(idx, 1);
       else parts.push(v);
-      box.value = parts.join('；');
+      const nextVal = parts.join('；');
+      if (nextVal.length > 30) {
+        toast('评语最多 30 字，请精简后再添加');
+        return;
+      }
+      box.value = nextVal;
       renderQuickCommentSection(box.value);
+      saveGradedCommentIfChanged(true);
       return;
     }
 
@@ -1556,6 +1682,7 @@
   });
 
   $('rvCommentInput').addEventListener('input', (e) => { renderQuickCommentSection(e.target.value); });
+  $('rvCommentInput').addEventListener('blur', () => { saveGradedCommentIfChanged(true); });
 
   // 异常题卡弹窗事件
   $('anomModalClose').addEventListener('click', closeAnomalyModal);

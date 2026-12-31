@@ -2,7 +2,7 @@
    V2 跨标签页共享数据层（最终版：A/B/C/D 一键定级 + 校级抽查比例）
    ========================================================= */
 (function () {
-  const STORE_KEY = 'duxue.correction.v2.state.final';
+  const STORE_KEY = 'duxue.correction.v2.state.final2';
 
   const QUICK_COMMENTS = [
     { text: '订正认真，过程完整', tone: 'pos' },
@@ -97,6 +97,7 @@
             parsed._u2AnomV1 = true;
             parsed._richRosterV2 = true;
             parsed._spotDefault100V3 = true;
+            parsed._u3PresetDoneV4 = true;
             parsed.schoolSpotRatio = 1;
             parsed.historyAssignments = fresh.historyAssignments;
             saveState(parsed, true);
@@ -104,14 +105,25 @@
             const fresh = window.DEMO_DATA_FACTORY();
             parsed.schoolSpotRatio = 1;
             parsed.historyAssignments = fresh.historyAssignments;
-            // 同步补齐未加入课程作业的校级考核标记
+            // 同步补齐未加入课程作业的校级考核标记，并升级 u3 预置为 100% 已评达标态
             if (Array.isArray(parsed.unlinkedAssignments)) {
               parsed.unlinkedAssignments.forEach((u) => {
                 if (typeof u.inSchoolScope !== 'boolean') u.inSchoolScope = u.id !== 'u2';
               });
+              const freshU3 = fresh.unlinkedAssignments && fresh.unlinkedAssignments.find((u) => u.id === 'u3');
+              const curU3 = parsed.unlinkedAssignments.find((u) => u.id === 'u3');
+              if (freshU3 && curU3) curU3.students = freshU3.students;
             }
             parsed._spotDefault100V3 = true;
+            parsed._u3PresetDoneV4 = true;
             if (typeof parsed.enableRandomSpot !== 'boolean') parsed.enableRandomSpot = false;
+            saveState(parsed, true);
+          } else if (!parsed._u3PresetDoneV4 && window.DEMO_DATA_FACTORY) {
+            const fresh = window.DEMO_DATA_FACTORY();
+            const freshU3 = fresh.unlinkedAssignments && fresh.unlinkedAssignments.find((u) => u.id === 'u3');
+            const curU3 = Array.isArray(parsed.unlinkedAssignments) && parsed.unlinkedAssignments.find((u) => u.id === 'u3');
+            if (freshU3 && curU3) curU3.students = freshU3.students;
+            parsed._u3PresetDoneV4 = true;
             saveState(parsed, true);
           }
           if (typeof parsed.enableRandomSpot !== 'boolean') parsed.enableRandomSpot = false;
@@ -121,6 +133,9 @@
       }
     } catch (e) { /* ignore storage parse issues */ }
     const fresh = window.DEMO_DATA_FACTORY();
+    fresh._richRosterV2 = true;
+    fresh._spotDefault100V3 = true;
+    fresh._u3PresetDoneV4 = true;
     if (typeof fresh.schoolCorrectionServiceEnabled !== 'boolean') fresh.schoolCorrectionServiceEnabled = true;
     saveState(fresh, true);
     return fresh;
@@ -146,6 +161,9 @@
 
   function resetState() {
     const fresh = window.DEMO_DATA_FACTORY();
+    fresh._richRosterV2 = true;
+    fresh._spotDefault100V3 = true;
+    fresh._u3PresetDoneV4 = true;
     saveState(fresh, false);
     return fresh;
   }
@@ -231,7 +249,10 @@
     const submitted = students.filter(isSubmittedCorr);
     if (!submitted.length) return [];
     if (r >= 1) return submitted.map((s) => s.id);
-    const target = Math.max(1, Math.ceil(submitted.length * r));
+    const ratioPct = Math.round(r * 100);
+    const target = ratioPct >= 100
+      ? submitted.length
+      : Math.max(1, Math.floor((submitted.length * ratioPct + 99) / 100));
     // 用学生 ID 做稳定哈希排序，保证刷新页面或定级后抽查名单不乱跳
     const hash = (str) => {
       let h = 2166136261;
@@ -272,6 +293,7 @@
     // 去重累加口径：无论随机抽查还是逐份检查，只要评的是不同学生即累加进达标数
     const spotDone = gradedList.length;
     const spotMet = spotTotal === 0 || spotDone >= spotTotal;
+    const targetMet = submittedList.length > 0 && spotDone >= spotTotal;
     const spotRate = spotTotal ? Math.min(100, Math.round((spotDone / spotTotal) * 100)) : 100;
 
     return {
@@ -292,9 +314,10 @@
       spotTotal,
       spotDone,
       spotMet,
+      targetMet,
       spotRate,
       submitRate: needList.length ? Math.round((submittedList.length / needList.length) * 100) : 100,
-      reviewRate: submittedList.length ? Math.round((gradedList.length / submittedList.length) * 100) : 100
+      reviewRate: submittedList.length ? Math.floor((gradedList.length * 100) / submittedList.length) : 0
     };
   }
 
@@ -323,11 +346,13 @@
   }
 
   function buildCorrStampHtml(gradeLevel, comment) {
+    if (gradeLevel === 'pending') {
+      return '<span class="cps-text">已订正</span>';
+    }
     if (!gradeLevel || !GRADE_META[gradeLevel]) return '';
     const cmt = String(comment || '').trim();
-    const detail = cmt ? ('订正评语：' + escHtml(cmt)) : escHtml(GRADE_META[gradeLevel].desc);
-    return '<span class="cps-grade">' + escHtml(gradeLevel) + '</span>' +
-      '<span class="cps-text">' + detail + '</span>';
+    const text = cmt ? ('订正 ' + escHtml(gradeLevel) + '，评语：' + escHtml(cmt)) : ('订正 ' + escHtml(gradeLevel));
+    return '<span class="cps-text">' + text + '</span>';
   }
 
   function applyCorrStamp(el, show, gradeLevel, comment, extraClass) {
@@ -520,12 +545,23 @@
     return true;
   }
 
+  function formatStudentDemoLabel(stu) {
+    if (!stu) return '';
+    if (stu.status === 'graded' && stu.gradeLevel && GRADE_META[stu.gradeLevel]) {
+      return stu.name + '（订正 ' + GRADE_META[stu.gradeLevel].fullLabel + '）';
+    }
+    if (stu.status === 'pending') return stu.name + '（已订正 · 未评）';
+    if (stu.status === 'exempt') return stu.name + '（满分 · 无需订正）';
+    return stu.name + '（未交订正）';
+  }
+
   window.V2Store = {
     STORE_KEY,
     QUICK_COMMENTS,
     GRADE_META,
     formatNowExact,
     normalizeTime,
+    formatStudentDemoLabel,
     loadState,
     saveState,
     resetState,

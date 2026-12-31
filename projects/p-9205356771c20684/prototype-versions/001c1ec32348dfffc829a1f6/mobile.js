@@ -14,6 +14,7 @@
   if (isEmbed) document.body.classList.add('is-embed');
 
   let role = qs.get('role') === 'student' ? 'student' : 'teacher';
+  let stuDevice = qs.get('device') === 'pad' ? 'pad' : 'phone'; // phone | pad
   let activeView = role === 'student' ? 's4' : 't1'; // t1 | t3 | t2 | tpaper | s4 | s6 | spaper | s5
 
   // 教师端状态
@@ -36,7 +37,7 @@
   let tpBackTarget = 't3';
 
   // 学生端状态
-  let demoStudentId = 's6';
+  let demoStudentId = 's7';
   let s4Filter = 'all'; // all | attention | submitted | good
   let s4FilterOpen = false;
   let sHwIndex = 0;
@@ -103,8 +104,8 @@
   function statusShortText(s) {
     if (!s) return '';
     if (s.status === 'graded' && s.gradeLevel) return '订正 ' + s.gradeLevel;
-    if (s.status === 'pending') return '未评';
-    if (s.status === 'unsubmitted') return '未交';
+    if (s.status === 'pending') return '订正未评';
+    if (s.status === 'unsubmitted') return '未交订正';
     if (s.status === 'exempt') return '满分';
     return s.status;
   }
@@ -323,7 +324,7 @@
       return {
         cls: 'grade-' + gm.level.toLowerCase(),
         short: '订正 ' + gm.level,
-        full: '订正等级：' + gm.fullLabel
+        full: '订正等级：' + gm.level
       };
     }
     if (it.status === 'pending') {
@@ -346,13 +347,21 @@
   }
 
   function renderChrome() {
-    document.querySelectorAll('.mob-role-btn').forEach((btn) => {
+    document.querySelectorAll('.mob-role-btn[data-mob-role]').forEach((btn) => {
       const on = btn.getAttribute('data-mob-role') === role;
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', String(on));
     });
-    $('mobStuPickerWrap').hidden = role !== 'student';
-    $('mobStuSelect').value = demoStudentId;
+    $('mobStuPickerWrap').hidden = role !== 'student' || activeView === 's4';
+    const mobSel = $('mobStuSelect');
+    if (mobSel) {
+      const cls6 = (state.classes && state.classes['高二(6)班']) || [];
+      ['s7', 's9', 's5', 's6', 's1', 's10', 's13'].forEach((sid, idx) => {
+        const s = cls6.find((x) => x.id === sid);
+        if (s && mobSel.options[idx]) mobSel.options[idx].textContent = S.formatStudentDemoLabel(s);
+      });
+      mobSel.value = demoStudentId;
+    }
     const rsBtn = $('mobRandomSpotToggle');
     if (rsBtn) {
       const rsOn = Boolean(state.enableRandomSpot);
@@ -378,6 +387,23 @@
         '<span>' + n.label + '</span><span class="ori-tag">' + n.ori + '</span>' +
       '</button>'
     ).join('');
+
+    $('mobStuDeviceSwitch').hidden = role !== 'student';
+    document.querySelectorAll('[data-stu-device]').forEach((btn) => {
+      const on = btn.getAttribute('data-stu-device') === stuDevice;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    const showPad = role === 'student' && stuDevice === 'pad';
+    $('mobPadEmbedWrap').hidden = !showPad;
+    $('mobQuickNav').hidden = showPad;
+    $('phoneFrame').hidden = showPad;
+    $('mobStuPickerWrap').hidden = role !== 'student' || showPad || activeView === 's4';
+    if (showPad) {
+      const iframe = $('mobPadIframe');
+      if (!iframe.getAttribute('src')) iframe.setAttribute('src', 'pad.html?embed=1');
+      return;
+    }
 
     const isLandscape = activeView === 't2'
       || activeView === 's5'
@@ -569,10 +595,10 @@
       const spotCnt = S.getSpotCheckIds(allStudents, state.schoolSpotRatio).length;
       $('t2SpotToggleLbl').textContent = t2CheckMode === 'spot' ? ('随机(' + spotCnt + ')') : ('逐份(' + stats.submittedCorr + ')');
     }
-    gp.classList.toggle('met', stats.spotMet);
+    gp.classList.toggle('met', stats.targetMet);
     gp.textContent = stats.spotTotal === 0
       ? ('目标 ' + ratioPct + '% · 暂无')
-      : (stats.spotMet
+      : (stats.targetMet
           ? ('目标 ' + ratioPct + '% · ' + stats.spotDone + '/' + stats.spotTotal + ' ✓')
           : ('目标 ' + ratioPct + '% · ' + stats.spotDone + '/' + stats.spotTotal));
 
@@ -585,7 +611,7 @@
       t2DraftComment = (latest0 && latest0.comment) || '';
     }
 
-    const t2GradeShort = (s) => (s.status === 'graded' && s.gradeLevel ? s.gradeLevel : statusShortText(s));
+    const t2GradeShort = (s) => (s.status === 'graded' && s.gradeLevel ? s.gradeLevel : (s.status === 'pending' ? '未评' : statusShortText(s)));
     $('t2StuList').innerHTML = list.length ? list.map((s) =>
       '<div class="t2-stu-tile ' + (s.id === t2StuId ? 'active' : '') + '" data-t2-stu="' + s.id + '">' +
         '<div class="t2-stu-tile-top">' + S.escHtml(s.name) + '</div>' +
@@ -668,8 +694,14 @@
 
   function renderT2CommentChips() {
     const val = $('t2CommentInput').value || '';
+    const lenEl = $('t2CmtLen');
+    if (lenEl) {
+      lenEl.textContent = val.length + '/30';
+      lenEl.classList.toggle('is-full', val.length >= 30);
+    }
+    const parts = val.split(/[；;]/).map((x) => x.trim()).filter(Boolean);
     $('t2QuickCommentList').innerHTML = S.getQuickComments(state).map((c) => {
-      const sel = val.includes(c.text);
+      const sel = parts.includes(c.text);
       return '<button type="button" class="mob-qchip ' + c.tone + (sel ? ' selected' : '') + '" data-t2-qcmt="' + S.escHtml(c.text) + '">' + S.escHtml(c.text) + '</button>';
     }).join('');
   }
@@ -735,9 +767,9 @@
 
     $('tpMainImg').src = (tpVersion === 'corrected' && latest) ? latest.img : stu.initialImg;
     $('tpMarksSvg').innerHTML = tpShowMarks ? buildMarksSvg(stu.score, stu.wrongQuestions, 1) : '';
-    S.applyCorrStamp($('tpCorrStamp'), tpVersion === 'corrected' && stu.status === 'graded' && Boolean(stu.gradeLevel), stu.gradeLevel, latest && latest.comment, 'compact');
+    S.applyCorrStamp($('tpCorrStamp'), Boolean(latest) && Boolean(stu.gradeLevel || stu.status === 'pending'), stu.gradeLevel || 'pending', latest && latest.comment, 'compact');
     $('tpMarksBtn').classList.toggle('on', tpShowMarks);
-    $('tpMarksBtn').textContent = tpShowMarks ? '痕迹:开' : '痕迹:关';
+    $('tpMarksBtn').setAttribute('aria-checked', String(tpShowMarks));
 
     const idx = list.findIndex((s) => s.id === stu.id);
     $('tpPrevStuBtn').disabled = idx <= 0;
@@ -808,11 +840,9 @@
     } else {
       card.hidden = false;
       card.className = 's6-corr-card ' + badge.cls;
-      const timeStr = hw.latest && hw.latest.time ? S.normalizeTime(hw.latest.time) : '';
-      const timeHtml = timeStr ? ('<span class="s6-corr-time">' + S.escHtml(timeStr) + '</span>') : '';
       const cmtHtml = hw.latest?.comment ? ('<span>' + S.escHtml(hw.latest.comment) + '</span>') : '';
       card.innerHTML =
-        '<div><strong>' + S.escHtml(badge.full) + timeHtml + '</strong>' + cmtHtml + '</div>' +
+        '<div><strong>' + S.escHtml(badge.full) + '</strong>' + cmtHtml + '</div>' +
         '<button type="button" class="s6-corr-view-btn" id="s6OpenCorrPaperBtn">看订正卷</button>';
     }
 
@@ -886,14 +916,10 @@
     }
 
     const fb = $('spFeedbackStrip');
-    if (hasCorr && spVersion === 'corrected' && hw.latest) {
-      const tStr = hw.latest.time ? S.normalizeTime(hw.latest.time) : '';
-      const parts = [];
-      if (tStr) parts.push('订正提交：' + tStr);
-      if (hw.latest.comment) parts.push('老师评语：' + hw.latest.comment);
-      fb.hidden = parts.length === 0;
+    if (hasCorr && spVersion === 'corrected' && hw.latest && hw.latest.comment) {
+      fb.hidden = false;
       fb.className = 'sp-feedback-strip ' + (badge ? badge.cls : 'pending');
-      fb.textContent = parts.join(' ｜ ');
+      fb.textContent = '老师评语：' + hw.latest.comment;
     } else {
       fb.hidden = true;
     }
@@ -904,9 +930,9 @@
     $('spMainImg').src = (spVersion === 'corrected' && hasCorr) ? corrImg : initImg;
     $('spMarksSvg').setAttribute('viewBox', isPage2 ? '0 0 667 1044' : '0 0 667 1024');
     $('spMarksSvg').innerHTML = spShowMarks ? buildMarksSvg(hw.scoreVal, hw.wrongQuestions, isPage2 ? 2 : 1) : '';
-    S.applyCorrStamp($('spCorrStamp'), spVersion === 'corrected' && hasCorr && !isPage2 && Boolean(hw.gradeLevel), hw.gradeLevel, hw.latest && hw.latest.comment, 'compact');
+    S.applyCorrStamp($('spCorrStamp'), hasCorr && !isPage2 && Boolean(hw.gradeLevel || hw.status === 'pending'), hw.gradeLevel || 'pending', hw.latest && hw.latest.comment, 'compact');
     $('spMarksBtn').classList.toggle('on', spShowMarks);
-    $('spMarksBtn').textContent = spShowMarks ? '痕迹:开' : '痕迹:关';
+    $('spMarksBtn').setAttribute('aria-checked', String(spShowMarks));
     $('spPrevPageBtn').disabled = spPageIdx <= 0;
     $('spNextPageBtn').disabled = spPageIdx >= 1;
     $('spPagePill').textContent = (spPageIdx + 1) + ' / 2';
@@ -939,7 +965,7 @@
     $('s5BookRightImg').src = (isCorr && !hw.partialFallback) ? 'assets/sheet-full-page-2.jpg' : 'assets/sheet-full-page-2-initial.jpg';
     $('s5MarksLeft').innerHTML = s5ShowMark ? buildMarksSvg(hw.scoreVal, hw.wrongQuestions, 1) : '';
     $('s5MarksRight').innerHTML = s5ShowMark ? buildMarksSvg(hw.scoreVal, hw.wrongQuestions, 2) : '';
-    S.applyCorrStamp($('s5CorrStamp'), isCorr && Boolean(hw.gradeLevel), hw.gradeLevel, hw.latest && hw.latest.comment, 'compact');
+    S.applyCorrStamp($('s5CorrStamp'), hasCorr && Boolean(hw.gradeLevel || hw.status === 'pending'), hw.gradeLevel || 'pending', hw.latest && hw.latest.comment, 'compact');
     $('s5FallbackTag').hidden = !(isCorr && hw.partialFallback);
     $('s5Desk').classList.toggle('zoomed', s5Zoomed);
     $('s5Book').classList.toggle('zoomed', s5Zoomed);
@@ -952,7 +978,8 @@
     });
     // 最终版：原卷与订正卷均支持开关批阅痕迹
     $('s5MarkBtn').hidden = false;
-    $('s5MarkBtn').textContent = s5ShowMark ? '批阅痕迹：开' : '批阅痕迹：关';
+    $('s5MarkBtn').classList.toggle('on', s5ShowMark);
+    $('s5MarkBtn').setAttribute('aria-checked', String(s5ShowMark));
 
     $('s5PrevHwBtn').disabled = sHwIndex <= 0;
     $('s5NextHwBtn').disabled = sHwIndex >= items.length - 1;
@@ -990,7 +1017,7 @@
   }
 
   /* ==================== 事件绑定 ==================== */
-  document.querySelectorAll('.mob-role-btn').forEach((btn) => {
+  document.querySelectorAll('.mob-role-btn[data-mob-role]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const r = btn.getAttribute('data-mob-role');
       setRoleAndView(r, r === 'student' ? 's4' : 't1');
@@ -1217,14 +1244,27 @@
     const idx = parts.indexOf(v);
     if (idx >= 0) parts.splice(idx, 1);
     else parts.push(v);
-    $('t2CommentInput').value = parts.join('；');
+    const nextVal = parts.join('；');
+    if (nextVal.length > 30) {
+      toast('评语最多 30 字');
+      return;
+    }
+    $('t2CommentInput').value = nextVal;
     renderT2CommentChips();
   });
   $('t2CommentSave').addEventListener('click', () => {
-    t2DraftComment = $('t2CommentInput').value.trim();
+    t2DraftComment = $('t2CommentInput').value.trim().slice(0, 30);
     $('t2CommentMask').hidden = true;
-    renderT2();
-    toast(t2DraftComment ? '已暂存评语，点 A/B/C/D 一并保存' : '已清空评语');
+    const stu = getT2Students().find((s) => s.id === t2StuId);
+    if (stu && stu.status === 'graded' && stu.rounds && stu.rounds.length) {
+      stu.rounds[stu.rounds.length - 1].comment = t2DraftComment;
+      persist();
+      renderT2();
+      toast('评语已保存');
+    } else {
+      renderT2();
+      toast(t2DraftComment ? '已暂存评语，点 A/B/C/D 一并保存' : '已清空评语');
+    }
   });
 
   // 教师 App 纯查看原卷
@@ -1338,7 +1378,6 @@
     pop.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
         '<b>' + S.escHtml(badge ? badge.full : '已订正') + '</b>' +
-        '<span style="font-size:11px;color:#64748b;">' + S.escHtml(S.normalizeTime(hw.latest?.time || '')) + '</span>' +
       '</div>' +
       (hw.latest?.comment ? '<div>' + S.escHtml(hw.latest.comment) + '</div>' : '<div style="color:#94a3b8;">暂无评语</div>');
   });
@@ -1359,6 +1398,15 @@
       $('s5DrawerMask').hidden = true;
       renderS5();
     }
+  });
+
+  document.querySelectorAll('[data-stu-device]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-stu-device');
+      if (next === stuDevice) return;
+      stuDevice = next;
+      renderChrome();
+    });
   });
 
   document.addEventListener('click', (e) => {

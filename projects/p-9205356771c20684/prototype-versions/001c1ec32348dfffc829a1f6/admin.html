@@ -1,11 +1,254 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-proto-page="review" data-proto-state="default" data-proto-preview="web">
+<!doctype html>
+<html lang="zh-CN" data-proto-state="default">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>作业订正评阅</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中台 · 作业二次扫描订正</title>
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="review.css">
+<style>
+  .demo-bar .demo-tab, .demo-bar .demo-btn { white-space: nowrap; flex-shrink: 0; }
+  /* 中台批阅教务相关后台（新教育管理后台 · 教务 / 批阅 · 扫描管理） */
+  .admin-app { display: flex; flex-direction: column; min-height: calc(100vh - 46px); background: #f0f2f5; }
+  .admin-topbar {
+    height: 48px; flex-shrink: 0; background: #001529; color: rgba(255,255,255,.78);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 0;
+    border-bottom: 1px solid rgba(255,255,255,.08); gap: 12px;
+  }
+  .admin-top-left { display: flex; align-items: center; min-width: 0; height: 100%; }
+  .admin-top-brand {
+    width: 210px; flex-shrink: 0; height: 100%; padding: 0 18px;
+    display: flex; align-items: center; gap: 9px; color: #fff; font-size: 15px; font-weight: 700;
+    border-right: 1px solid rgba(255,255,255,.08);
+  }
+  .admin-top-nav { display: flex; align-items: center; height: 100%; overflow-x: auto; }
+  .admin-top-btn {
+    height: 100%; border: 0; background: transparent; color: rgba(255,255,255,.72);
+    padding: 0 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: background .12s, color .12s;
+  }
+  .admin-top-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .admin-top-btn.active { background: #1890ff; color: #fff; font-weight: 600; }
+  .admin-top-user { font-size: 12.5px; color: rgba(255,255,255,.88); white-space: nowrap; flex-shrink: 0; }
+  .admin-body { display: flex; flex: 1; min-height: 0; }
+  .admin-sidebar {
+    width: 210px; flex-shrink: 0; background: #001529; color: rgba(255,255,255,.72);
+    display: flex; flex-direction: column; font-size: 13px; user-select: none;
+  }
+  .admin-nav-item.sm { height: 36px; padding: 0 18px 0 28px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-scan-tabs {
+    display: flex; align-items: center; gap: 6px; padding-bottom: 2px;
+  }
+  .admin-scan-tab {
+    padding: 5px 12px; border-radius: 3px; font-size: 12px; color: #475569;
+    background: #fff; border: 1px solid #d9d9d9; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .admin-scan-tab.active { color: #1890ff; border-color: #91caff; background: #e6f4ff; font-weight: 600; }
+  .admin-scan-filter-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; font-size: 12.5px;
+  }
+  .admin-sf-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .admin-sf-item.span-2 { grid-column: span 2; }
+  .admin-sf-lbl { color: #475569; white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+  .admin-sf-ctrl {
+    flex: 1; min-width: 0; height: 29px; padding: 0 8px; border: 1px solid #d9d9d9;
+    border-radius: 4px; background: #fff; color: #334155; font-size: 12px; outline: 0;
+  }
+  .admin-sf-ctrl:focus { border-color: #1890ff; }
+  .admin-sf-item.is-new .admin-sf-lbl { color: #1d4ed8; font-weight: 700; }
+  .admin-sf-item.is-new .admin-sf-ctrl { border-color: #60a5fa; background: #eff6ff; color: #1e3a8a; font-weight: 600; }
+  .admin-scan-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .admin-scan-bar-left { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #1e293b; }
+  .admin-scan-bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .admin-scan-tbl-wrap { overflow-x: auto; border: 1px solid #e8ecf2; border-radius: 4px; }
+  .admin-scan-tbl { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1260px; }
+  .admin-scan-tbl th, .admin-scan-tbl td {
+    padding: 8px 10px; border-bottom: 1px solid #edf0f6; text-align: left; white-space: nowrap; color: #334155;
+  }
+  .admin-scan-tbl th { background: #f8fafc; color: #475569; font-weight: 700; position: sticky; top: 0; }
+  .admin-scan-tbl th.is-new-col { background: #eff6ff; color: #1d4ed8; }
+  .admin-scan-tbl td.is-new-col { background: #fafcff; }
+  .admin-scan-tbl tr:hover td { background: #f5f9ff; }
+  .admin-scene-tag {
+    display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px;
+    font-size: 11.5px; font-weight: 600; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;
+  }
+  .admin-scene-tag.is-corr { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+  .admin-ai-badge {
+    display: inline-block; padding: 0 4px; margin-right: 4px; border-radius: 3px;
+    font-size: 10px; font-weight: 700; background: #e6f4ff; color: #1677ff; border: 1px solid #91caff;
+  }
+  .admin-pager {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding-top: 12px; font-size: 12.5px; color: #475569;
+  }
+  .admin-pg-btn {
+    min-width: 28px; height: 28px; padding: 0 8px; border-radius: 4px;
+    border: 1px solid #d9d9d9; background: #fff; color: #334155; font-size: 12px; cursor: pointer;
+  }
+  .admin-pg-btn:hover:not(:disabled) { border-color: #1890ff; color: #1890ff; }
+  .admin-pg-btn.active { border-color: #1890ff; background: #1890ff; color: #fff; font-weight: 600; }
+  .admin-pg-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .admin-brand {
+    height: 54px; padding: 0 18px; display: flex; align-items: center; gap: 9px;
+    color: #fff; font-size: 15px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .admin-brand-ic {
+    width: 24px; height: 24px; border-radius: 6px; background: #1890ff; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+  }
+  .admin-nav-group {
+    padding: 12px 18px 8px; color: #fff; font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .admin-nav-item {
+    height: 40px; padding: 0 28px; display: flex; align-items: center; cursor: pointer;
+    transition: background .12s, color .12s;
+  }
+  .admin-nav-item:hover { color: #fff; background: rgba(255,255,255,.06); }
+  .admin-nav-item.active { background: #1890ff; color: #fff; font-weight: 600; }
+  .admin-main { flex: 1; min-width: 0; padding: 16px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
+  .admin-card {
+    background: #fff; border-radius: 6px; border: 1px solid #e8ecf2; padding: 16px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  }
+  .admin-flags-row { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; font-size: 13px; color: #334155; }
+  .admin-sec-hd {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 14px; font-weight: 700; color: #1e293b;
+  }
+  .admin-sec-hd::before { content: ''; width: 3.5px; height: 15px; border-radius: 2px; background: #1890ff; }
+  .admin-sec-tag {
+    font-size: 11px; font-weight: 600; color: #d97706; background: #fffbeb;
+    border: 1px solid #fde68a; border-radius: 4px; padding: 1px 7px;
+  }
+  .admin-sec-sub { font-size: 12px; font-weight: 400; color: #94a3b8; }
+  .admin-biz-row { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; font-size: 12.5px; color: #475569; }
+  .admin-biz-inp {
+    height: 30px; padding: 0 10px; border: 1px solid #d9d9d9; border-radius: 4px;
+    background: #fafafa; color: #334155; font-size: 12.5px; width: 130px;
+  }
+  .admin-svc-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px;
+  }
+  .admin-svc-item {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+    font-size: 13px; color: #334155;
+  }
+  .admin-svc-item.is-highlight {
+    padding: 6px 10px; margin: -6px -10px; border-radius: 8px;
+    background: #f5f3ff; border: 1.5px solid #c4b5fd; font-weight: 700; color: #1e293b;
+  }
+  .admin-switch {
+    position: relative; width: 64px; height: 24px; border-radius: 99px; border: 0;
+    background: #cbd5e1; color: #fff; font-size: 11px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; padding: 0 8px;
+    transition: background .16s ease; flex-shrink: 0;
+  }
+  .admin-switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22);
+    transition: left .16s ease;
+  }
+  .admin-switch .asw-txt { margin-left: auto; }
+  .admin-switch.on { background: #1890ff; }
+  .admin-switch.on::after { left: 43px; }
+  .admin-switch.on .asw-txt { margin-left: 0; margin-right: auto; }
+  .admin-switch.readonly { opacity: .68; cursor: default; }
+  .admin-corr-note {
+    margin-top: 16px; padding: 12px 14px; border-radius: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    font-size: 12.5px; color: #475569; line-height: 1.6;
+  }
+  .admin-corr-note.is-off { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+  .admin-corr-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .admin-subtabs {
+    display: inline-flex; gap: 4px; border-bottom: 1px solid #e2e8f0; width: 100%; margin-bottom: 12px;
+  }
+  .admin-stab {
+    padding: 7px 14px; font-size: 13px; font-weight: 600; color: #64748b;
+    border-bottom: 2px solid transparent; cursor: pointer; background: transparent; border-top: 0; border-left: 0; border-right: 0;
+  }
+  .admin-stab.active { color: #1890ff; border-bottom-color: #1890ff; }
+  .admin-role-form { display: flex; flex-direction: column; gap: 14px; font-size: 13px; color: #334155; }
+  .admin-rf-row { display: grid; grid-template-columns: 118px 1fr; align-items: flex-start; gap: 12px; }
+  .admin-rf-lbl { text-align: right; color: #475569; font-weight: 600; padding-top: 4px; white-space: nowrap; }
+  .admin-rf-lbl em { color: #ef4444; font-style: normal; margin-right: 2px; }
+  .admin-role-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .admin-rchip {
+    padding: 3px 9px; border-radius: 4px; background: #f5f7fa; border: 1px solid #e2e8f0;
+    color: #94a3b8; font-size: 12px;
+  }
+  .admin-rchip.active { background: #e6f4ff; border-color: #91caff; color: #1677ff; font-weight: 700; }
+  .admin-school-box {
+    padding: 5px 10px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff;
+    display: inline-flex; align-items: center; gap: 8px; min-width: 240px;
+  }
+  .admin-school-tag {
+    padding: 1px 8px; border-radius: 3px; background: #f1f5f9; border: 1px solid #dce3ef; font-size: 12px; color: #334155;
+  }
+  .admin-cfg-checks { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; padding-top: 3px; }
+  .admin-chk {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; cursor: default;
+  }
+  .admin-chk input { width: 15px; height: 15px; accent-color: #1890ff; }
+  .admin-chk.is-corr {
+    padding: 4px 10px; margin: -4px 0; border-radius: 6px; cursor: pointer;
+    background: #fff1f2; border: 1.5px solid #fda4af; color: #be123c; font-weight: 700;
+  }
+  .admin-chk.is-corr.is-on { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; }
+  .admin-menu-box {
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; background: #fafbfe;
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .admin-mtag {
+    padding: 2px 8px; border-radius: 4px; background: #ffffff; border: 1px solid #dce3ef;
+    font-size: 12px; color: #475569;
+  }
+  .admin-mtag.is-new {
+    background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; font-weight: 700;
+  }
+  .admin-mtag.is-new[hidden] { display: none !important; }
+  .admin-menu-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .admin-menu-tbl th, .admin-menu-tbl td {
+    padding: 9px 12px; border-bottom: 1px solid #edf0f6; text-align: left;
+  }
+  .admin-menu-tbl th { background: #f8fafc; color: #475569; font-weight: 700; }
+  .admin-menu-tbl tr.is-new-row { background: #eff6ff; }
+  .admin-menu-tbl tr.is-new-row td:first-child { font-weight: 700; color: #1d4ed8; }
+  .admin-indent-1 { padding-left: 26px !important; }
+  .admin-indent-2 { padding-left: 48px !important; }
+  .admin-op-links { color: #1890ff; display: inline-flex; gap: 8px; font-size: 12px; }
+  .admin-op-btn { border: 0; background: transparent; color: #1890ff; font-size: 12.5px; cursor: pointer; padding: 0; }
+  .admin-op-btn:hover { text-decoration: underline; }
+  .admin-op-btn.del { color: #ef4444; }
+  /* 个性化角色管理 · 编辑角色弹窗（还原新教育管理后台弹窗形态） */
+  .admin-modal-mask {
+    position: fixed; inset: 46px 0 0 0; z-index: 45;
+    background: rgba(15, 23, 42, .46);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .admin-modal-mask[hidden] { display: none !important; }
+  .admin-role-modal {
+    width: min(860px, 94vw); max-height: calc(100vh - 96px);
+    background: #ffffff; border-radius: 6px;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .32);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .admin-rm-hd {
+    padding: 14px 20px; border-bottom: 1px solid #edf0f6;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 700; color: #1e293b;
+  }
+  .admin-rm-bd { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .admin-rm-ft {
+    padding: 12px 20px; border-top: 1px solid #edf0f6;
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: #fafbfe;
+  }
+
+</style>
 <script data-prototype-owned data-proto-hotspot-bootstrap data-proto-review="hotspots">
 /* 点击空白时短暂提示本次需求范围内的真实交互；未声明范围时不扫描整页。 */
 (() => {
@@ -332,385 +575,628 @@
 </script>
 </head>
 <body>
-  <div class="rw-app">
-    <!-- 顶部通栏：左侧=返回 + 评阅维度切换(按作业|按学生) + 上下文/筛选；右侧=学校目标或当前学生进度 -->
-    <header class="rw-topbar">
-      <div class="rw-top-left">
-        <button type="button" class="rw-back-link" id="rwClosePageBtn">‹ 返回</button>
-        <span class="rw-top-sep" aria-hidden="true"></span>
-        <div class="rw-dim-seg" role="tablist" aria-label="评阅维度切换" data-proto-id="rw-dim-switch">
-          <button type="button" class="rw-dim-btn active" role="tab" aria-selected="true" data-review-dim="hw" id="rwDimHwBtn" data-proto-id="rw-dim-hw" data-proto-hotspot="true">按作业</button>
-          <button type="button" class="rw-dim-btn" role="tab" aria-selected="false" data-review-dim="student" id="rwDimStuBtn" data-proto-id="rw-dim-stu" data-proto-hotspot="true">按学生</button>
+  <!-- 顶部演示角色切换条（与 v2.html / scanner.html 保持单行统一） -->
+  <div class="demo-bar" role="navigation" aria-label="演示视角切换">
+    <div class="demo-brand">
+      <span class="demo-dot" aria-hidden="true"></span>
+      <span class="demo-title">作业二次扫描订正</span>
+    </div>
+    <div class="demo-tabs" role="tablist">
+      <a class="demo-tab" href="scanner.html" style="text-decoration:none;">
+        <span class="demo-step">1</span>扫描仪端 · 首页
+      </a>
+      <a class="demo-tab" href="v2.html?role=teacher" style="text-decoration:none;">
+        <span class="demo-step">2</span>教师端 · 作业详情
+        <span class="demo-badge" id="demoTeacherPendingBadge">订正 24/30</span>
+      </a>
+      <a class="demo-tab" href="student.html" style="text-decoration:none;">
+        <span class="demo-step">3</span>学生端 · 作业与报告
+      </a>
+      <a class="demo-tab" href="mobile.html" style="text-decoration:none;">
+        <span class="demo-step">4</span>移动端 App（师/生）
+      </a>
+      <a class="demo-tab" href="v2.html?role=school" style="text-decoration:none;">
+        <span class="demo-step">5</span>校级端 · 订正情况统计
+      </a>
+      <button type="button" class="demo-tab active" role="tab" aria-selected="true" id="adminDemoSelfBtn">
+        <span class="demo-step">6</span>中台
+      </button>
+    </div>
+    <div class="demo-actions">
+      <button type="button" class="demo-btn ghost" id="btnResetDemo" title="恢复初始演示数据">重置数据</button>
+    </div>
+  </div>
+
+  <!-- ================= 视角 6：中台批阅教务相关（教务：角色与菜单 / 批阅：扫描管理） ================= -->
+  <main class="role-stage active" id="stageAdmin">
+    <div class="admin-app">
+      <header class="admin-topbar" aria-label="新教育管理后台一级导航">
+        <div class="admin-top-left">
+          <div class="admin-top-brand">
+            <span class="admin-brand-ic">新</span>
+            <span>新教育管理后台</span>
+          </div>
+          <nav class="admin-top-nav" aria-label="后台模块切换">
+            <button type="button" class="admin-top-btn" data-demo-toast="基础（演示入口）">基础</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="用户（演示入口）">用户</button>
+            <button type="button" class="admin-top-btn active" id="adminTopEduBtn" data-proto-id="admin-top-edu" data-proto-hotspot="true">教务</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="题目（演示入口）">题目</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="题库（演示入口）">题库</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="试卷库（演示入口）">试卷库</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="知识库（演示入口）">知识库</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="资源（演示入口）">资源</button>
+            <button type="button" class="admin-top-btn" id="adminTopReviewBtn" data-proto-id="admin-top-review" data-proto-hotspot="true">批阅</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="统计（演示入口）">统计</button>
+            <button type="button" class="admin-top-btn" data-demo-toast="错题本（演示入口）">错题本</button>
+          </nav>
         </div>
-        <span class="rw-top-sep" id="rwHwTopSep" aria-hidden="true"></span>
-
-        <!-- 按作业模式上下文：作业在前、班级在后，各自右侧配纯切换图标，先切作业再切班级 -->
-        <div class="rw-top-ctx" id="rwHwTopCtx" data-proto-id="rw-hw-top-ctx">
-          <div class="rw-switch-wrap" id="rwHwScopeWrap">
-            <span class="rw-hw-title" id="rwHwTitle">第一章 作业4 化学反应的热效应</span>
-            <button type="button" class="rw-icon-switch-btn" id="rwHwScopeBtn" title="切换作业" aria-label="切换作业" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-hw-scope-sel" data-proto-hotspot="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            </button>
-            <div class="rw-switch-pop" id="rwHwScopePop" role="dialog" aria-label="切换作业" hidden>
-              <div class="rw-sp-lbl">选择作业</div>
-              <div class="rw-sp-hw-list" id="rwHwScopeOpts"></div>
-            </div>
+        <div class="admin-top-user">齐开洋</div>
+      </header>
+      <div class="admin-body">
+        <aside class="admin-sidebar" aria-label="后台侧边导航">
+          <div id="adminSideEdu">
+            <div class="admin-nav-group"><span>教务管理</span><span>⌃</span></div>
+            <div class="admin-nav-item" data-demo-toast="学校管理（演示入口）">学校管理</div>
+            <div class="admin-nav-item" data-demo-toast="班级管理（演示入口）">班级管理</div>
+            <div class="admin-nav-item" data-demo-toast="教师管理（演示入口）">教师管理</div>
+            <div class="admin-nav-item" data-demo-toast="学年管理（演示入口）">学年管理</div>
+            <div class="admin-nav-item active" id="adminNavRole" data-admin-tab="role">角色管理</div>
+            <div class="admin-nav-item" id="adminNavMenu" data-admin-tab="menu">菜单管理</div>
+            <div class="admin-nav-item" data-demo-toast="选考管理（演示入口）">选考管理</div>
+            <div class="admin-nav-item" data-demo-toast="多校管理员（演示入口）">多校管理员</div>
+            <div class="admin-nav-item" data-demo-toast="学校分组（演示入口）">学校分组</div>
+            <div class="admin-nav-item" data-demo-toast="设备管理（演示入口）">设备管理</div>
+            <div class="admin-nav-item" data-demo-toast="点阵笔学校管理（演示入口）">点阵笔学校管理</div>
+            <div class="admin-nav-item" data-demo-toast="学习平板服务（演示入口）">学习平板服务</div>
+            <div class="admin-nav-item" data-demo-toast="定制包学校管理（演示入口）">定制包学校管理</div>
           </div>
-          <div class="rw-switch-wrap" id="rwHwClsWrap">
-            <span class="rw-cls-chip" id="rwClsChip">高二(6)班</span>
-            <button type="button" class="rw-icon-switch-btn" id="rwHwClsBtn" title="切换班级" aria-label="切换班级" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-hw-cls-btn" data-proto-hotspot="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            </button>
-            <div class="rw-switch-pop compact" id="rwHwClsPop" role="dialog" aria-label="切换班级" hidden>
-              <div class="rw-sp-lbl">选择当前作业班级</div>
-              <div class="rw-sp-cls-row" id="rwHwClsOpts"></div>
-            </div>
+          <div id="adminSideReview" hidden>
+            <div class="admin-nav-group"><span>批阅中心</span><span>⌃</span></div>
+            <div class="admin-nav-item sm active" id="adminNavScan" data-admin-tab="scan">扫描管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="扫码&amp;在线作业管理（演示入口）">扫码&amp;在线作业管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="题卡回收站（演示入口）">题卡回收站</div>
+            <div class="admin-nav-item sm" data-demo-toast="用户自制答题卡管理（演示入口）">用户自制答题卡管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="通用答题卡管理（演示入口）">通用答题卡管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="智能批改开通学校管理（演示入口）">智能批改开通学校管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="智能批改错误反馈（演示入口）">智能批改错误反馈</div>
+            <div class="admin-nav-item sm" data-demo-toast="业务题型管理（演示入口）">业务题型管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="智批题型管理（演示入口）">智批题型管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="智批数据统计（演示入口）">智批数据统计</div>
+            <div class="admin-nav-item sm" data-demo-toast="考试管理（演示入口）">考试管理</div>
+            <div class="admin-nav-item sm" data-demo-toast="批阅痕迹管理（演示入口）">批阅痕迹管理</div>
           </div>
-          <span class="rw-top-sep" aria-hidden="true"></span>
-          <span class="rw-submit-inline" id="rwSubmitInline" data-proto-id="rw-top-progress">已交 <b id="rwSubDone">9</b>/<span id="rwSubNeed">12</span></span>
-
-          <!-- 未交按钮 + 跟随浮窗（内置异常题卡处理入口，紧挨交卷进度） -->
-          <div class="rw-unsub-wrap" id="rwUnsubWrap">
-            <button type="button" class="rw-unsub-btn" id="rwUnsubBtn" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-unsub-btn" data-proto-hotspot="true">
-              <span>未交 (<span id="rwUnsubCnt">0</span>)</span>
-              <span class="rw-unsub-caret">▾</span>
-            </button>
-            <div class="rw-unsub-pop" id="rwUnsubPop" role="dialog" aria-label="未交订正名单" hidden data-proto-id="rw-unsub-pop">
-              <div class="rw-unsub-pop-hd">
-                <strong>未交订正名单</strong>
-                <span id="unsubPopCount">0 人</span>
+        </aside>
+        <section class="admin-main">
+        <!-- 子视图 A：教务 → 角色管理 → 个性化角色管理列表（点击「编辑」弹出编辑角色弹窗，默认展开） -->
+        <div id="adminRoleView">
+          <div class="admin-card">
+            <div class="admin-subtabs" style="justify-content:space-between;align-items:center;">
+              <div>
+                <button type="button" class="admin-stab" data-demo-toast="默认角色管理">默认角色管理</button>
+                <button type="button" class="admin-stab active">个性化角色管理</button>
               </div>
-              <div class="rw-unsub-pop-list" id="unsubListBody"></div>
-              <div class="rw-unsub-pop-ft">
-                <button type="button" class="rw-anom-entry-btn" id="rwOpenAnomBtn" data-proto-id="rw-open-anom-btn" data-proto-hotspot="true">
-                  <span>异常题卡处理</span>
-                  <span class="rw-anom-badge" id="rwAnomBadge" hidden>0</span>
-                </button>
-              </div>
+              <button type="button" class="btn primary sm" id="adminOpenRoleModalBtn">添加 / 编辑角色</button>
             </div>
+            <table class="admin-menu-tbl">
+              <thead>
+                <tr>
+                  <th style="width:68px;">序号</th>
+                  <th>所属学校</th>
+                  <th>角色名称</th>
+                  <th>作业订正配置</th>
+                  <th>操作人</th>
+                  <th style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-new-row">
+                  <td>1</td>
+                  <td><b>怀仁市第一中学</b></td>
+                  <td>学校管理员</td>
+                  <td id="adminTblCorrStatus">已勾选</td>
+                  <td>学校管理员</td>
+                  <td>
+                    <span class="admin-op-links">
+                      <button type="button" class="admin-op-btn" id="adminEditRoleBtn">编辑</button>
+                      <button type="button" class="admin-op-btn del" data-demo-toast="演示角色不可删除">删除</button>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>示范实验高级中学</td>
+                  <td>学校管理员</td>
+                  <td>未勾选</td>
+                  <td>运营管理员</td>
+                  <td><span class="admin-op-links"><button type="button" class="admin-op-btn" data-demo-toast="请编辑第 1 行「怀仁市第一中学」体验联动">编辑</button><button type="button" class="admin-op-btn del" data-demo-toast="演示角色不可删除">删除</button></span></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-        </div>
 
-        <!-- 按学生模式上下文：学生姓名与班级合为一组后配切换浮层（切班级/状态/搜索/学生列表，无上下一位）+ 时间范围后配时间筛选浮层 -->
-        <div class="rw-top-ctx" id="rwStuTopCtx" hidden>
-          <div class="rw-switch-wrap" id="rwStuFilterWrap" data-proto-id="rw-stu-filter-bar">
-            <span class="rw-top-stu-name" id="rwTopStuName">谢明远</span>
-            <span class="rw-cls-chip" id="rwStuClsChip">高二(6)班</span>
-            <button type="button" class="rw-icon-switch-btn" id="rwStuFilterBtn" title="切换学生与班级" aria-label="切换学生与班级" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-stu-cls-sel" data-proto-hotspot="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            </button>
-            <div class="rw-switch-pop wide" id="rwStuFilterPop" role="dialog" aria-label="切换学生与班级" hidden>
-              <div class="rw-sp-sec">
-                <div class="rw-sp-lbl">切换班级</div>
-                <div class="rw-sp-cls-row" id="rwStuClsOpts">
-                  <button type="button" class="rw-sp-cls-btn active" data-stu-cls="高二(6)班">高二(6)班</button>
-                  <button type="button" class="rw-sp-cls-btn" data-stu-cls="高二(7)班">高二(7)班</button>
+          <!-- 「编辑角色」居中弹窗（还原截图） -->
+          <div class="admin-modal-mask" id="adminRoleModalMask">
+            <div class="admin-role-modal" role="dialog" aria-modal="true" aria-labelledby="adminRoleModalTitle">
+              <div class="admin-rm-hd">
+                <span id="adminRoleModalTitle">编辑角色</span>
+                <button type="button" class="sc-close-x" id="adminRoleModalClose" aria-label="关闭">×</button>
+              </div>
+              <div class="admin-rm-bd">
+                <div class="admin-role-form">
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl"><em>*</em>角色名称：</div>
+                    <div class="admin-role-chips">
+                      <span class="admin-rchip">多角色菜单</span>
+                      <span class="admin-rchip active">学校管理员</span>
+                      <span class="admin-rchip">校长</span>
+                      <span class="admin-rchip">年级主任</span>
+                      <span class="admin-rchip">学科组长</span>
+                      <span class="admin-rchip">班主任</span>
+                      <span class="admin-rchip">学科教师</span>
+                      <span class="admin-rchip">学生</span>
+                    </div>
+                  </div>
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl"><em>*</em>所属学校：</div>
+                    <div>
+                      <span class="admin-school-box"><span class="admin-school-tag">怀仁市第一中学 ×</span></span>
+                    </div>
+                  </div>
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl">配置信息：</div>
+                    <div class="admin-cfg-checks" data-proto-id="admin-service-card">
+                      <label class="admin-chk"><input type="checkbox" checked disabled>默认勾选排名</label>
+                      <label class="admin-chk"><input type="checkbox" checked disabled>安卓扫描仪显示考试</label>
+                      <label class="admin-chk"><input type="checkbox" checked disabled>安卓扫描仪显示教研</label>
+                      <label class="admin-chk is-corr is-on" id="adminCorrCheckWrap">
+                        <input type="checkbox" id="adminCorrServiceToggle" checked data-proto-id="admin-corr-service-toggle" data-proto-hotspot="true">
+                        <span id="adminCorrServiceTxt">作业订正</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="admin-rf-row">
+                    <div class="admin-rf-lbl">前台菜单权限设置：</div>
+                    <div class="admin-menu-box">
+                      <span class="admin-mtag">扫描管理 ×</span>
+                      <span class="admin-mtag">学科扫描量统计 ×</span>
+                      <span class="admin-mtag">作业批改报表 ×</span>
+                      <span class="admin-mtag is-new" id="adminRoleMenuCorrTag">作业订正统计 ×</span>
+                      <span class="admin-mtag">布置记录 ×</span>
+                      <span class="admin-mtag">提交明细 ×</span>
+                      <span class="admin-mtag">数据汇总 ×</span>
+                      <span class="admin-mtag">扫描仪运行监测 ×</span>
+                      <span class="admin-mtag">数据中心 ×</span>
+                      <span class="admin-mtag">管理工作台 ×</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="admin-corr-note" id="adminCorrNote">
+                  <div id="adminCorrNoteTxt"><b>当前已勾选「作业订正」：</b>扫描仪显示「作业订正」入口，校级后台「数据中心 → 扫描管理」显示「作业订正统计」菜单，师/生 Web、Pad 与 App 正常使用全部订正能力。</div>
+                  <div class="admin-corr-actions">
+                    <button type="button" class="btn sm" id="adminJumpMenuBtn">查看「菜单管理」</button>
+                    <button type="button" class="btn sm" id="adminJumpScannerBtn">扫描仪效果</button>
+                    <button type="button" class="btn sm" id="adminJumpSchoolBtn">校级统计效果</button>
+                  </div>
                 </div>
               </div>
-              <div class="rw-sp-sec">
-                <div class="rw-sp-lbl">切换学生</div>
-                <div class="rw-sp-cls-row" id="rwStuStatusOpts">
-                  <button type="button" class="rw-sp-cls-btn active" data-stu-status="pending">未评学生</button>
-                  <button type="button" class="rw-sp-cls-btn" data-stu-status="all">全部学生</button>
-                  <button type="button" class="rw-sp-cls-btn" data-stu-status="done">已评完</button>
-                </div>
-                <input type="search" class="rw-search" id="rwStuPopSearch" placeholder="搜索学生姓名或学号…">
-                <div class="rw-sp-stu-list" id="rwStuPopList"></div>
-              </div>
-            </div>
-          </div>
-          <span class="rw-top-sep" aria-hidden="true"></span>
-          <div class="rw-switch-wrap" id="rwStuRangeWrap">
-            <span class="rw-cls-chip" id="rwStuRangeChip">近 1 个月</span>
-            <button type="button" class="rw-icon-switch-btn" id="rwStuRangeBtn" title="切换时间范围" aria-label="切换时间范围" aria-haspopup="dialog" aria-expanded="false" data-proto-id="rw-stu-range-sel" data-proto-hotspot="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
-            </button>
-            <div class="rw-switch-pop compact" id="rwStuRangePop" role="dialog" aria-label="选择时间范围" hidden>
-              <div class="rw-sp-lbl">时间范围</div>
-              <div class="rw-sp-cls-row" id="rwStuRangeOpts">
-                <button type="button" class="rw-sp-cls-btn active" data-stu-range="30d">近 1 个月</button>
-                <button type="button" class="rw-sp-cls-btn" data-stu-range="7d">近 7 天</button>
-                <button type="button" class="rw-sp-cls-btn" data-stu-range="term">本学期</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 顶栏中间：统一展示 A/B/C/D 与未评等级统计（按作业显全班、按学生显当前学生） -->
-      <div class="rw-top-stats" id="rwTopStats" data-proto-id="rw-right-stats"></div>
-
-      <!-- 顶栏右侧：按作业精简「学校目标 100% 进度 x/X」/ 按学生「评阅进度 x/X」 -->
-      <div class="rw-top-right">
-        <div class="rw-top-goal" id="rwTopGoal" data-proto-id="rw-goal-bar">
-          <span class="rw-tg-target" id="rwGoalTarget">学校目标 100%</span>
-          <span class="rw-tg-sep" id="rwGoalSep" aria-hidden="true"></span>
-          <span class="rw-tg-prog" id="rwGoalProgWrap">进度 <b id="rwGoalProg">0/24</b></span>
-          <span class="rw-tg-track" id="rwGoalTrack" aria-hidden="true"><i id="rwGoalFill" style="width:0%"></i></span>
-        </div>
-      </div>
-    </header>
-
-    <!-- 主体：超大整卷画布 + (逐份检查时)紧贴右栏左侧的名单列 + 右侧操作栏 -->
-    <div class="rw-main" id="rwMain">
-      <!-- 主画布区：顶部仅当前学生摘要 / 左右两侧翻页箭头(单双页通用) / 底部统一工具条 -->
-      <section class="rw-center" aria-label="订正卷画布">
-        <div class="rw-canvas-head">
-          <div class="rw-canvas-stu" id="rwCanvasStu">
-            <span class="rw-cs-name" id="rwCanvasStuName">张子轩</span>
-            <span class="rw-cs-sep" aria-hidden="true">·</span>
-            <span class="rw-cs-meta" id="rwCanvasStuMeta">得分 <b>66</b> 分 · 错 <b>3</b> 题</span>
-          </div>
-          <div class="rw-paper-seg" role="radiogroup" aria-label="卷面模式切换" data-proto-id="rw-paper-seg">
-            <button type="button" class="rw-pseg-btn active" data-paper-mode="corrected" data-proto-id="rw-mode-corrected" data-proto-hotspot="true">订正卷</button>
-            <button type="button" class="rw-pseg-btn" data-paper-mode="initial" data-proto-id="rw-mode-initial" data-proto-hotspot="true">原卷</button>
-            <button type="button" class="rw-pseg-btn" data-paper-mode="compare" data-proto-id="rw-mode-compare" data-proto-hotspot="true">对比</button>
-          </div>
-        </div>
-
-        <div class="rw-float-pill" id="rwFloatPill" hidden></div>
-
-        <!-- 图片左右两侧悬浮翻页箭头（单页与双页均可用） -->
-        <button type="button" class="rw-page-arrow prev" id="rvPrevPageBtn" title="上一页（快捷键 [）" aria-label="上一页">‹</button>
-        <button type="button" class="rw-page-arrow next" id="rvNextPageBtn" title="下一页（快捷键 ]）" aria-label="下一页">›</button>
-
-        <div class="rw-viewport" id="rvViewport">
-          <!-- 单页舞台 -->
-          <div class="rw-single-stage fit-page" id="rvSingleStage">
-            <div class="rw-img-wrap" id="rvImgWrap">
-              <img id="rvMainImg" src="" alt="学生订正卷">
-              <svg class="rv-marks-svg" id="rvMarksSvg1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <div class="rv-highlight-box" id="rvHighlightBox" hidden>
-                <span class="rv-hl-tag" id="rvHlTag"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 双页书本对开舞台（两页无缝拼合，支持左右翻页） -->
-          <div class="rw-dual-stage fit-page" id="rvDualStage" hidden>
-            <div class="rw-book-spread" id="rvBookSpread">
-              <div class="rw-book-page left" id="rvDualPage1">
-                <img id="rvDualImg1" src="" alt="左页">
-                <svg class="rv-marks-svg" id="rvDualMarks1" viewBox="0 0 667 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="rv-highlight-box" id="rvDualHl1" hidden>
-                  <span class="rv-hl-tag" id="rvDualHlTag1"></span>
-                </div>
-                <span class="rw-book-pgno" id="rvDualPgNo1">第 1 页</span>
-              </div>
-              <div class="rw-book-page right" id="rvDualPage2">
-                <img id="rvDualImg2" src="" alt="右页">
-                <svg class="rv-marks-svg" id="rvDualMarks2" viewBox="0 0 667 1044" preserveAspectRatio="none" aria-hidden="true"></svg>
-                <div class="rv-highlight-box" id="rvDualHl2" hidden>
-                  <span class="rv-hl-tag" id="rvDualHlTag2"></span>
-                </div>
-                <span class="rw-book-pgno" id="rvDualPgNo2">第 2 页</span>
+              <div class="admin-rm-ft">
+                <button type="button" class="btn sm" id="adminRoleModalCancel">取消</button>
+                <button type="button" class="btn primary sm" id="adminRoleModalOk">确定</button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 底部居中统一悬浮工具条：单双页 + 批阅痕迹开关 + 页码 + 适应/撑满/缩放/旋转/复位 -->
-        <div class="rw-bottom-dock" id="rvBottomDock" role="toolbar" aria-label="画布工具条" data-proto-id="rw-bottom-dock">
-          <div class="rw-dock-seg" role="radiogroup" aria-label="单双页切换">
-            <button type="button" class="rw-dseg-btn active" data-layout-mode="single" data-proto-id="rw-layout-single" data-proto-hotspot="true">单页</button>
-            <button type="button" class="rw-dseg-btn" data-layout-mode="dual" data-proto-id="rw-layout-dual" data-proto-hotspot="true">双页</button>
+        <!-- 子视图 B：教务 → 菜单管理 → 度学菜单管理（数据中心下新增「作业订正统计」） -->
+        <div id="adminMenuView" hidden data-proto-reveal-by="adminNavMenu">
+          <div class="admin-card" data-proto-id="admin-menu-card" data-proto-reveal-by="adminNavMenu">
+            <div class="admin-subtabs">
+              <button type="button" class="admin-stab active">度学菜单管理</button>
+              <button type="button" class="admin-stab" data-demo-toast="度学角色菜单管理">度学角色菜单管理</button>
+              <button type="button" class="admin-stab" data-demo-toast="新教育菜单管理">新教育菜单管理</button>
+              <button type="button" class="admin-stab" data-demo-toast="新教育角色菜单管理">新教育角色菜单管理</button>
+            </div>
+            <table class="admin-menu-tbl">
+              <thead>
+                <tr>
+                  <th>菜单名称</th>
+                  <th>菜单URL</th>
+                  <th>状态</th>
+                  <th>类型</th>
+                  <th>创建时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>− 管理工作台</td><td>management_workbench</td><td>显示</td><td>目录</td><td>2026-09-11</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span><span>关联角色</span></span></td></tr>
+                <tr><td class="admin-indent-1">− 数据中心</td><td>data_center_scan_mgmt</td><td>显示</td><td>菜单</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span><span>关联角色</span></span></td></tr>
+                <tr><td class="admin-indent-2">扫描管理</td><td>data_center_scan_mgmt</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">学科扫描量统计</td><td>course_statistics</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">作业批改报表</td><td>hw_garding_res</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr class="is-new-row"><td class="admin-indent-2">作业订正统计（新增）</td><td>hw_correction_stats</td><td>显示</td><td>按钮</td><td>2026-12-28</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span><span>关联角色</span></span></td></tr>
+                <tr><td class="admin-indent-2">布置记录</td><td>online_recording</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">提交明细</td><td>online_submit_details</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">数据汇总</td><td>online_data_summary</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+                <tr><td class="admin-indent-2">扫描仪运行监测</td><td>scanner_running_monitor</td><td>显示</td><td>按钮</td><td>2026-11-21</td><td><span class="admin-op-links"><span>新增</span><span>编辑</span></span></td></tr>
+              </tbody>
+            </table>
           </div>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <button type="button" class="rw-marks-switch on" id="rvMarksToggle" role="switch" aria-checked="true" title="开关初扫批阅痕迹" data-proto-id="rw-marks-toggle" data-proto-hotspot="true">
-            <span class="rw-sw-lbl">批阅痕迹</span>
-            <span class="rw-sw-track" aria-hidden="true"><i class="rw-sw-knob"></i></span>
-          </button>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <span class="rw-pd-txt" id="rvPageTxt">1 / 4 页</span>
-          <span class="rw-dock-sep" aria-hidden="true"></span>
-          <div class="rw-dock-group">
-            <button type="button" class="rw-dk-btn active" id="rvFitPageBtn" title="适应整屏">适应</button>
-            <button type="button" class="rw-dk-btn" id="rvFillWidthBtn" title="撑满宽度">撑满</button>
-            <button type="button" class="rw-dk-btn icon" id="rvZoomOut" title="缩小">−</button>
-            <span class="rw-dk-val" id="rvZoomVal">整页</span>
-            <button type="button" class="rw-dk-btn icon" id="rvZoomIn" title="放大">+</button>
-            <button type="button" class="rw-dk-btn icon" id="rvRotate" title="旋转 90°">↻</button>
-            <button type="button" class="rw-dk-btn" id="rvResetView" title="重置视图">复位</button>
+        </div>
+
+        <!-- 子视图 C：批阅 → 批阅中心 → 扫描管理（筛选面板与列表新增「场景」） -->
+        <div id="adminScanView" hidden>
+          <div class="admin-scan-tabs">
+            <span class="admin-scan-tab" data-demo-toast="扫描量统计（演示入口）">扫描量统计 ×</span>
+            <span class="admin-scan-tab active">扫描管理 ×</span>
+            <span class="admin-scan-tab" data-demo-toast="智批数据统计（演示入口）">智批数据统计 ×</span>
+          </div>
+
+          <div class="admin-card" data-proto-id="admin-scan-filter">
+            <div class="admin-sec-hd"><span>筛选面板</span></div>
+            <div class="admin-scan-filter-grid">
+              <div class="admin-sf-item span-2">
+                <span class="admin-sf-lbl">选择时间：</span>
+                <input type="text" class="admin-sf-ctrl" value="2026年12月30日 ~ 2026年12月30日" readonly aria-label="选择时间">
+              </div>
+              <div class="admin-sf-item is-new">
+                <label class="admin-sf-lbl" for="adminScanSceneSel">场景：</label>
+                <select class="admin-sf-ctrl" id="adminScanSceneSel" data-proto-id="admin-scan-scene-sel" data-proto-hotspot="true">
+                  <option value="all" selected>全部场景</option>
+                  <option value="correction">订正扫描</option>
+                </select>
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">题卡来源：</span>
+                <select class="admin-sf-ctrl" aria-label="题卡来源"><option>全部</option><option>步步高高中作业</option><option>校本作业</option></select>
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">题卡页：</span>
+                <select class="admin-sf-ctrl" aria-label="题卡页"><option>全部</option><option>AB</option><option>CD</option></select>
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">状态：</span>
+                <select class="admin-sf-ctrl" aria-label="状态"><option>全部</option><option>已挂接</option><option>未挂接</option></select>
+              </div>
+
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">作业名称：</span>
+                <input type="text" class="admin-sf-ctrl" id="adminScanHwInput" placeholder="搜索作业">
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">学生学号：</span>
+                <input type="text" class="admin-sf-ctrl" id="adminScanCodeInput" placeholder="搜索学号">
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">学校名称：</span>
+                <input type="text" class="admin-sf-ctrl" placeholder="搜索学校" data-demo-toast="演示数据已支持按场景/作业/学号/姓名筛选">
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">年级：</span>
+                <select class="admin-sf-ctrl" aria-label="年级"><option>选择年级</option><option>高一</option><option>高二</option><option>高三</option></select>
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">学科：</span>
+                <select class="admin-sf-ctrl" aria-label="学科"><option>全部</option><option>化学</option><option>数学</option><option>物理</option><option>英语</option></select>
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">学生姓名：</span>
+                <input type="text" class="admin-sf-ctrl" id="adminScanStuInput" placeholder="搜索姓名">
+              </div>
+
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">识别机器：</span>
+                <input type="text" class="admin-sf-ctrl" placeholder="搜索识别机器">
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">设备编号：</span>
+                <input type="text" class="admin-sf-ctrl" placeholder="搜索设备编号">
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">扫描批次：</span>
+                <input type="text" class="admin-sf-ctrl" placeholder="搜索扫描批次">
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">识别信息：</span>
+                <select class="admin-sf-ctrl" aria-label="识别信息"><option>全部</option><option>正常</option><option>异常</option></select>
+              </div>
+              <div class="admin-sf-item">
+                <span class="admin-sf-lbl">智批筛选：</span>
+                <select class="admin-sf-ctrl" aria-label="智批筛选"><option>全部</option><option>仅智批</option></select>
+              </div>
+              <div class="admin-sf-item" style="justify-content:flex-end;">
+                <button type="button" class="btn sm" id="adminScanResetBtn">重置条件</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card" data-proto-id="admin-scan-table">
+            <div class="admin-scan-bar">
+              <div class="admin-scan-bar-left">
+                <b>扫描列表</b>
+                <label class="admin-chk" style="cursor:pointer;font-size:12.5px;">
+                  <input type="checkbox" id="adminScanAiOnly">
+                  <span>只看智批题卡</span>
+                </label>
+              </div>
+              <div class="admin-scan-bar-right">
+                <button type="button" class="btn sm" data-demo-toast="列表展示项配置：支持勾选「场景」列显隐">列表展示项</button>
+                <button type="button" class="btn sm" data-demo-toast="原系统动作：指定服务器重新识别">指定服务器重新识别</button>
+                <button type="button" class="btn sm" data-demo-toast="原系统动作：重新识别">重新识别</button>
+                <button type="button" class="btn sm" data-demo-toast="原系统动作：批量取消挂接（取消挂接不清空已归档订正数据）">批量取消挂接</button>
+                <button type="button" class="btn sm" data-demo-toast="原系统动作：删除所选记录">删除</button>
+                <button type="button" class="btn primary sm" id="adminScanRefreshBtn">刷新</button>
+              </div>
+            </div>
+            <div class="admin-scan-tbl-wrap">
+              <table class="admin-scan-tbl">
+                <thead>
+                  <tr>
+                    <th style="width:34px;"><input type="checkbox" aria-label="全选"></th>
+                    <th>学校名称</th>
+                    <th>作业名称</th>
+                    <th>状态</th>
+                    <th class="is-new-col">场景</th>
+                    <th>题卡来源</th>
+                    <th>题卡页</th>
+                    <th>识别信息</th>
+                    <th>学号</th>
+                    <th>姓名</th>
+                    <th>学科</th>
+                    <th>班级</th>
+                    <th>教师姓名</th>
+                    <th>教师账号</th>
+                    <th>扫描时间</th>
+                    <th>识别用时</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="adminScanTbody"></tbody>
+              </table>
+            </div>
+            <div class="admin-pager" id="adminScanPager"></div>
           </div>
         </div>
       </section>
-
-      <!-- 紧贴右栏左侧的导航面板（按作业展示学生名单；按学生支持「学生名单 | TA的作业」双 Tab，不往下推挤右侧评语） -->
-      <aside class="rw-roster" id="rwRoster" aria-label="名单与作业列表" hidden data-proto-id="rw-roster-panel">
-        <div class="rw-roster-tabs" id="rwRosterTabs" hidden>
-          <button type="button" class="rw-rtab active" data-roster-tab="students" id="rwRtabStu">学生名单</button>
-          <button type="button" class="rw-rtab" data-roster-tab="hws" id="rwRtabHw">TA的作业</button>
-        </div>
-        <div class="rw-roster-head" id="rwRosterHead">
-          <span class="rw-roster-title" id="rwRosterTitle">已交名单 (24)</span>
-          <span class="rw-roster-order" id="rwRosterOrder">未评置顶</span>
-        </div>
-        <div class="rw-roster-top" id="rwRosterTop">
-          <input type="search" id="rwSearchInput" class="rw-search" placeholder="搜索姓名或学号…">
-          <div class="rw-filter-grid" id="rwFilterGrid" role="tablist" aria-label="筛选"></div>
-        </div>
-        <div class="rw-stu-list" id="rwStuList"></div>
-      </aside>
-
-      <!-- 右侧操作栏：按作业块与按学生块结构独立、层次清晰，下方复用错题/评语/一键 A/B/C/D -->
-      <aside class="rw-right" aria-label="评阅与一键评级面板">
-        <!-- ========== A. 按作业模式顶部区（等级统计已上移顶栏，右侧极致简洁） ========== -->
-        <div id="rwHwRightTop">
-          <!-- 1. 条件控制区（默认隐藏；仅在演示开启随机抽查时显示） -->
-          <div class="rw-method-card" id="rwMethodCard" hidden>
-            <div class="rw-check-tabs" id="rwCheckTabs" role="tablist" aria-label="检查方式" hidden data-proto-id="rw-check-tabs">
-              <button type="button" class="rw-check-tab active" role="tab" aria-selected="true" data-check-mode="spot" id="rwModeSpotBtn" data-proto-id="rw-mode-spot" data-proto-hotspot="true">随机抽查 (8)</button>
-              <button type="button" class="rw-check-tab" role="tab" aria-selected="false" data-check-mode="all" id="rwModeAllBtn" data-proto-id="rw-mode-all" data-proto-hotspot="true">逐份检查 (24)</button>
-            </div>
-          </div>
-
-          <!-- 2. 切人 + 统一「学生名单」展开按钮 + 当前学生信息卡 -->
-          <div class="rw-stu-card" data-proto-id="rw-hw-stu-card">
-            <div class="rw-stu-nav compact">
-              <button type="button" class="rw-nav-btn" id="rwPrevBtn" title="上一位（快捷键 ←）">‹ 上一位</button>
-              <button type="button" class="rw-list-btn" id="rwRosterToggleBtn" data-proto-id="rw-roster-toggle" data-proto-hotspot="true" title="点击展开或收起左侧学生名单">
-                <span id="rwHwRosterBadge">学生名单</span>
-                <span class="rw-list-cnt" id="rwPosTxt">1/24</span>
-                <svg class="rw-list-panel-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><rect class="rw-panel-fill" x="3.5" y="4.5" width="5.5" height="15" rx="2" fill="currentColor" stroke="none"/></svg>
-              </button>
-              <button type="button" class="rw-nav-btn" id="rwNextBtn" title="下一位（快捷键 →）">下一位 ›</button>
-            </div>
-            <div class="rw-stu-hw-info-box">
-              <div class="rw-stu-hw-title-row">
-                <span class="rw-hwp-title rw-stu-title-lg" id="rwStuName">学生姓名</span>
-                <span class="st-tag" id="rwStuStatusTag">未评</span>
-              </div>
-              <div class="rw-stu-hw-meta-line" id="rwTimeRow">
-                <span>原得分 <b id="rwStuScore">72 分</b></span>
-                <span class="rw-dot-sep">·</span>
-                <span>订正提交 <b id="rwLatestTime">2026-12-08 09:42</b></span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ========== B. 按学生模式顶部区（切学生已移至左上角下拉，右侧与按作业完全对称：只留作业切换与信息卡） ========== -->
-        <div id="rwStuRightTop" hidden>
-          <div class="rw-stu-hw-card" id="rwStuHwCard">
-            <div class="rw-stu-nav compact">
-              <button type="button" class="rw-nav-btn" id="rwStuHwPrevBtn" title="上一份作业（快捷键 ←）">‹ 上一份</button>
-              <button type="button" class="rw-list-btn" id="rwStuHwPickerBtn" data-proto-id="rw-stu-hw-list" data-proto-hotspot="true" title="点击在左侧展开或关闭该生全部订正作业">
-                <span id="rwStuHwBadge">作业列表</span>
-                <span class="rw-list-cnt" id="rwStuHwIdx">1/4</span>
-                <svg class="rw-list-panel-ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="9" y1="4" x2="9" y2="20"/><rect class="rw-panel-fill" x="3.5" y="4.5" width="5.5" height="15" rx="2" fill="currentColor" stroke="none"/></svg>
-              </button>
-              <button type="button" class="rw-nav-btn" id="rwStuHwNextBtn" title="下一份作业（快捷键 →）">下一份 ›</button>
-            </div>
-            <div class="rw-stu-hw-info-box">
-              <div class="rw-stu-hw-title-row">
-                <span class="rw-hwp-title" id="rwStuHwTitle">第一章 作业4 化学反应的热效应</span>
-                <span class="st-tag" id="rwStuHwStatusTag">未评</span>
-              </div>
-              <div class="rw-stu-hw-meta-line">
-                <span>原得分 <b id="rwStuHwScore">72 分</b></span>
-                <span class="rw-dot-sep">·</span>
-                <span>订正提交 <b id="rwStuHwTime">2026-12-08 09:42</b></span>
-              </div>
-            </div>
-            <div class="rw-stu-unsub-line" id="rwStuUnsubLine" hidden>
-              <span id="rwStuUnsubHint">该生另有 1 份作业未交订正</span>
-              <button type="button" class="rw-stu-unsub-link" id="rwStuUnsubToggle">查看</button>
-            </div>
-            <div class="rw-stu-unsub-list" id="rwStuUnsubList" hidden></div>
-          </div>
-        </div>
-
-        <!-- 4. 错题 + 订正评语（最多 10 条可自定义） -->
-        <div class="rv-side-scroll" id="rwSideScroll">
-          <div class="rw-empty-notice" id="rwEmptyNotice" hidden></div>
-
-          <div class="rv-section" id="rvWrongSection" data-proto-id="rw-wrong-section">
-            <div class="rv-sec-hd"><span>错题<small class="rw-wrong-cnt" id="rvWrongCount">2 题</small></span><span class="rv-sec-hint">点击定位原卷</span></div>
-            <div class="rw-wrong-chips" id="rvWrongChips"></div>
-          </div>
-
-          <div class="rv-section" id="rvEvalSection" data-proto-id="rw-comment-section">
-            <div class="rv-sec-hd">
-              <span>订正评语（选填）<small class="rw-cmt-cnt" id="rvCmtCount">8/10</small></span>
-              <button type="button" class="rw-cmt-edit-btn" id="rvManageCmtBtn" data-proto-id="rw-manage-cmt-btn" data-proto-hotspot="true">管理评语</button>
-            </div>
-
-            <div id="rvCmtPickMode">
-              <div class="rv-quick-tags" id="rvQuickTags"></div>
-              <textarea id="rvCommentInput" class="rv-textarea" rows="3" placeholder="点选快捷评语或手写评语（选填），将同步至学生/家长端…"></textarea>
-            </div>
-
-            <div class="rw-cmt-mgr" id="rvCmtMgrMode" hidden data-proto-id="rw-cmt-mgr-panel">
-              <div class="rw-cmt-mgr-list" id="rvCmtMgrList"></div>
-              <div class="rw-cmt-add-row" id="rvCmtAddRow">
-                <select id="rvNewCmtTone" class="rw-cmt-tone-sel" aria-label="评语倾向">
-                  <option value="pos">正向</option>
-                  <option value="neg">负向</option>
-                </select>
-                <input type="text" id="rvNewCmtInput" class="rw-cmt-add-inp" maxlength="24" placeholder="新增快捷评语…">
-                <button type="button" class="rw-cmt-add-btn" id="rvAddCmtBtn" data-proto-id="rw-add-cmt-btn" data-proto-hotspot="true">添加</button>
-              </div>
-              <div class="rw-cmt-mgr-tip" id="rvCmtMgrTip">最多可保存 10 条常用评语</div>
-            </div>
-          </div>
-
-          <!-- 5. 一键 A/B/C/D 评级区（紧跟评语区流动，不再固定沉底） -->
-          <footer class="rv-footer" id="rwFooter" data-proto-id="rw-grade-dock">
-            <div class="rw-grade-hd">
-              <span class="rw-grade-title">一键评定订正等级</span>
-              <label class="rv-auto-next">
-                <input type="checkbox" id="rvAutoNext" checked>
-                <span>评后自动下一位</span>
-              </label>
-            </div>
-            <div class="rw-abcd-grid" id="rwAbcdGrid" role="group" aria-label="A/B/C/D 一键评级">
-              <button type="button" class="rw-grade-btn g-a" data-grade-level="A" title="快捷键 A" data-proto-id="rw-grade-a" data-proto-hotspot="true">
-                <span class="rw-g-letter">A</span>
-                <span class="rw-g-desc">全部订正了</span>
-              </button>
-              <button type="button" class="rw-grade-btn g-b" data-grade-level="B" title="快捷键 B" data-proto-id="rw-grade-b" data-proto-hotspot="true">
-                <span class="rw-g-letter">B</span>
-                <span class="rw-g-desc">大部分订正了</span>
-              </button>
-              <button type="button" class="rw-grade-btn g-c" data-grade-level="C" title="快捷键 C" data-proto-id="rw-grade-c" data-proto-hotspot="true">
-                <span class="rw-g-letter">C</span>
-                <span class="rw-g-desc">小部分订正了</span>
-              </button>
-              <button type="button" class="rw-grade-btn g-d" data-grade-level="D" title="快捷键 D" data-proto-id="rw-grade-d" data-proto-hotspot="true">
-                <span class="rw-g-letter">D</span>
-                <span class="rw-g-desc">未订正</span>
-              </button>
-            </div>
-          </footer>
-        </div>
-      </aside>
-    </div>
-  </div>
-
-  <!-- 异常题卡核对与处理弹窗 -->
-  <div class="modal-mask rw-modal-mask" id="anomalyMask" hidden>
-    <div class="anomaly-modal" role="dialog" aria-modal="true" aria-labelledby="anomModalTitle" data-proto-id="rw-anom-modal">
-      <div class="sm-modal-hd">
-        <div class="anom-hd-left">
-          <h3 id="anomModalTitle">异常题卡处理</h3>
-          <span class="anom-hd-count" id="anomModalProgress">1 / 1</span>
-        </div>
-        <button type="button" class="sc-close-x" id="anomModalClose" aria-label="关闭">×</button>
-      </div>
-      <div class="anom-body">
-        <div class="anom-list" id="anomList"></div>
-        <div class="anom-detail" id="anomDetail"></div>
       </div>
     </div>
-  </div>
+  </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="v2-store.js"></script>
-  <script src="review.js"></script>
+  <script>
+(() => {
+  const S = window.V2Store;
+  const $ = (id) => document.getElementById(id);
+  let state = S.loadState();
+  let toastTimer = null;
+
+  function toast(msg) {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function persist() {
+    S.saveState(state);
+  }
+
+  function updateTeacherBadge() {
+    const cls6 = state.classes && state.classes['高二(6)班'];
+    if (!cls6) return;
+    const stats = S.computeClassStats(cls6, state.schoolSpotRatio);
+    $('demoTeacherPendingBadge').textContent = '订正 ' + stats.submittedCorr + '/' + stats.need;
+  }
+
+  let adminTopMod = 'edu'; // edu | review
+  let adminSubTab = 'role'; // role | menu | scan
+  const adminScanFilter = { scene: 'all', hw: '', code: '', stu: '', aiOnly: false, page: 1 };
+
+  const ADMIN_SCAN_BASE_ROWS = [
+    { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '已挂接', scene: 'correction', source: '校本作业', page: 'AB', info: '', code: '20250601', name: '张子轩', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 13:45:12', cost: '3秒' },
+    { school: '泗洪县第一高中', ai: true, hw: '第5章 作业60 最大值与最小值', status: '已挂接', scene: 'normal', source: '步步高高中作业', page: 'AB', info: '', code: '80933', name: '陈艺萩', subject: '数学', cls: '23', teacher: '孙超凡', account: '19852717712', time: '2026-12-30 13:39:12', cost: '4秒' },
+    { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '已挂接', scene: 'correction', source: '校本作业', page: 'CD', info: '', code: '20250602', name: '李浩然', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 13:32:08', cost: '3秒' },
+    { school: '怀仁市第一中学', ai: true, hw: '第二章 作业2 动能定理综合练', status: '已挂接', scene: 'normal', source: '步步高高中作业', page: 'AB', info: '', code: '20250711', name: '王语嫣', subject: '物理', cls: '高二(7)班', teacher: '林老师', account: '13800137008', time: '2026-12-30 13:18:45', cost: '5秒' },
+    { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '未挂接', scene: 'correction', source: '校本作业', page: 'AB', info: '学号识别失败', code: '-', name: '-', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 12:55:03', cost: '4秒' },
+    { school: '示范实验高级中学', ai: true, hw: 'Unit 3 Reading 完形填空训练', status: '已挂接', scene: 'normal', source: '步步高高中作业', page: 'AB', info: '', code: '20251104', name: '周雨彤', subject: '英语', cls: '高二(3)班', teacher: '赵老师', account: '13900210004', time: '2026-12-30 12:40:19', cost: '3秒' },
+    { school: '怀仁市第一中学', ai: false, hw: '选必1 作业7 盖斯定律强化', status: '已挂接', scene: 'correction', source: '校本作业', page: 'AB', info: '', code: '20250605', name: '陈思远', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 11:48:22', cost: '3秒' },
+    { school: '泗洪县第一高中', ai: true, hw: '第5章 作业60 最大值与最小值', status: '已挂接', scene: 'normal', source: '步步高高中作业', page: 'CD', info: '', code: '80941', name: '吴雨欣', subject: '数学', cls: '23', teacher: '孙超凡', account: '19852717712', time: '2026-12-30 11:20:11', cost: '4秒' },
+    { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '已挂接', scene: 'correction', source: '校本作业', page: 'AB', info: '', code: '20250608', name: '沈墨轩', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 10:52:31', cost: '3秒' },
+    { school: '示范实验高级中学', ai: false, hw: '文言文实词专题巩固', status: '已挂接', scene: 'normal', source: '校本作业', page: 'AB', info: '', code: '20250822', name: '郑博文', subject: '语文', cls: '高二(2)班', teacher: '周老师', account: '13900210009', time: '2026-12-30 10:15:09', cost: '4秒' },
+    { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '已挂接', scene: 'normal', source: '校本作业', page: 'AB', info: '', code: '20250601', name: '张子轩', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 09:42:18', cost: '3秒' },
+    { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '已挂接', scene: 'correction', source: '校本作业', page: 'AB', info: '', code: '20250610', name: '刘思琪', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: '2026-12-30 09:16:04', cost: '3秒' }
+  ];
+
+  function renderAdminScanView() {
+    const rows = state.scannerBatchScanned
+      ? [
+          { school: '怀仁市第一中学', ai: false, hw: '第一章 作业4 化学反应的热效应', status: '已挂接', scene: 'correction', source: '校本作业', page: 'AB', info: '刚同步上传', code: '20250611', name: '何佳琪', subject: '化学', cls: '高二(6)班', teacher: '徐老师', account: '13800136001', time: S.formatNowExact() + ':18', cost: '3秒' },
+          ...ADMIN_SCAN_BASE_ROWS
+        ]
+      : ADMIN_SCAN_BASE_ROWS;
+
+    const hwKw = adminScanFilter.hw.trim().toLowerCase();
+    const codeKw = adminScanFilter.code.trim().toLowerCase();
+    const stuKw = adminScanFilter.stu.trim().toLowerCase();
+    const filtered = rows.filter((r) => {
+      if (adminScanFilter.scene !== 'all' && r.scene !== adminScanFilter.scene) return false;
+      if (adminScanFilter.aiOnly && !r.ai) return false;
+      if (hwKw && !r.hw.toLowerCase().includes(hwKw)) return false;
+      if (codeKw && !r.code.toLowerCase().includes(codeKw)) return false;
+      if (stuKw && !r.name.toLowerCase().includes(stuKw)) return false;
+      return true;
+    });
+
+    const pageSize = 10;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (adminScanFilter.page > totalPages) adminScanFilter.page = totalPages;
+    const startIdx = (adminScanFilter.page - 1) * pageSize;
+    const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+
+    $('adminScanTbody').innerHTML = pageRows.length
+      ? pageRows.map((r) => {
+          const sceneTag = r.scene === 'correction'
+            ? '<span class="admin-scene-tag is-corr">订正扫描</span>'
+            : '<span class="admin-scene-tag">常规扫描</span>';
+          const statusStyle = r.status === '未挂接' ? 'style="color:#dc2626;font-weight:600;"' : '';
+          return '<tr>' +
+            '<td><input type="checkbox" aria-label="选择记录"></td>' +
+            '<td>' + (r.ai ? '<span class="admin-ai-badge">智批</span>' : '') + S.escHtml(r.school) + '</td>' +
+            '<td>' + S.escHtml(r.hw) + '</td>' +
+            '<td ' + statusStyle + '>' + S.escHtml(r.status) + '</td>' +
+            '<td class="is-new-col">' + sceneTag + '</td>' +
+            '<td>' + S.escHtml(r.source) + '</td>' +
+            '<td>' + S.escHtml(r.page) + '</td>' +
+            '<td>' + (r.info ? '<span style="color:#d97706;">' + S.escHtml(r.info) + '</span>' : '-') + '</td>' +
+            '<td>' + S.escHtml(r.code) + '</td>' +
+            '<td>' + S.escHtml(r.name) + '</td>' +
+            '<td>' + S.escHtml(r.subject) + '</td>' +
+            '<td>' + S.escHtml(r.cls) + '</td>' +
+            '<td>' + S.escHtml(r.teacher) + '</td>' +
+            '<td>' + S.escHtml(r.account) + '</td>' +
+            '<td>' + S.escHtml(r.time) + '</td>' +
+            '<td>' + S.escHtml(r.cost) + '</td>' +
+            '<td><span class="admin-op-links"><button type="button" class="admin-op-btn" data-demo-toast="查看答题卡原图">查看答题卡</button><button type="button" class="admin-op-btn" data-demo-toast="取消挂接不会清空已归档订正数据，重新匹配后自动恢复">取消挂接</button></span></td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="17" style="text-align:center;padding:28px;color:#94a3b8;">当前筛选条件下暂无扫描记录</td></tr>';
+
+    let pgHtml = '<span>共 ' + filtered.length + ' 条</span>' +
+      '<button type="button" class="admin-pg-btn" data-scan-pg="' + (adminScanFilter.page - 1) + '"' + (adminScanFilter.page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    for (let i = 1; i <= totalPages; i++) {
+      pgHtml += '<button type="button" class="admin-pg-btn ' + (i === adminScanFilter.page ? 'active' : '') + '" data-scan-pg="' + i + '">' + i + '</button>';
+    }
+    pgHtml += '<button type="button" class="admin-pg-btn" data-scan-pg="' + (adminScanFilter.page + 1) + '"' + (adminScanFilter.page >= totalPages ? ' disabled' : '') + '>下一页</button>';
+    $('adminScanPager').innerHTML = pgHtml;
+  }
+
+  function renderAdminAll() {
+    const isReviewMod = adminTopMod === 'review';
+    const on = state.schoolCorrectionServiceEnabled !== false;
+    $('adminTopEduBtn').classList.toggle('active', !isReviewMod);
+    $('adminTopReviewBtn').classList.toggle('active', isReviewMod);
+    $('adminSideEdu').hidden = isReviewMod;
+    $('adminSideReview').hidden = !isReviewMod;
+    $('adminNavRole').classList.toggle('active', !isReviewMod && adminSubTab === 'role');
+    $('adminNavMenu').classList.toggle('active', !isReviewMod && adminSubTab === 'menu');
+    $('adminNavScan').classList.toggle('active', isReviewMod);
+    $('adminRoleView').hidden = isReviewMod || adminSubTab !== 'role';
+    $('adminMenuView').hidden = isReviewMod || adminSubTab !== 'menu';
+    $('adminScanView').hidden = !isReviewMod;
+    if (isReviewMod) {
+      $('adminRoleModalMask').hidden = true;
+      renderAdminScanView();
+    }
+    const chk = $('adminCorrServiceToggle');
+    chk.checked = on;
+    $('adminCorrCheckWrap').classList.toggle('is-on', on);
+    $('adminRoleMenuCorrTag').hidden = !on;
+    $('adminTblCorrStatus').textContent = on ? '已勾选' : '未勾选';
+    $('adminCorrNote').classList.toggle('is-off', !on);
+    $('adminCorrNoteTxt').innerHTML = on
+      ? '<b>当前已勾选「作业订正」：</b>扫描仪显示「作业订正」入口，校级后台「数据中心 → 扫描管理」显示「作业订正统计」菜单，师/生 Web、Pad 与 App 正常使用全部订正能力。'
+      : '<b>当前未勾选「作业订正」：</b>① 扫描仪隐藏「作业订正」入口并阻断新订正产生；② 校级后台隐藏「作业订正统计」菜单；③ 师/生 Web、Pad 与 App 按有无订正数据驱动——新作业不展示订正板块，历史已产生订正保留只读查看。';
+    updateTeacherBadge();
+  }
+
+  function getProtoState() {
+    return adminTopMod === 'review' ? 'scan' : 'default';
+  }
+
+  function syncProtoState() {
+    document.documentElement.dataset.protoState = getProtoState();
+  }
+
+  function enterProtoState(stateId) {
+    if (stateId !== 'default' && stateId !== 'scan') {
+      throw new Error('未知页面状态: ' + stateId);
+    }
+    if (stateId === 'scan') {
+      adminTopMod = 'review';
+      adminSubTab = 'scan';
+      $('adminRoleModalMask').hidden = true;
+    } else {
+      adminTopMod = 'edu';
+      adminSubTab = 'role';
+      $('adminRoleModalMask').hidden = false;
+    }
+    renderAdminAll();
+    syncProtoState();
+  }
+
+  window.PrototypeBridge = { enter: enterProtoState, getState: getProtoState };
+
+  $('adminTopEduBtn').addEventListener('click', () => { adminTopMod = 'edu'; adminSubTab = 'role'; $('adminRoleModalMask').hidden = false; renderAdminAll(); syncProtoState(); });
+  $('adminTopReviewBtn').addEventListener('click', () => { adminTopMod = 'review'; adminSubTab = 'scan'; $('adminRoleModalMask').hidden = true; renderAdminAll(); syncProtoState(); });
+  $('adminNavScan').addEventListener('click', () => { adminTopMod = 'review'; adminSubTab = 'scan'; renderAdminAll(); syncProtoState(); });
+  $('adminNavRole').addEventListener('click', () => { adminTopMod = 'edu'; adminSubTab = 'role'; $('adminRoleModalMask').hidden = false; renderAdminAll(); syncProtoState(); });
+  $('adminNavMenu').addEventListener('click', () => { adminTopMod = 'edu'; adminSubTab = 'menu'; $('adminRoleModalMask').hidden = true; renderAdminAll(); syncProtoState(); });
+  $('adminJumpMenuBtn').addEventListener('click', () => { adminTopMod = 'edu'; adminSubTab = 'menu'; $('adminRoleModalMask').hidden = true; renderAdminAll(); syncProtoState(); });
+  $('adminScanSceneSel').addEventListener('change', (e) => { adminScanFilter.scene = e.target.value; adminScanFilter.page = 1; renderAdminScanView(); });
+  $('adminScanHwInput').addEventListener('input', (e) => { adminScanFilter.hw = e.target.value; adminScanFilter.page = 1; renderAdminScanView(); });
+  $('adminScanCodeInput').addEventListener('input', (e) => { adminScanFilter.code = e.target.value; adminScanFilter.page = 1; renderAdminScanView(); });
+  $('adminScanStuInput').addEventListener('input', (e) => { adminScanFilter.stu = e.target.value; adminScanFilter.page = 1; renderAdminScanView(); });
+  $('adminScanAiOnly').addEventListener('change', (e) => { adminScanFilter.aiOnly = Boolean(e.target.checked); adminScanFilter.page = 1; renderAdminScanView(); });
+  $('adminScanResetBtn').addEventListener('click', () => {
+    adminScanFilter.scene = 'all'; adminScanFilter.hw = ''; adminScanFilter.code = ''; adminScanFilter.stu = ''; adminScanFilter.aiOnly = false; adminScanFilter.page = 1;
+    $('adminScanSceneSel').value = 'all'; $('adminScanHwInput').value = ''; $('adminScanCodeInput').value = ''; $('adminScanStuInput').value = ''; $('adminScanAiOnly').checked = false;
+    renderAdminScanView();
+  });
+  $('adminScanRefreshBtn').addEventListener('click', () => { renderAdminScanView(); toast('扫描列表已刷新'); });
+  $('adminScanPager').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-scan-pg]');
+    if (!btn || btn.disabled) return;
+    adminScanFilter.page = Number(btn.getAttribute('data-scan-pg')) || 1;
+    renderAdminScanView();
+  });
+  $('adminOpenRoleModalBtn').addEventListener('click', () => { $('adminRoleModalMask').hidden = false; });
+  $('adminEditRoleBtn').addEventListener('click', () => { $('adminRoleModalMask').hidden = false; });
+  $('adminRoleModalClose').addEventListener('click', () => { $('adminRoleModalMask').hidden = true; });
+  $('adminRoleModalCancel').addEventListener('click', () => { $('adminRoleModalMask').hidden = true; });
+  $('adminRoleModalOk').addEventListener('click', () => { $('adminRoleModalMask').hidden = true; toast('角色配置已保存'); });
+  $('adminRoleModalMask').addEventListener('click', (e) => { if (e.target === $('adminRoleModalMask')) $('adminRoleModalMask').hidden = true; });
+  $('adminCorrServiceToggle').addEventListener('change', (e) => {
+    state.schoolCorrectionServiceEnabled = Boolean(e.target.checked);
+    persist();
+    renderAdminAll();
+    toast(state.schoolCorrectionServiceEnabled ? '已为「怀仁市第一中学」勾选作业订正配置' : '已取消勾选作业订正（扫描仪入口与校级统计菜单已隐藏）');
+  });
+  $('adminJumpScannerBtn').addEventListener('click', () => { persist(); window.location.href = 'scanner.html'; });
+  $('adminJumpSchoolBtn').addEventListener('click', () => { persist(); window.location.href = 'v2.html?role=school'; });
+  $('btnResetDemo').addEventListener('click', () => {
+    state = S.resetState();
+    adminScanFilter.scene = 'all'; adminScanFilter.hw = ''; adminScanFilter.code = ''; adminScanFilter.stu = ''; adminScanFilter.aiOnly = false; adminScanFilter.page = 1;
+    $('adminScanSceneSel').value = 'all'; $('adminScanHwInput').value = ''; $('adminScanCodeInput').value = ''; $('adminScanStuInput').value = ''; $('adminScanAiOnly').checked = false;
+    renderAdminAll();
+    toast('已恢复初始演示数据');
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-demo-toast]');
+    if (el) toast(el.getAttribute('data-demo-toast'));
+  });
+  document.addEventListener('click', () => setTimeout(syncProtoState, 0), true);
+  document.addEventListener('keydown', () => setTimeout(syncProtoState, 0), true);
+
+  const tabParam = new URLSearchParams(window.location.search).get('tab');
+  if (tabParam === 'scan') {
+    adminTopMod = 'review';
+    adminSubTab = 'scan';
+    $('adminRoleModalMask').hidden = true;
+  } else if (tabParam === 'menu') {
+    adminTopMod = 'edu';
+    adminSubTab = 'menu';
+    $('adminRoleModalMask').hidden = true;
+  }
+  renderAdminAll();
+  syncProtoState();
+})();
+  </script>
 <!-- proto-review-bundle -->
-<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "review", "aiNavigation": null, "states": [{"id": "default", "title": "订正评阅 · 单页（默认）", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["rw-dim-hw", "rw-dim-stu", "rw-unsub-btn", "rw-mode-corrected", "rw-mode-initial", "rw-mode-compare", "rw-layout-single", "rw-layout-dual", "rw-marks-toggle", "rw-roster-toggle", "rw-manage-cmt-btn", "rw-grade-a", "rw-grade-b", "rw-grade-c", "rw-grade-d"]}}, {"id": "by-student", "title": "按学生评阅", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-stu-cls-sel", "rw-stu-range-sel", "rw-stu-hw-list"]}}, {"id": "spot-enabled", "title": "订正评阅 · 随机抽查开启态", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-mode-spot", "rw-mode-all"]}}, {"id": "dual", "title": "订正评阅 · 双页对开", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-layout-dual"]}}, {"id": "compare", "title": "原卷 / 订正卷对比", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-mode-compare"]}}, {"id": "roster", "title": "展开已交名单", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-roster-toggle"]}}, {"id": "unsubmitted", "title": "未交订正名单弹层", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-open-anom-btn"]}}, {"id": "anomaly", "title": "异常题卡处理弹窗", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": []}}, {"id": "comment-mgr", "title": "管理快捷评语", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["rw-add-cmt-btn"]}}]};</script>
+<script data-proto-review="navigation-config">window.__PROTO_NAVIGATION__={"pageId": "admin", "aiNavigation": null, "states": [{"id": "default", "title": "教务 · 角色与菜单", "kind": "default", "interactionHints": {"mode": "targets", "protoIds": ["admin-corr-service-toggle", "admin-top-review"], "manualTargets": [{"id": "7faecb4c-a2c2-4220-9f0f-9b8a76a1f809", "label": "菜单管理", "anchor": {"protoId": "", "selector": "#adminNavMenu", "tag": "div", "text": "菜单管理", "parentText": "新 新教育管理后台 教务管理 ⌃ 学校管理 班级管理 教师管理 学年管理 角色管理 菜单管理 选考管理 多校管理员 学校分组 设备管理 点阵笔学校管理 学习平板服务 定制包学校管理"}}]}}, {"id": "scan", "title": "批阅 · 扫描管理", "kind": "adapter", "interactionHints": {"mode": "targets", "protoIds": ["admin-top-edu", "admin-scan-scene-sel"]}}]};</script>
 <script data-proto-review="navigation">
 /* 页面状态同步与旧单页适配；工作台和静态评审壳共用。 */
 (() => {

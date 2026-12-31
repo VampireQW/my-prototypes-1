@@ -617,7 +617,7 @@ button, input, select, textarea { font-family: inherit; }
 .upi-tag.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
 .upi-tag.anomaly { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 .upi-tag.done { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
-.upi-tag.prog { background: #f4f2ff; color: #5b3ce0; border: 1px solid #dfd6ff; font-weight: 600; }
+.upi-tag.prog { background: transparent; color: #8a94ab; border: 0; padding: 0; font-size: 11px; font-weight: 500; }
 .upi-warn-ic {
   width: 16px; height: 16px; border: 0; border-radius: 50%;
   background: #fff1d6; color: #ea7800; font-size: 10.5px; font-weight: 800;
@@ -1151,7 +1151,8 @@ button, input, select, textarea { font-family: inherit; }
 .sch-delta.up { color: #16a34a; font-weight: 700; }
 .sch-delta.warn { color: #ea580c; font-weight: 700; }
 
-.sch-charts-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.sch-charts-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: stretch; }
+.sch-charts-row > .sch-card { display: flex; flex-direction: column; min-width: 0; }
 .sch-card { background: #fff; border: 1px solid #e8ecf4; border-radius: 10px; padding: 14px 16px; }
 .sch-card-hd { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; color: #22315e; margin-bottom: 12px; }
 .sch-card-sub { font-size: 11.5px; font-weight: 400; color: #8a94ab; }
@@ -1160,17 +1161,33 @@ button, input, select, textarea { font-family: inherit; }
 .lg-p { background: #6a4df4; }
 .lg-g { background: #20b86a; }
 
-.sch-subject-bars { display: flex; flex-direction: column; gap: 11px; }
-.ssb-row { display: grid; grid-template-columns: 52px 1fr 96px; align-items: center; gap: 10px; font-size: 12.5px; }
+.sch-subject-bars {
+  display: flex; flex-direction: column; gap: 11px;
+  max-height: 224px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin;
+}
+.ssb-row { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 10px; font-size: 12.5px; }
 .ssb-name { font-weight: 600; color: #33415c; }
-.ssb-tracks { display: flex; flex-direction: column; gap: 4px; }
-.ssb-track { height: 7px; background: #edf1f8; border-radius: 4px; overflow: hidden; }
-.ssb-track i { display: block; height: 100%; border-radius: 4px; }
+.ssb-tracks { display: flex; flex-direction: column; gap: 5px; }
+.ssb-track { height: 15px; background: #edf1f8; border-radius: 5px; overflow: visible; position: relative; display: flex; align-items: center; }
+.ssb-track i { display: flex; align-items: center; justify-content: flex-end; height: 100%; border-radius: 5px; padding-right: 6px; box-sizing: border-box; font-style: normal; }
 .ssb-track.p i { background: #6a4df4; }
 .ssb-track.g i { background: #20b86a; }
-.ssb-vals { font-size: 11.5px; color: #5a667d; text-align: right; white-space: nowrap; }
+.ssb-bar-val { font-size: 10.5px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ssb-bar-val.in { color: #ffffff; }
+.ssb-bar-val.out { margin-left: 5px; }
+.ssb-bar-val.out.p { color: #5b3ce0; }
+.ssb-bar-val.out.g { color: #15803d; }
 
-.sch-trend-wrap svg { width: 100%; height: 158px; display: block; }
+.sch-trend-wrap { flex: 1; display: flex; align-items: stretch; min-height: 172px; min-width: 0; }
+.sch-trend-shell { display: flex; align-items: stretch; width: 100%; min-width: 0; }
+.sch-trend-yaxis { width: 42px; flex-shrink: 0; }
+.sch-trend-yaxis svg { width: 42px; height: 172px; display: block; }
+.sch-trend-scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.sch-trend-scroll svg { height: 172px; display: block; }
+.sch-empty-box {
+  width: 100%; min-height: 158px; display: flex; align-items: center; justify-content: center;
+  color: #94a3b8; font-size: 13px;
+}
 
 .sch-table-hd { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .sch-subtabs { display: inline-flex; background: #f1f4fa; padding: 3px; border-radius: 7px; gap: 2px; }

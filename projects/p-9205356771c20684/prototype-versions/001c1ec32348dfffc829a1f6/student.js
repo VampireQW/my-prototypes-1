@@ -9,7 +9,7 @@
   if (isEmbed) document.body.classList.add('is-embed');
 
   let state = S.loadState();
-  let currentStudentId = 's6'; // 默认陈思远（订正 D · 未订正）
+  let currentStudentId = 's7'; // 默认刘思琪（订正 A · 全部订正）
   let activeView = 'list';     // list | report
   let listTab = 'all';         // all | attention
   let searchKw = '';
@@ -182,7 +182,7 @@
       const gm = S.GRADE_META[hw.gradeLevel];
       return {
         label: '订正 ' + gm.level,
-        fullLabel: '订正等级：' + gm.fullLabel,
+        fullLabel: '订正等级：' + gm.level,
         cls: 'grade-' + gm.level.toLowerCase()
       };
     }
@@ -242,13 +242,26 @@
     return list.find((h) => h.id === activeHwId) || list[0];
   }
 
+  function syncDemoStudentOptions() {
+    const sel = $('demoStudentSelect');
+    if (!sel) return;
+    const cls6 = (state.classes && state.classes['高二(6)班']) || [];
+    ['s7', 's9', 's5', 's6', 's1', 's10', 's13'].forEach((sid, idx) => {
+      const stu = cls6.find((s) => s.id === sid);
+      if (stu && sel.options[idx]) sel.options[idx].textContent = S.formatStudentDemoLabel(stu);
+    });
+    sel.value = currentStudentId;
+  }
+
   function renderAll() {
+    syncDemoStudentOptions();
     const stu = getLiveStudent();
     $('stuHeaderName').textContent = stu.name + ' · 高二(6)班';
     $('stuHeaderAvatar').textContent = stu.name.slice(0, 1);
 
     $('stuListView').hidden = activeView !== 'list';
     $('stuReportView').hidden = activeView !== 'report';
+    if ($('stuDemoSwitchWrap')) $('stuDemoSwitchWrap').hidden = activeView === 'list';
 
     renderListView();
     if (activeView === 'report') renderReportView();
@@ -268,6 +281,9 @@
       return true;
     });
 
+    const showCorrCol = rows.some((h) => Boolean(corrBadgeInfo(h)));
+    if ($('stuCorrColTh')) $('stuCorrColTh').hidden = !showCorrCol;
+
     $('stuPagerInfo').textContent = '第1-' + rows.length + '项，共' + rows.length + '项';
     $('stuHwTbody').innerHTML = rows.length ? rows.map((h, i) => {
       const badge = corrBadgeInfo(h);
@@ -285,14 +301,14 @@
           '<td>' + h.time + '</td>' +
           '<td>' + h.fullScore + '</td>' +
           '<td>' + h.scoreRate + '</td>' +
-          '<td>' + statusCell + '</td>' +
+          (showCorrCol ? ('<td>' + statusCell + '</td>') : '') +
           '<td>' +
             '<button type="button" class="stu-op-link" data-open-report="' + h.id + '">查看报告</button>' +
             '<button type="button" class="stu-op-link" data-open-sheet="' + h.id + '">查看原卷</button>' +
           '</td>' +
         '</tr>'
       );
-    }).join('') : '<tr><td colspan="8" style="text-align:center;padding:28px;color:#8a94ab;">暂无匹配作业</td></tr>';
+    }).join('') : '<tr><td colspan="' + (showCorrCol ? 8 : 7) + '" style="text-align:center;padding:28px;color:#8a94ab;">暂无匹配作业</td></tr>';
   }
 
   /* ================= 视图 2：新版作业报告 ================= */
@@ -416,17 +432,18 @@
     const latest = hw.rounds[hw.rounds.length - 1];
     const badge = corrBadgeInfo(hw) || { label: '已订正', fullLabel: '已订正', cls: 'submitted' };
 
-    $('srCorrStatusBadge').textContent = badge.fullLabel;
+    $('srCorrStatusBadge').textContent = badge.label;
     $('srCorrStatusBadge').className = 'stu-corr-badge ' + badge.cls;
-    $('srCorrTime').textContent = '订正提交：' + S.normalizeTime(latest.time);
 
     const cmtEl = $('srCorrComment');
+    const wrapEl = $('srCorrBadgeWrap');
     if (latest.comment) {
       cmtEl.hidden = false;
-      cmtEl.className = 'sr-ch-comment ' + (hw.gradeLevel === 'D' ? 'rejected' : '');
       cmtEl.textContent = '老师评语：' + latest.comment;
+      if (wrapEl) wrapEl.classList.add('has-cmt');
     } else {
       cmtEl.hidden = true;
+      if (wrapEl) wrapEl.classList.remove('has-cmt');
     }
 
     const mBtn = $('srMarksToggle');
@@ -446,7 +463,6 @@
     const curPg = pages[viewer.pageIndex];
     const vb = curPg.markType === 1 ? '0 0 667 1024' : '0 0 667 1044';
 
-    $('srPageTxt').textContent = '第 ' + curPg.no + ' 页 共 ' + pages.length + ' 页';
     document.querySelectorAll('#srAbGroup [data-sr-ab]').forEach((b) => {
       b.classList.toggle('active', Number(b.getAttribute('data-sr-ab')) === viewer.pageIndex);
     });
@@ -473,18 +489,18 @@
       $('srCmpCorrMarks').innerHTML = svgHtml;
       $('srCmpInitTag').textContent = '原卷 · 第 ' + curPg.no + ' 页';
       $('srCmpCorrTag').textContent = curPg.corrected ? ('订正卷 · 第 ' + curPg.no + ' 页') : ('第 ' + curPg.no + ' 页（原卷）');
-      S.applyCorrStamp($('srCmpCorrStamp'), viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel), hw.gradeLevel, latest && latest.comment);
+      S.applyCorrStamp($('srCmpCorrStamp'), viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel || hw.status === 'pending'), hw.gradeLevel || 'pending', latest && latest.comment);
       S.applyCorrStamp($('srCorrStamp'), false);
       $('srComparePair').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
     } else {
       $('srViewerImg').src = viewer.mode === 'initial' ? curPg.initial : (curPg.corrected || curPg.initial);
       $('srMarksSvg').setAttribute('viewBox', vb);
       $('srMarksSvg').innerHTML = buildMarksSvg(hw, viewer.showMarks, curPg.markType);
-      S.applyCorrStamp($('srCorrStamp'), viewer.mode === 'corrected' && viewer.pageIndex === 0 && Boolean(curPg.corrected) && Boolean(hw.gradeLevel), hw.gradeLevel, latest && latest.comment);
+      const hasCorrRec = Boolean(hw.rounds && hw.rounds.length > 0);
+      S.applyCorrStamp($('srCorrStamp'), viewer.pageIndex === 0 && hasCorrRec && Boolean(hw.gradeLevel || hw.status === 'pending'), hw.gradeLevel || 'pending', latest && latest.comment);
       S.applyCorrStamp($('srCmpCorrStamp'), false);
       $('srViewerImgWrap').style.transform = 'scale(' + viewer.zoom + ') rotate(' + viewer.rotate + 'deg)';
     }
-    $('srZoomVal').textContent = viewer.zoom === 1 ? (viewer.fit === 'fit' ? '适应' : '1:1') : Math.round(viewer.zoom * 100) + '%';
   }
 
   /* ================= 原卷弹层（全屏白底答题卡弹窗，还原现状 + 订正卷/批阅痕迹） ================= */
@@ -534,7 +550,8 @@
     $('sheetModalImg').src = (modalImgMode === 'corrected' && curPg.corrected) ? curPg.corrected : curPg.initial;
     $('sheetModalMarksSvg').setAttribute('viewBox', vb);
     $('sheetModalMarksSvg').innerHTML = buildMarksSvg(modalHw, modalShowMarks, curPg.markType);
-    S.applyCorrStamp($('sheetModalCorrStamp'), modalImgMode === 'corrected' && modalPageIndex === 0 && Boolean(curPg.corrected) && Boolean(modalHw.gradeLevel), modalHw.gradeLevel, modalHw.comment);
+    const hasModalCorr = Boolean(modalHw.rounds && modalHw.rounds.length > 0);
+    S.applyCorrStamp($('sheetModalCorrStamp'), modalPageIndex === 0 && hasModalCorr && Boolean(modalHw.gradeLevel || modalHw.status === 'pending'), modalHw.gradeLevel || 'pending', modalHw.comment);
     const mBtn = $('sheetModalMarksToggle');
     mBtn.classList.toggle('on', modalShowMarks);
     mBtn.setAttribute('aria-checked', String(modalShowMarks));

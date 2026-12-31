@@ -273,7 +273,7 @@ window.DEMO_DATA_FACTORY = function createInitialState() {
             initialImg: FULL_INIT,
             rounds: [{ round: 1, time: '2026-11-21 11:00', img: FULL_CORR, gradeLevel: 'A', comment: '订正认真，过程完整' }]
           },
-          ...buildExtraStudents('u3_ex', 20250615, EXTRA_NAMES_6, { pending: 11, gradeA: 2, gradeB: 2, gradeC: 1, unsubmitted: 3, exempt: 4 }, '2026-11-21')
+          ...buildExtraStudents('u3_ex', 20250615, EXTRA_NAMES_6, { pending: 0, gradeA: 8, gradeB: 5, gradeC: 2, gradeD: 1, unsubmitted: 3, exempt: 4 }, '2026-11-21')
         ]
       },
       {
